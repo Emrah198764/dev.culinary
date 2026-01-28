@@ -1,5 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Docker için standalone output
+  output: 'standalone',
   images: {
     remotePatterns: [
       {
@@ -12,6 +14,11 @@ const nextConfig = {
         protocol: 'https',
         hostname: 'localhost',
         port: '8000',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'culinary.erpsfer.com',
         pathname: '/**',
       },
     ],
