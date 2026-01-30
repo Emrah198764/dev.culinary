@@ -100,7 +100,7 @@ jobs:
             sleep 5
             
             echo "✅ Deployment complete!"
-            docker ps | grep app
+            docker ps | grep  culinary-frontend || true
             docker logs culinary-frontend  --tail 20
           EOF
 
