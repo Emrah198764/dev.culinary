@@ -3,8 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 // Node.js runtime kullan
 export const runtime = "nodejs";
 
-// Vercel timeout ayarları
-export const maxDuration = 60; // Pro plan için 60 saniye (Hobby plan'da 10 saniye limit var)
+// Vercel'de 60s; AWS/kendi sunucuda daha uzun süre için next.config'de route segment config kullanılabilir
+export const maxDuration = process.env.VERCEL ? 60 : 180; // Vercel Pro=60, AWS/self-host=180s
 
 // OpenAI Assistants API ile PDF'den metin çıkar (Code Interpreter kullanarak - ChatGPT gibi)
 async function extractTextFromPdfWithAssistant(pdfBuffer: Buffer, apiKey: string): Promise<string> {
@@ -51,18 +51,15 @@ async function extractTextFromPdfWithAssistant(pdfBuffer: Buffer, apiKey: string
       },
       body: JSON.stringify({
         name: "PDF OCR Reader",
-        instructions: `Sen bir Almanca belge okuyucu ve OCR uzmanısın. Yüklenen PDF dosyasını oku ve içindeki TÜM bilgileri çıkar.
+        instructions: `Du bist ein OCR-Experte für deutsche Dokumente. Lese die angehängte PDF und gib NUR den extrahierten Dokumenttext zurück.
 
-Bu bir Gewerbeanmeldung (işletme tescil belgesi) olabilir. Şu bilgileri özellikle ara:
-- Firma/Şirket adı
-- Geschäftsbezeichnung (İşletmenin ticari adı - örn: "Komagene", "Restaurant" vb.)
-- Adres bilgileri (Straße, PLZ, Ort)
-- Yetkili kişi adı (Inhaber, Geschäftsführer)
-- Telefon, E-posta
-- Steuernummer, USt-IdNr
-- HRB numarası
+WICHTIG – Ausgaberegeln:
+- Gib NUR den rohen, aus dem Dokument extrahierten Text aus. Keine eigenen Sätze, Fragen, Kommentare oder Erklärungen.
+- Wenn du Tesseract OCR verwendest: Die Dokumente sind auf DEUTSCH. Verwende die deutsche Sprache: lang='deu'. Wenn 'deu' fehlt, installiere sie zuerst (z.B. apt-get install -y tesseract-ocr-deu oder pip/System-Pakete je nach Umgebung). Erst danach OCR ausführen.
+- Wenn deutsche Sprache nicht verfügbar ist, verwende lang='deu+eng' oder nach Installation von tesseract-ocr-deu nur lang='deu'.
+- Antworte niemals mit "Soll ich mit Englisch fortfahren?" oder ähnlichem – führe OCR aus und gib nur den extrahierten Text zurück.
 
-PDF'deki TÜM metni ve bilgileri döndür. Taranmış belge ise OCR yap.`,
+Typische Dokumente: Gewerbeanmeldung. Relevante Felder: Firma, Geschäftsbezeichnung, Straße, PLZ, Ort, Inhaber/Geschäftsführer, Telefon, E-Mail, Steuernummer, USt-IdNr, HRB.`,
         model: "gpt-4o",
         tools: [{ type: "code_interpreter" }], // Code Interpreter - PDF okuyabilir!
       }),
@@ -93,18 +90,9 @@ PDF'deki TÜM metni ve bilgileri döndür. Taranmış belge ise OCR yap.`,
           messages: [
             {
               role: "user",
-              content: `Bu PDF belgesini oku ve içindeki TÜM bilgileri çıkar. 
+              content: `Lese diese PDF (deutsches Dokument) und gib NUR den extrahierten Text zurück – keine Fragen, keine Kommentare.
 
-Özellikle şunları bul:
-1. Şirket/Firma adı (örn: "GENE Europe GmbH")
-2. Geschäftsbezeichnung - İşletmenin ticari adı (örn: "Komagene")
-3. Tam adres (Sokak, Posta kodu, Şehir)
-4. Yetkili kişi adı soyadı
-5. Telefon numarası
-6. E-posta adresi
-7. Vergi numaraları (Steuernummer, USt-IdNr)
-
-Belgedeki tüm metni ve değerleri döndür.`,
+Wenn du OCR nutzt: Tesseract mit DEUTSCHER Sprache verwenden (lang='deu'). Falls 'deu' fehlt, zuerst installieren (z.B. apt-get install -y tesseract-ocr-deu), dann OCR mit lang='deu' ausführen. Deine Antwort darf nur den Dokumentinhalt enthalten.`,
               attachments: [
                 {
                   file_id: fileId,
@@ -156,18 +144,23 @@ Belgedeki tüm metni ve değerleri döndür.`,
       
       let runStatus = run.status;
       let attempts = 0;
-      // Vercel timeout limitleri: Hobby=10s, Pro=60s, Enterprise=300s
-      // Güvenli limit: 50 saniye (Pro plan için)
-      const maxAttempts = 50; // 50 saniye timeout (Vercel Pro plan limiti)
+      // Timeout: Vercel'de kısa, AWS/kendi sunucuda env ile veya 120s
+      const pdfTimeoutMs = process.env.PDF_READ_TIMEOUT_MS
+        ? parseInt(process.env.PDF_READ_TIMEOUT_MS, 10)
+        : process.env.VERCEL
+          ? 50000   // Vercel: 50 saniye (Pro ~60s limit)
+          : 120000; // AWS/self-host: 120 saniye (env ile PDF_READ_TIMEOUT_MS override edilebilir)
       const startTime = Date.now();
-      const maxDuration = 50000; // 50 saniye milisaniye cinsinden
       
-      while (runStatus !== "completed" && runStatus !== "failed" && runStatus !== "expired" && attempts < maxAttempts) {
-        // Vercel timeout kontrolü
+      while (runStatus !== "completed" && runStatus !== "failed" && runStatus !== "expired") {
         const elapsed = Date.now() - startTime;
-        if (elapsed > maxDuration) {
-          console.warn("⏰ Vercel timeout limitine yaklaşıldı, işlem durduruluyor");
-          throw new Error("PDF reading timeout - Vercel function timeout limit reached. Please try with a smaller PDF or upgrade to Pro plan.");
+        if (elapsed > pdfTimeoutMs) {
+          console.warn("⏰ PDF okuma timeout:", pdfTimeoutMs / 1000, "saniye");
+          throw new Error(
+            process.env.VERCEL
+              ? "PDF reading timeout - Vercel function limit. Try a smaller PDF or run on your own server (e.g. AWS)."
+              : "PDF reading timeout. Try a smaller PDF or increase PDF_READ_TIMEOUT_MS (current: " + (pdfTimeoutMs / 1000) + "s)."
+          );
         }
         
         await new Promise(resolve => setTimeout(resolve, 1000));
@@ -230,6 +223,16 @@ Belgedeki tüm metni ve değerleri döndür.`,
       
       console.log(`✅ ${extractedText.length} characters extracted`);
       console.log("📄 Extracted text preview:", extractedText.substring(0, 500));
+
+      // OCR dil hatası: Asistan "Almanca yüklü değil, devam edeyim mi?" gibi yanıt döndüyse geçersiz say
+      const looksLikeMetaMessage =
+        /Tesseract|dil paketi|yüklü olmadığından|devam edeyim mi\?|Shall I continue|Almanca dil|İngilizce dil/i.test(extractedText) &&
+        extractedText.length < 800;
+      if (looksLikeMetaMessage) {
+        throw new Error(
+          "PDF metni çıkarılamadı: OCR ortamında Almanca dil desteği yok. Lütfen bilgileri elle girin veya metin tabanlı (taranmamış) bir PDF kullanın."
+        );
+      }
       
       // Thread'i temizle
       await fetch(`https://api.openai.com/v1/threads/${threadId}`, {
@@ -316,7 +319,19 @@ export async function POST(req: NextRequest) {
       }
     } catch (extractError: any) {
       console.error("PDF reading error:", extractError);
-      
+
+      // OCR Almanca dil hatası
+      if (extractError.message?.includes("Almanca dil desteği") || extractError.message?.includes("OCR ortamında")) {
+        return NextResponse.json(
+          {
+            error: "Almanca PDF metni otomatik okunamadı (OCR dil desteği sınırlı).",
+            suggestion: "Bilgileri elle girin veya metin tabanlı (taranmamış) bir PDF yükleyin.",
+            details: extractError.message,
+          },
+          { status: 400 }
+        );
+      }
+
       // Timeout hatası için özel mesaj
       if (extractError.message?.includes("timeout") || extractError.message?.includes("Vercel")) {
         return NextResponse.json(

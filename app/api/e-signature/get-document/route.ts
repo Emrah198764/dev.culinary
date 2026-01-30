@@ -283,6 +283,27 @@ function fillDocumentTemplate(lead: any): string {
   return documentHtml;
 }
 
+// Test/geliştirme için mock lead (token "test" ile kullanılır)
+const MOCK_LEAD = {
+  name: "TEST-LEAD-001",
+  company_name: "Test Restaurant GmbH",
+  lead_name: "Test Restaurant GmbH",
+  email_id: "test@example.com",
+  address_line1: "Musterstraße 1",
+  city: "Berlin",
+  pincode: "10115",
+  country: "Germany",
+  custom_esignature_token_expiry: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
+  custom_esignature_signed_at: undefined as string | undefined,
+  custom_registration_status: "Pending E-Signature",
+  custom_businesses: JSON.stringify([{
+    ownerDirector: "Max Mustermann",
+    street: "Musterstraße 1",
+    postalCode: "10115",
+    city: "Berlin",
+  }]),
+};
+
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
@@ -290,6 +311,48 @@ export async function GET(req: NextRequest) {
 
     if (!signatureToken) {
       return NextResponse.json({ error: "Token required" }, { status: 400 });
+    }
+
+    // Test token: istekten gelen email ile ERP'den lead al (diğer sayfalardaki get-lead gibi), yoksa mock
+    const allowTestToken = process.env.NODE_ENV !== "production" || process.env.ALLOW_TEST_ESIGNATURE_TOKEN === "true";
+    const isTestToken = allowTestToken && (signatureToken === "test" || signatureToken === "dev");
+    const requestEmail = searchParams.get("email")?.trim() || process.env.TEST_LEAD_EMAIL?.trim();
+
+    if (isTestToken) {
+      let leadForDoc: any = MOCK_LEAD;
+      if (requestEmail) {
+        const token = process.env.ERP_API_TOKEN;
+        if (token) {
+          const emailFilters = encodeURIComponent(JSON.stringify([["email_id", "=", requestEmail]]));
+          const leadResult = await erpGet(`/api/resource/Lead?filters=${emailFilters}&limit_page_length=1`, token);
+          const leads = leadResult?.data || (Array.isArray(leadResult) ? leadResult : []);
+          if (leads.length > 0) {
+            const fullLeadRes = await erpGet(`/api/resource/Lead/${encodeURIComponent(leads[0].name)}`, token);
+            const realLead = fullLeadRes?.data || fullLeadRes;
+            if (realLead) {
+              if (realLead.custom_esignature_signed_at) {
+                return NextResponse.json({
+                  error: "Document already signed",
+                  signedAt: realLead.custom_esignature_signed_at,
+                }, { status: 409 });
+              }
+              leadForDoc = realLead;
+            }
+          }
+        }
+      }
+      const documentHtml = fillDocumentTemplate(leadForDoc);
+      return NextResponse.json({
+        success: true,
+        document: documentHtml,
+        lead: {
+          name: leadForDoc.name,
+          companyName: leadForDoc.company_name || leadForDoc.lead_name,
+          email: leadForDoc.email_id,
+          city: leadForDoc.city,
+          status: leadForDoc.custom_registration_status,
+        },
+      });
     }
 
     const token = process.env.ERP_API_TOKEN;
