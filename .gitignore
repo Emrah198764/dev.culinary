@@ -24,10 +24,14 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# local env files
-.env*.local
-.env.production
+# env files (secrets – never commit)
 .env
+.env.local
+.env.development
+.env.development.local
+.env.production
+.env.production.local
+.env*.local
 
 # vercel
 .vercel
