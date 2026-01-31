@@ -192,6 +192,7 @@
       "contactPerson": "Kontaktperson",
       "enterContactPerson": "Name der Kontaktperson eingeben",
       "fillRequiredFields": "Bitte füllen Sie alle Pflichtfelder aus",
+      "fillContactPersonFields": "Wenn 'Abweichende Kontaktdaten' ausgewählt ist, füllen Sie bitte Kontaktperson, Telefon und E-Mail aus.",
       "userEmailNotFound": "Benutzer-E-Mail nicht gefunden. Bitte melden Sie sich an oder schließen Sie die Erstregistrierung ab.",
       "registrationCompleted": "Registrierung erfolgreich abgeschlossen! Weiterleitung zum Dashboard...",
       "registrationCompletedNoSignature": "Registrierung abgeschlossen, aber E-Signatur-Link konnte nicht erstellt werden. Bitte kontaktieren Sie uns.",
