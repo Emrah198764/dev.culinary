@@ -29,8 +29,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 1) Önce ERP'de User oluştur
+    // 1) Önce ERP'de User oluştur (name=email ile aynı isim/soyisim farklı kullanıcılarda mümkün)
     const userPayload: any = {
+      name: email,
       email,
       first_name: firstName,
       enabled: 1,

@@ -39,8 +39,10 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      // name alanı e-posta ile set edilmeli; aynı isim/soyisim farklı kullanıcılarda olabilir
       const userPayload: any = {
         doctype: "User",
+        name: email,
         email,
         first_name: companyName || firstName || email,
         last_name: lastName || "",
