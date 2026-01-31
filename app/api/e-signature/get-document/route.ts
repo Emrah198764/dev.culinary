@@ -295,7 +295,7 @@ const MOCK_LEAD = {
   country: "Germany",
   custom_esignature_token_expiry: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
   custom_esignature_signed_at: undefined as string | undefined,
-  custom_registration_status: "Pending E-Signature",
+  custom_registration_status: "e-Signature Pending",
   custom_businesses: JSON.stringify([{
     ownerDirector: "Max Mustermann",
     street: "Musterstraße 1",

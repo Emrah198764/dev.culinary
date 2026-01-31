@@ -140,16 +140,14 @@ Wenn du OCR nutzt: Tesseract mit DEUTSCHER Sprache verwenden (lang='deu'). Falls
       console.log("✅ Run started:", runId);
       
       // 5. Wait for run completion (Code Interpreter may take longer)
-      console.log("⏳ Reading PDF (this may take a moment)...");
-      
-      let runStatus = run.status;
-      let attempts = 0;
-      // Timeout: Vercel'de kısa, AWS/kendi sunucuda env ile veya 120s
       const pdfTimeoutMs = process.env.PDF_READ_TIMEOUT_MS
         ? parseInt(process.env.PDF_READ_TIMEOUT_MS, 10)
         : process.env.VERCEL
-          ? 50000   // Vercel: 50 saniye (Pro ~60s limit)
-          : 120000; // AWS/self-host: 120 saniye (env ile PDF_READ_TIMEOUT_MS override edilebilir)
+          ? 50000
+          : 120000;
+      console.log("⏳ Reading PDF (timeout:", pdfTimeoutMs / 1000, "s, VERCEL:", !!process.env.VERCEL, ")...");
+      let runStatus = run.status;
+      let attempts = 0;
       const startTime = Date.now();
       
       while (runStatus !== "completed" && runStatus !== "failed" && runStatus !== "expired") {
@@ -224,11 +222,11 @@ Wenn du OCR nutzt: Tesseract mit DEUTSCHER Sprache verwenden (lang='deu'). Falls
       console.log(`✅ ${extractedText.length} characters extracted`);
       console.log("📄 Extracted text preview:", extractedText.substring(0, 500));
 
-      // OCR dil hatası: Asistan "Almanca yüklü değil, devam edeyim mi?" gibi yanıt döndüyse geçersiz say
-      const looksLikeMetaMessage =
-        /Tesseract|dil paketi|yüklü olmadığından|devam edeyim mi\?|Shall I continue|Almanca dil|İngilizce dil/i.test(extractedText) &&
-        extractedText.length < 800;
-      if (looksLikeMetaMessage) {
+      // Asistan bazen OCR'da Almanca yokken "devam edeyim mi?" diye soruyor; bu yanıt belge metni değil.
+      // Sadece net soru cümlesi varsa ve metin kısaysa reddet (gerçek belge metninde bu soru olmaz).
+      const hasAssistantQuestion = /devam edeyim mi\?|Shall I continue\?/i.test(extractedText);
+      const isShortAndQuestion = extractedText.length < 500 && hasAssistantQuestion;
+      if (isShortAndQuestion) {
         throw new Error(
           "PDF metni çıkarılamadı: OCR ortamında Almanca dil desteği yok. Lütfen bilgileri elle girin veya metin tabanlı (taranmamış) bir PDF kullanın."
         );
@@ -290,18 +288,24 @@ export async function POST(req: NextRequest) {
     }
 
     const openaiApiKey = process.env.OPENAI_API_KEY;
-    if (!openaiApiKey) {
+    const hasKey = !!openaiApiKey?.trim();
+    const keyPreview = openaiApiKey ? `${openaiApiKey.substring(0, 7)}...${openaiApiKey.slice(-4)}` : "MISSING";
+    console.log("📄 PDF parse env check:", { OPENAI_API_KEY_set: hasKey, keyPreview: hasKey ? keyPreview : "—", VERCEL: !!process.env.VERCEL, timeout_used: process.env.VERCEL ? "50s" : "120s (or PDF_READ_TIMEOUT_MS)" });
+
+    if (!hasKey || !openaiApiKey) {
       return NextResponse.json(
-        { error: "OpenAI API key is not configured" },
+        {
+          error: "OpenAI API key is not configured",
+          suggestion: "Set OPENAI_API_KEY in your server environment (e.g. AWS env vars, .env.production, or process env). Restart the app after adding.",
+          code: "OPENAI_KEY_MISSING",
+        },
         { status: 500 }
       );
     }
 
-    // PDF'i Buffer'a çevir
     const arrayBuffer = await file.arrayBuffer();
     const pdfBuffer = Buffer.from(arrayBuffer);
 
-    // Extract text from PDF using OpenAI Assistants API
     console.log("📄 Processing PDF...");
     let pdfText: string;
     
@@ -318,37 +322,75 @@ export async function POST(req: NextRequest) {
         );
       }
     } catch (extractError: any) {
-      console.error("PDF reading error:", extractError);
+      const msg = extractError?.message ?? String(extractError);
+      console.error("PDF reading error:", msg);
+      if (extractError?.response) console.error("OpenAI response:", extractError.response);
+      if (extractError?.cause) console.error("Cause:", extractError.cause);
 
-      // OCR Almanca dil hatası
-      if (extractError.message?.includes("Almanca dil desteği") || extractError.message?.includes("OCR ortamında")) {
+      if (msg.includes("Almanca dil desteği") || msg.includes("OCR ortamında")) {
         return NextResponse.json(
           {
             error: "Almanca PDF metni otomatik okunamadı (OCR dil desteği sınırlı).",
             suggestion: "Bilgileri elle girin veya metin tabanlı (taranmamış) bir PDF yükleyin.",
-            details: extractError.message,
+            details: msg,
           },
           { status: 400 }
         );
       }
 
-      // Timeout hatası için özel mesaj
-      if (extractError.message?.includes("timeout") || extractError.message?.includes("Vercel")) {
+      if (msg.includes("timeout") || msg.includes("Vercel")) {
         return NextResponse.json(
-          { 
+          {
             error: "PDF reading timeout - The PDF is too large or complex.",
-            suggestion: "Please try with a smaller PDF file, or enter the information manually. If you're on Vercel Hobby plan, consider upgrading to Pro plan for longer processing times.",
-            details: extractError.message
+            suggestion: "Try a smaller PDF or increase PDF_READ_TIMEOUT_MS (e.g. 180000) in your server env. On AWS you have 120s by default.",
+            details: msg,
           },
-          { status: 408 } // 408 Request Timeout
+          { status: 408 }
         );
       }
-      
+
+      // OpenAI API key / auth
+      if (msg.includes("401") || msg.includes("Incorrect API key") || msg.includes("invalid_api_key") || msg.includes("Authentication")) {
+        return NextResponse.json(
+          {
+            error: "OpenAI API key is invalid or expired.",
+            suggestion: "Check OPENAI_API_KEY in your server environment. Restart the app after changing.",
+            code: "OPENAI_AUTH",
+            details: msg,
+          },
+          { status: 401 }
+        );
+      }
+      // Rate limit
+      if (msg.includes("429") || msg.includes("rate limit")) {
+        return NextResponse.json(
+          {
+            error: "OpenAI rate limit reached. Try again in a moment.",
+            suggestion: "Wait a minute or enter the information manually.",
+            details: msg,
+          },
+          { status: 429 }
+        );
+      }
+      // OpenAI server / network
+      if (msg.includes("500") || msg.includes("ECONNREFUSED") || msg.includes("fetch failed") || msg.includes("network")) {
+        return NextResponse.json(
+          {
+            error: "OpenAI service or network error.",
+            suggestion: "Check server can reach api.openai.com. Try again later or enter information manually.",
+            code: "OPENAI_NETWORK",
+            details: msg,
+          },
+          { status: 502 }
+        );
+      }
+
       return NextResponse.json(
-        { 
+        {
           error: "Could not read PDF.",
           suggestion: "You can enter the information manually.",
-          details: extractError.message
+          code: "PDF_READ_FAILED",
+          details: msg,
         },
         { status: 400 }
       );

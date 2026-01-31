@@ -36,18 +36,18 @@ export async function POST(req: NextRequest) {
     const tokenExpiry = new Date();
     tokenExpiry.setDate(tokenExpiry.getDate() + 7); // 7 gün geçerli
 
-    // Token'ı Lead'e kaydet ve statüyü "Pending E-Signature" yap
+    // Token'ı Lead'e kaydet; ERP'deki Registration Status seçenekleri: "e-Signature Pending", "e-Signature Signed", "Completed"
     const updatePayload = {
       custom_esignature_token: signatureToken,
       custom_esignature_token_expiry: tokenExpiry.toISOString().split('T')[0],
-      custom_registration_status: "Pending E-Signature"
+      custom_registration_status: "e-Signature Pending"
     };
 
     console.log("📤 Updating Lead with e-signature token:", {
       leadName,
       token: signatureToken.substring(0, 10) + "...",
       expiry: tokenExpiry.toISOString().split('T')[0],
-      status: "Pending E-Signature"
+      status: "e-Signature Pending"
     });
 
     const updateResult = await erpPut(`/api/resource/Lead/${encodeURIComponent(leadName)}`, updatePayload, token);
