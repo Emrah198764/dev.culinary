@@ -13,13 +13,17 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const googleMapsKey = process.env.NEXT_PUBLIC_GOOGLE_API_KEY;
+
   return (
     <html lang="en">
       <body>
-        <Script
-          src={`https://maps.googleapis.com/maps/api/js?key=${process.env.NEXT_PUBLIC_GOOGLE_API_KEY}&libraries=places`}
-          strategy="beforeInteractive"
-        />
+        {googleMapsKey ? (
+          <Script
+            src={`https://maps.googleapis.com/maps/api/js?key=${googleMapsKey}&libraries=places`}
+            strategy="beforeInteractive"
+          />
+        ) : null}
         <LanguageProvider>
           {children}
         </LanguageProvider>

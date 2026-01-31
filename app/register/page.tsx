@@ -349,7 +349,7 @@ export default function RegisterPage() {
                       defaultCountry="GB"
                       value={formData.telephone}
                       onChange={(value) => {
-                        const trimmed = (value || "").slice(0, 16);
+                        const trimmed = (value || "").slice(0, 20);
                         setFormData({ ...formData, telephone: trimmed });
                       }}
                       className="phone-input"
@@ -357,7 +357,7 @@ export default function RegisterPage() {
                         id: "telephone",
                         name: "telephone",
                         required: true,
-                        maxLength: 16,
+                        maxLength: 20,
                       }}
                     />
                   </div>

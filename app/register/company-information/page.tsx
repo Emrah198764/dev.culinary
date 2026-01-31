@@ -25,8 +25,8 @@ countries.registerLocale(en);
 countries.registerLocale(tr);
 countries.registerLocale(de);
 
-/** E.164: uluslararası numara en fazla 15 rakam, '+' ile 16 karakter */
-const PHONE_MAX_LENGTH = 16;
+/** E.164: 15 rakam + '+'; kütüphane boşluk eklediği için 20 karakter (son hane kesilmesin) */
+const PHONE_MAX_LENGTH = 20;
 
 const getCountryIsoCode = (countryName?: string): Country | undefined => {
   if (!countryName) return undefined;

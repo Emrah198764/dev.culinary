@@ -12,10 +12,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const PHONE_MAX_LENGTH = 16;
+    const PHONE_MAX_LENGTH = 20;
     if (telephone && String(telephone).length > PHONE_MAX_LENGTH) {
       return NextResponse.json(
-        { error: "Telefon numarası en fazla 16 karakter olabilir (+ ve 15 rakam)." },
+        { error: "Telefon numarası en fazla 20 karakter olabilir." },
         { status: 400 }
       );
     }
