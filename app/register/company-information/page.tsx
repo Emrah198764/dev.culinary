@@ -25,6 +25,9 @@ countries.registerLocale(en);
 countries.registerLocale(tr);
 countries.registerLocale(de);
 
+/** E.164: uluslararası numara en fazla 15 rakam, '+' ile 16 karakter */
+const PHONE_MAX_LENGTH = 16;
+
 const getCountryIsoCode = (countryName?: string): Country | undefined => {
   if (!countryName) return undefined;
   const code = countries.getAlpha2Code(countryName, "en") || 
@@ -880,12 +883,13 @@ function renderBusinessForm(
             key={currentCountryIso} 
             defaultCountry={currentCountryIso}
             value={business.ownerTelephone}
-            onChange={(value) => updateBusiness(index, "ownerTelephone", value || "")}
+            onChange={(value) => updateBusiness(index, "ownerTelephone", (value || "").slice(0, PHONE_MAX_LENGTH))}
             className="phone-input"
             numberInputProps={{
               id: `ownerTelephone-${index}`,
               name: `ownerTelephone-${index}`,
               required: true,
+              maxLength: PHONE_MAX_LENGTH,
             }}
           />
         </div>
@@ -946,12 +950,13 @@ function renderBusinessForm(
                 key={currentCountryIso}
                 defaultCountry={currentCountryIso}
                 value={business.contactTelephone}
-                onChange={(value) => updateBusiness(index, "contactTelephone", value || "")}
+                onChange={(value) => updateBusiness(index, "contactTelephone", (value || "").slice(0, PHONE_MAX_LENGTH))}
                 className="phone-input"
                 numberInputProps={{
                   id: `contactTelephone-${index}`,
                   name: `contactTelephone-${index}`,
                   required: true,
+                  maxLength: PHONE_MAX_LENGTH,
                 }}
               />
             </div>

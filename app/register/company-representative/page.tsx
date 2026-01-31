@@ -62,7 +62,13 @@ export default function CompanyRepresentativePage() {
     }
   }, [formData.currentStep, goToStep]);
 
+  /** Telefon numarası (ulusal kısım) max 15 rakam (E.164) */
+  const TELEPHONE_MAX_LENGTH = 15;
+
   const handleChange = (field: string, value: string | boolean) => {
+    if (field === "telephone" && typeof value === "string") {
+      value = value.slice(0, TELEPHONE_MAX_LENGTH);
+    }
     setRepresentativeData((prev) => ({
       ...prev,
       [field]: value,
@@ -186,6 +192,7 @@ export default function CompanyRepresentativePage() {
                         placeholder="(123) 456 67 87"
                         value={representativeData.telephone}
                         onChange={(e) => handleChange("telephone", e.target.value)}
+                        maxLength={15}
                         required
                         className="flex-1"
                       />
