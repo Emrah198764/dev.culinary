@@ -1,9 +1,36 @@
 import { NextRequest, NextResponse } from "next/server";
 import { erpGet, erpPut, erpUploadFile } from "@/lib/erp";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
-/** Build signed document HTML and upload as attachment to Lead */
+/** HTML'i PDF buffer'a çevir (puppeteer). Başarısızsa null döner. */
+async function htmlToPdfBuffer(html: string): Promise<Buffer | null> {
+  try {
+    const puppeteer = await import("puppeteer");
+    const browser = await puppeteer.default.launch({
+      headless: true,
+      args: ["--no-sandbox", "--disable-setuid-sandbox"],
+    });
+    try {
+      const page = await browser.newPage();
+      const fullHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{font-family:Segoe UI,Arial,sans-serif;margin:0;padding:20px;} @media print{body{padding:0;}}</style></head><body>${html}</body></html>`;
+      await page.setContent(fullHtml, { waitUntil: "networkidle0", timeout: 15000 });
+      const pdfBuffer = await page.pdf({
+        format: "A4",
+        printBackground: true,
+        margin: { top: "15mm", right: "15mm", bottom: "15mm", left: "15mm" },
+      });
+      return Buffer.from(pdfBuffer);
+    } finally {
+      await browser.close();
+    }
+  } catch (e) {
+    console.warn("⚠️ HTML to PDF failed, will upload as HTML:", e);
+    return null;
+  }
+}
+
+/** İmzalı belgeyi oluştur ve Lead'e PDF (veya yedek HTML) olarak yükle */
 async function uploadSignedDocument(
   documentHtml: string,
   signatureData: string,
@@ -16,8 +43,16 @@ async function uploadSignedDocument(
   const signedDate = new Date(signedAt).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" });
   const signatureBlock = `<div id="customer-signature" style="min-height: 80px; border-bottom: 1px solid #ccc; margin-top: 10px;"><p style="margin:0;font-size:11px;">Signed by ${signerName} on ${signedDate} / Unterschrieben von ${signerName} am ${signedDate}</p><img src="${signatureData}" alt="Signature" style="max-height:80px;" /></div>`;
   const signedHtml = documentHtml.replace(/<div id="customer-signature"[^>]*>[\s\S]*?<\/div>/, signatureBlock);
-  const buffer = Buffer.from(signedHtml, "utf-8");
-  const file = new File([buffer], `Mitgliedsvertrag_signed_${leadName}_${Date.now()}.html`, { type: "text/html" });
+  const fileNameBase = `Mitgliedsvertrag_signed_${leadName}_${Date.now()}`;
+
+  const pdfBuffer = await htmlToPdfBuffer(signedHtml);
+  if (pdfBuffer && pdfBuffer.length > 0) {
+    const file = new File([new Uint8Array(pdfBuffer)], `${fileNameBase}.pdf`, { type: "application/pdf" });
+    await erpUploadFile(file, token, { doctype: "Lead", docname: leadName, is_private: 1 });
+    return;
+  }
+  const htmlBuffer = Buffer.from(signedHtml, "utf-8");
+  const file = new File([new Uint8Array(htmlBuffer)], `${fileNameBase}.html`, { type: "text/html" });
   await erpUploadFile(file, token, { doctype: "Lead", docname: leadName, is_private: 1 });
 }
 
