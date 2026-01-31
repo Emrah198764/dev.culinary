@@ -171,9 +171,13 @@ export default function PaymentInformationPage() {
   };
 
   const handleNext = async () => {
-    // Validate all fields
-    if (!paymentData.accountHolder || !paymentData.iban || !paymentData.bic) {
-      alert(t("register.payment.allFieldsRequired"));
+    // Boş alanları topla ve isimleriyle bildir
+    const missing: string[] = [];
+    if (!(paymentData.accountHolder || "").trim()) missing.push(t("register.payment.accountHolder"));
+    if (!(paymentData.iban || "").trim()) missing.push(t("register.payment.iban"));
+    if (!(paymentData.bic || "").trim()) missing.push(t("register.payment.bic"));
+    if (missing.length > 0) {
+      alert(`${t("register.payment.fillRequiredFieldsPrefix")} ${missing.join(", ")}`);
       return;
     }
 

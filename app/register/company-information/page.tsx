@@ -429,21 +429,28 @@ export default function CompanyInformationPage() {
     // Debug: check formData values
     console.log("📋 Current formData.companyInfo:", formData.companyInfo);
     
-    if (!formData.companyInfo.companyName || !formData.companyInfo.vatIdentificationNumber) {
-      console.log("❌ Validation failed - companyName:", formData.companyInfo.companyName, "vatNumber:", formData.companyInfo.vatIdentificationNumber);
-      alert(t("register.company.fillRequiredFields"));
+    // Boş zorunlu alanları topla ve isimleriyle bildir
+    const companyMissing: string[] = [];
+    if (!(formData.companyInfo.companyName || "").trim()) companyMissing.push(t("register.company.companyName"));
+    if (!(formData.companyInfo.vatIdentificationNumber || "").trim()) companyMissing.push(t("register.company.vatNumber"));
+    if (companyMissing.length > 0) {
+      alert(`${t("register.company.fillRequiredFieldsPrefix")} ${companyMissing.join(", ")}`);
       return;
     }
 
-    // "Different contact" işaretli işletmelerde iletişim kişisi alanları zorunlu
+    // "Different contact" işaretli işletmelerde iletişim kişisi alanları zorunlu; boş olanları listele
     for (let i = 0; i < businesses.length; i++) {
       const b = businesses[i];
       if (b.differentContact) {
         const contactPerson = (b.contactPerson || "").trim();
         const contactTelephone = (b.contactTelephone || "").trim().replace(/\s/g, "");
         const contactEmail = (b.contactEmail || "").trim();
-        if (!contactPerson || !contactTelephone || !contactEmail) {
-          alert(t("register.company.fillContactPersonFields"));
+        const contactMissing: string[] = [];
+        if (!contactPerson) contactMissing.push(t("register.company.contactPerson"));
+        if (!contactTelephone) contactMissing.push(t("register.company.phone"));
+        if (!contactEmail) contactMissing.push(t("register.company.email"));
+        if (contactMissing.length > 0) {
+          alert(`${t("register.company.fillContactPersonFieldsPrefix")} ${contactMissing.join(", ")}`);
           return;
         }
       }
