@@ -98,6 +98,19 @@ export async function POST(req: NextRequest) {
     const token = process.env.ERP_API_TOKEN;
     if (!token) return NextResponse.json({ error: "Token missing" }, { status: 500 });
 
+    const PHONE_MAX_LENGTH = 20;
+    const validatePhone = (value: string | undefined | null) => value && String(value).length > PHONE_MAX_LENGTH;
+    if (Array.isArray(businesses)) {
+      for (const b of businesses) {
+        if (validatePhone(b?.ownerTelephone)) {
+          return NextResponse.json({ error: "Telefon numarası (sahip) en fazla 20 karakter olabilir." }, { status: 400 });
+        }
+        if (validatePhone(b?.contactTelephone)) {
+          return NextResponse.json({ error: "Telefon numarası (iletişim) en fazla 20 karakter olabilir." }, { status: 400 });
+        }
+      }
+    }
+
     // 2. LEAD BULMA (Tam veri ile)
     let existingLead: any = null;
     try {

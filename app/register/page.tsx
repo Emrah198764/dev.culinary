@@ -135,15 +135,15 @@ export default function RegisterPage() {
           setReferenceMessage(null);
         } else {
           setReferenceStatus("invalid");
-          setReferenceMessage(data.error || data.message || "No reference found");
+          setReferenceMessage(data.error || data.message || t("registerPage.referenceNotFound"));
         }
       } catch (error) {
         setReferenceStatus("invalid");
-        setReferenceMessage("Reference check failed.");
+        setReferenceMessage(t("registerPage.referenceCheckFailed"));
       }
     }, 500);
     return () => clearTimeout(timeout);
-  }, [formData.reference]);
+  }, [formData.reference, t]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -173,12 +173,12 @@ export default function RegisterPage() {
         });
         const data = await res.json();
         if (!res.ok || !data.valid) {
-          alert(data.error || "Reference not found");
+          alert(data.error || t("registerPage.alertReferenceNotFound"));
           setLoading(false);
           return;
         }
       } catch (error) {
-        alert("Reference validation failed.");
+        alert(t("registerPage.alertReferenceValidationFailed"));
         setLoading(false);
         return;
       }
@@ -219,7 +219,7 @@ export default function RegisterPage() {
 
     } catch (error) {
       console.error("Signup error:", error);
-      alert("An error occurred. Please try again.");
+      alert(t("registerPage.alertErrorOccurred"));
       setLoading(false);
     }
   };
@@ -269,7 +269,7 @@ export default function RegisterPage() {
         <Card className="border-gray-200 shadow-lg">
           <CardHeader className="space-y-1">
             <CardTitle className="text-[30px] leading-[36px] font-bold text-[#111827] tracking-[0px]">
-              Restaurant Registration
+              {t("registerPage.title")}
             </CardTitle>
             <p className="text-sm text-gray-600 mt-2">
               <span className="text-red-500">*</span> {t("common.required")}
@@ -285,35 +285,35 @@ export default function RegisterPage() {
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
                   <Label htmlFor="reference" className="text-[18px] font-semibold text-gray-700">
-                    Reference
+                    {t("registerPage.reference")}
                   </Label>
                 </div>
                 <Input
                   id="reference"
                   name="reference"
                   type="text"
-                  placeholder="Enter"
+                  placeholder={t("registerPage.enter")}
                   value={formData.reference}
                   onChange={handleChange}
                   className="w-full"
                 />
                 {formData.reference && referenceStatus === "invalid" && (
-                  <p className="text-xs text-red-500">{referenceMessage || "No reference found"}</p>
+                  <p className="text-xs text-red-500">{referenceMessage || t("registerPage.referenceNotFound")}</p>
                 )}
                 {formData.reference && referenceStatus === "valid" && (
-                  <p className="text-xs text-green-600">Reference found</p>
+                  <p className="text-xs text-green-600">{t("registerPage.referenceFound")}</p>
                 )}
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="companyName" className="text-[18px] font-semibold text-gray-700">
-                  Company Name <span className="text-red-500">*</span>
+                  {t("registerPage.companyName")} <span className="text-red-500">*</span>
                 </Label>
                 <Input
                   id="companyName"
                   name="companyName"
                   type="text"
-                  placeholder="Enter"
+                  placeholder={t("registerPage.enter")}
                   value={formData.companyName}
                   onChange={handleChange}
                   required
@@ -323,18 +323,18 @@ export default function RegisterPage() {
 
               <div className="space-y-4">
                 <Label className="text-[24px] font-bold text-[#111827]">
-                  Company Representative <span className="text-red-500">*</span>
+                  {t("registerPage.companyRepresentative")} <span className="text-red-500">*</span>
                 </Label>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="firstName" className="text-[18px] font-semibold text-gray-700">
-                      Customer Name
+                      {t("registerPage.customerName")}
                     </Label>
                     <Input
                       id="firstName"
                       name="firstName"
                       type="text"
-                      placeholder="Enter First Name"
+                      placeholder={t("registerPage.enterFirstName")}
                       value={formData.firstName}
                       onChange={handleChange}
                       className="w-full"
@@ -342,18 +342,22 @@ export default function RegisterPage() {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="telephone" className="text-[18px] font-semibold text-gray-700">
-                      Telephone number <span className="text-red-500">*</span>
+                      {t("registerPage.telephoneNumber")} <span className="text-red-500">*</span>
                     </Label>
                     <PhoneInput
                       international
                       defaultCountry="GB"
                       value={formData.telephone}
-                      onChange={(value) => setFormData({ ...formData, telephone: value || "" })}
+                      onChange={(value) => {
+                        const trimmed = (value || "").slice(0, 20);
+                        setFormData({ ...formData, telephone: trimmed });
+                      }}
                       className="phone-input"
                       numberInputProps={{
                         id: "telephone",
                         name: "telephone",
                         required: true,
+                        maxLength: 20,
                       }}
                     />
                   </div>
@@ -378,14 +382,14 @@ export default function RegisterPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="password" className="text-[18px] font-semibold text-gray-700">
-                    Password
+                    {t("registerPage.password")}
                   </Label>
                   <div className="relative">
                     <Input
                       id="password"
                       name="password"
                       type={showPassword ? "text" : "password"}
-                      placeholder="Enter"
+                      placeholder={t("registerPage.enter")}
                       value={formData.password}
                       onChange={handlePasswordChange}
                       className="w-full pr-10"
@@ -400,7 +404,7 @@ export default function RegisterPage() {
                   </div>
                   <div className="mt-3 space-y-2">
                     <div className="flex items-center gap-2">
-                      <Label className="text-xs text-gray-600">Password Strenght:</Label>
+                      <Label className="text-xs text-gray-600">{t("registerPage.passwordStrength")}</Label>
                       <div className="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
                         <div
                           className={`h-full transition-all ${
@@ -414,21 +418,21 @@ export default function RegisterPage() {
                         />
                       </div>
                       <span className="text-xs font-semibold text-gray-700">
-                        {passwordStrength.strength}
+                        {t(`registerPage.password${passwordStrength.strength.charAt(0) + passwordStrength.strength.slice(1).toLowerCase()}`)}
                       </span>
                     </div>
                     <div className="text-xs text-gray-500 space-y-1 mt-3">
                       <div className={passwordStrength.checks.lowercase && passwordStrength.checks.uppercase ? "text-green-600" : ""}>
-                        ✓ Must contain lowercase and uppercase letters [a-z / A-Z]
+                        ✓ {t("registerPage.passwordRuleLowerUpper")}
                       </div>
                       <div className={passwordStrength.checks.digits ? "text-green-600" : ""}>
-                        {passwordStrength.checks.digits ? "✓" : "○"} Must contain at least one digit [0-9]
+                        {passwordStrength.checks.digits ? "✓" : "○"} {t("registerPage.passwordRuleDigit")}
                       </div>
                       <div className={passwordStrength.checks.length ? "text-green-600" : ""}>
-                        {passwordStrength.checks.length ? "✓" : "○"} Must be between 8-25 characters
+                        {passwordStrength.checks.length ? "✓" : "○"} {t("registerPage.passwordRuleLength")}
                       </div>
                       <div className={passwordStrength.checks.special ? "text-green-600" : ""}>
-                        {passwordStrength.checks.special ? "✓" : "○"} Special characters recommended [@, #, $, %, etc.]
+                        {passwordStrength.checks.special ? "✓" : "○"} {t("registerPage.passwordRuleSpecial")}
                       </div>
                     </div>
                   </div>
@@ -436,13 +440,13 @@ export default function RegisterPage() {
 
                 <div className="space-y-2">
                   <Label htmlFor="confirmPassword" className="text-[18px] font-semibold text-gray-700">
-                    Confirm Password
+                    {t("registerPage.confirmPassword")}
                   </Label>
                   <div className="relative">
                     <Input
                       id="confirmPassword"
                       type={showConfirmPassword ? "text" : "password"}
-                      placeholder="Enter"
+                      placeholder={t("registerPage.enter")}
                       value={confirmPassword}
                       onChange={handleConfirmPasswordChange}
                       className={`w-full pr-10 ${!passwordMatch && confirmPassword ? "border-red-500" : ""}`}
@@ -456,19 +460,19 @@ export default function RegisterPage() {
                     </button>
                   </div>
                   {!passwordMatch && confirmPassword && (
-                    <p className="text-xs text-red-500">Passwords do not match</p>
+                    <p className="text-xs text-red-500">{t("registerPage.passwordsDoNotMatch")}</p>
                   )}
                 </div>
               </div>
 
               <div className="space-y-3">
                 <Label className="text-[18px] font-semibold text-gray-700">
-                  Term of Use <span className="text-red-500">*</span>
+                  {t("registerPage.termOfUse")} <span className="text-red-500">*</span>
                 </Label>
                 <div className="border border-gray-300 rounded-md p-4 max-h-60 overflow-y-auto bg-gray-50">
                   <div className="text-xs text-gray-600 leading-relaxed space-y-2">
                     <h3 className="font-semibold text-gray-800 mb-2">
-                      General Terms and Conditions of CC Culinary Collective GmbH
+                      {t("registerPage.termsTitle")}
                     </h3>
                     <p>...</p> 
                     {/* (Metin kısaltıldı, orijinal metin burada kalmalı) */}
@@ -485,7 +489,7 @@ export default function RegisterPage() {
                     htmlFor="terms"
                     className="text-sm font-normal text-gray-700 cursor-pointer leading-relaxed"
                   >
-                    I have read and agree to the terms of use.
+                    {t("registerPage.agreeTerms")}
                   </Label>
                 </div>
               </div>
@@ -495,17 +499,17 @@ export default function RegisterPage() {
                   type="submit"
                   disabled={!passwordMatch || !agreedToTerms || !confirmPassword || loading}
                 >
-                  {loading ? "Sending Email..." : "Register"}
+                  {loading ? t("registerPage.sendingEmail") : t("registerPage.register")}
                 </RegisterButton>
               </div>
 
               <div className="text-center text-sm text-gray-600">
-                Do you have an account?{" "}
+                {t("registerPage.haveAccount")}{" "}
                 <Link
                   href="/"
                   className="font-medium text-orange-600 hover:text-orange-500 transition-colors"
                 >
-                  Login here.
+                  {t("registerPage.loginHere")}
                 </Link>
               </div>
             </form>
