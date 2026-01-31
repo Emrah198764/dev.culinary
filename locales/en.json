@@ -192,6 +192,7 @@
       "contactPerson": "Contact Person",
       "enterContactPerson": "Enter Contact Person Name",
       "fillRequiredFields": "Please fill in required fields",
+      "fillContactPersonFields": "When 'Different contact' is selected, please fill in Contact Person, Phone and Email.",
       "userEmailNotFound": "User email not found. Please login or complete the initial registration first.",
       "registrationCompleted": "Registration completed successfully! Redirecting to dashboard...",
       "registrationCompletedNoSignature": "Registration completed but e-signature link could not be created. Please contact us.",

@@ -435,6 +435,20 @@ export default function CompanyInformationPage() {
       return;
     }
 
+    // "Different contact" işaretli işletmelerde iletişim kişisi alanları zorunlu
+    for (let i = 0; i < businesses.length; i++) {
+      const b = businesses[i];
+      if (b.differentContact) {
+        const contactPerson = (b.contactPerson || "").trim();
+        const contactTelephone = (b.contactTelephone || "").trim().replace(/\s/g, "");
+        const contactEmail = (b.contactEmail || "").trim();
+        if (!contactPerson || !contactTelephone || !contactEmail) {
+          alert(t("register.company.fillContactPersonFields"));
+          return;
+        }
+      }
+    }
+
     let userEmail = "";
     if (typeof window !== "undefined") {
       const initialData = localStorage.getItem("initialRegistrationData");
