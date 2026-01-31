@@ -828,7 +828,7 @@ export default function RegistrationDocumentsPage() {
                             </div>
 
                             {documentData[doc.id]?.files && documentData[doc.id].files!.length > 0 && (
-                              <div className="space-y-2">
+                              <div className="w-full max-w-2xl space-y-2">
                                 {documentData[doc.id].files!.map((file, index) => {
                                   const validationKey = `${doc.id}_${file.name}`;
                                   const isValidating = validatingDocuments[validationKey];
@@ -837,7 +837,7 @@ export default function RegistrationDocumentsPage() {
                                   return (
                                     <div key={index} className="space-y-1">
                                       <div
-                                        className={`flex items-center justify-between p-2 rounded border ${
+                                        className={`w-full flex items-center justify-between gap-2 p-2 rounded border ${
                                           validationError 
                                             ? "bg-red-50 border-red-300" 
                                             : "bg-gray-50 border-gray-200"
@@ -845,7 +845,7 @@ export default function RegistrationDocumentsPage() {
                                       >
                                         <div className="flex items-center gap-2 flex-1 min-w-0">
                                           {isValidating && (
-                                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600 flex-shrink-0"></div>
+                                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600 flex-shrink-0" />
                                           )}
                                           {!isValidating && validationError && (
                                             <span className="text-red-500 text-lg flex-shrink-0">⚠️</span>
@@ -859,14 +859,13 @@ export default function RegistrationDocumentsPage() {
                                           type="button"
                                           onClick={() => {
                                             removeFile(doc.id, index);
-                                            // Hata mesajını da temizle
                                             setDocumentValidationErrors((prev) => {
                                               const newErrors = { ...prev };
                                               delete newErrors[validationKey];
                                               return newErrors;
                                             });
                                           }}
-                                          className="text-red-500 hover:text-red-700 text-sm ml-2 flex-shrink-0"
+                                          className="text-red-500 hover:text-red-700 text-sm flex-shrink-0"
                                         >
                                           {t("register.documents.remove")}
                                         </button>
