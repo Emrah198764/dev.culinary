@@ -35,8 +35,9 @@ export default function LanguageSwitcher({ className = "" }: LanguageSwitcherPro
     <div className={`relative ${className}`} ref={dropdownRef}>
       {/* Current Language Button */}
       <button
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-1 p-2 rounded-lg hover:bg-gray-100 transition-colors"
+        className="flex items-center gap-1 p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
         aria-label="Select language"
       >
         <span className="text-2xl leading-none">{currentLanguage.flag}</span>
@@ -51,18 +52,19 @@ export default function LanguageSwitcher({ className = "" }: LanguageSwitcherPro
 
       {/* Dropdown */}
       {isOpen && (
-        <div className="absolute top-full right-0 mt-1 bg-white rounded-lg shadow-lg border border-gray-200 py-1 min-w-[140px] z-50">
+        <div className="absolute top-full right-0 mt-1 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 py-1 min-w-[140px] z-50">
           {otherLanguages.map((lang) => (
             <button
               key={lang.code}
+              type="button"
               onClick={() => {
                 setLanguage(lang.code);
                 setIsOpen(false);
               }}
-              className="w-full flex items-center gap-2 px-3 py-2 hover:bg-gray-50 transition-colors text-left"
+              className="w-full flex items-center gap-2 px-3 py-2 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors text-left"
             >
               <span className="text-xl">{lang.flag}</span>
-              <span className="text-sm text-gray-700">{lang.name}</span>
+              <span className="text-sm text-gray-700 dark:text-gray-300">{lang.name}</span>
             </button>
           ))}
         </div>
