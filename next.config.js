@@ -2,6 +2,21 @@
 const nextConfig = {
   // Docker için standalone output
   output: 'standalone',
+
+  // Deploy sonrası Chrome cache: HTML sayfaları cache'lenmesin, yeni chunk URL'leri alınsın
+  async headers() {
+    return [
+      {
+        source: "/_next/static/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
+        source: "/:path*",
+        headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }],
+      },
+    ];
+  },
+
   images: {
     remotePatterns: [
       {
