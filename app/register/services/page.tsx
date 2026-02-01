@@ -11,6 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { Package, CheckCircle2 } from "lucide-react";
 
 // Types
 interface ServiceContract {
@@ -317,13 +318,24 @@ export default function ServicesPage() {
                                /* eslint-disable-next-line @next/next/no-img-element */
                                <img src={service.image} alt={service.name} className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
                              ) : (
-                               <div className="w-full h-full flex items-center justify-center text-gray-400 text-sm">No Image</div>
+                               <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-gray-400">
+                                 <Package className="w-12 h-12" aria-hidden />
+                                 <span className="text-sm">No Image</span>
+                               </div>
+                             )}
+                             {isSelected && (
+                               <div className="absolute top-2 right-2 w-8 h-8 rounded-full bg-green-600 flex items-center justify-center shadow-sm" aria-hidden>
+                                 <CheckCircle2 className="w-5 h-5 text-white" />
+                               </div>
                              )}
                            </div>
                         </div>
                         <div className="flex-1 w-full">
                            <div className="flex justify-between items-start mb-2">
-                              <h3 className="text-xl font-bold text-gray-900">{service.name}</h3>
+                              <h3 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+                                {service.name}
+                                {isSelected && <CheckCircle2 className="w-5 h-5 text-green-600 shrink-0" aria-hidden />}
+                              </h3>
                               <Checkbox checked={isSelected} onCheckedChange={() => handleServiceToggle(service.id)} className="w-6 h-6 border-2 data-[state=checked]:bg-gray-900" />
                            </div>
                            <div className="text-gray-600 text-sm mb-4 cursor-pointer" onClick={() => handleServiceToggle(service.id)}>
