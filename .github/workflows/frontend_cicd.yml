@@ -3,6 +3,7 @@ name: Deploy Cargo (prod)
 on:
   push:
     branches:
+      - main
       - registration
 
 env:
