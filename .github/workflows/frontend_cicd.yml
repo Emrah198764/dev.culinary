@@ -93,9 +93,8 @@ jobs:
             export IMAGE_TAG=$IMAGE_TAG
             docker compose -f docker-compose.yml pull nextjs-app
 
-            
-            echo "🚀 Starting new container..."
-            docker compose -f docker-compose.yml up -d nextjs-app
+            echo "🚀 Starting new container (force-recreate)..."
+            docker compose -f docker-compose.yml up -d --force-recreate nextjs-app
             
             echo "⏳ Waiting for container to be healthy..."
             sleep 5
