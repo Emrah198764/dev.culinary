@@ -71,13 +71,17 @@ jobs:
       - name: Deploy on EC2
         env:
           IMAGE_TAG: ${{ env.IMAGE_TAG }}
+          DEPLOY_BRANCH: ${{ github.ref_name }}
         run: |
           ssh -i ~/.ssh/ec2.pem -o StrictHostKeyChecking=no \
           $EC2_USER@$EC2_HOST << EOF
             set -e
             cd $EC2_APP_PATH
-            git pull
-            
+            echo "📥 Syncing repo (branch: $DEPLOY_BRANCH)..."
+            git fetch origin
+            git reset --hard origin/$DEPLOY_BRANCH
+            git clean -fd || true
+
             echo "🔐 Logging into ECR..."
             aws ecr get-login-password --region eu-central-1 | \
               docker login --username AWS --password-stdin $ECR_REGISTRY
