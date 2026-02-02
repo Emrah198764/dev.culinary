@@ -22,6 +22,7 @@ import {
   ChevronRight,
   Search,
   Sparkles,
+  Package,
 } from "lucide-react";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -290,9 +291,14 @@ export default function ServicesPage() {
                           unoptimized
                         />
                       ) : (
-                        <div className="absolute inset-0 bg-gradient-to-br from-gray-200 to-gray-300 dark:from-gray-600 dark:to-gray-700" />
+                        <div className="absolute inset-0 bg-gradient-to-br from-gray-200 to-gray-300 dark:from-gray-600 dark:to-gray-700 flex items-center justify-center">
+                          <Package className="w-14 h-14 text-gray-400 dark:text-gray-500" aria-hidden />
+                        </div>
                       )}
                       <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
+                      <div className="absolute top-3 left-3 w-9 h-9 rounded-lg bg-white/90 dark:bg-gray-800/90 flex items-center justify-center shadow-sm">
+                        <Package className="w-5 h-5 text-gray-600 dark:text-gray-300" aria-hidden />
+                      </div>
                     </div>
                     <CardContent className="p-4">
                       <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-2 line-clamp-2">
@@ -302,10 +308,16 @@ export default function ServicesPage() {
                         {service.description || "—"}
                       </p>
                       <div className="flex items-center justify-end">
-                        <span className="inline-flex items-center gap-1 text-sm text-green-600 dark:text-green-400 font-medium">
-                          {t("servicesPage.view")}
-                          <ChevronRight className="w-4 h-4 text-green-600 dark:text-green-400 group-hover:translate-x-1 transition-transform" />
-                        </span>
+                        <button
+                          type="button"
+                          className="w-10 h-10 rounded-lg bg-blue-100 hover:bg-blue-200 dark:bg-blue-900/40 dark:hover:bg-blue-900/60 flex items-center justify-center shadow-sm transition-colors group/btn"
+                          aria-label={t("servicesPage.view")}
+                        >
+                          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5 group-hover/btn:translate-x-0.5 transition-transform dark:[stroke:#3b82f6]" aria-hidden>
+                            <path d="M5 12h14" />
+                            <path d="m12 5 7 7-7 7" />
+                          </svg>
+                        </button>
                       </div>
                     </CardContent>
                   </Card>
