@@ -49,7 +49,7 @@ const menuItems = [
   { id: "services", icon: Briefcase, href: "/services" },
   { id: "transactions", icon: CreditCard, href: "/dashboard" },
   { id: "contracts", icon: FileText, href: "/dashboard" },
-  { id: "account", icon: User, href: "/dashboard" },
+  { id: "account", icon: User, href: "/account" },
   { id: "businesses", icon: Building2, href: "/dashboard" },
   { id: "settings", icon: Settings, href: "/dashboard" },
 ];
@@ -156,7 +156,9 @@ export default function ServicesPage() {
                   className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
                     item.id === "services"
                       ? "bg-green-50 dark:bg-green-900/30 text-green-600 dark:text-green-400"
-                      : "text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
+                      : item.id === "account"
+                        ? "text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
+                        : "text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
                   }`}
                 >
                   {item.id === "services" ? (
@@ -211,7 +213,7 @@ export default function ServicesPage() {
                       <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{userEmail}</p>
                     </div>
                     <Link
-                      href="/dashboard"
+                      href="/account"
                       onClick={() => setProfileDropdownOpen(false)}
                       className="block w-full px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
                     >
