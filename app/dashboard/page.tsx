@@ -208,7 +208,7 @@ export default function DashboardPage() {
             <div className="w-8 h-8 bg-green-600 rounded-lg flex items-center justify-center">
               <span className="text-white font-bold text-sm">CC</span>
             </div>
-            <span className="font-semibold text-gray-800 dark:text-gray-100">Culinary Collective</span>
+            <span className="font-semibold text-gray-800 dark:text-gray-100">{t("sidebar.appName")}</span>
           </div>
         </div>
 
@@ -228,6 +228,22 @@ export default function DashboardPage() {
                 ) : item.id === "account" ? (
                   <Link
                     href="/account"
+                    className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                  >
+                    <item.icon className="w-5 h-5" />
+                    {t(`sidebar.${item.id}`)}
+                  </Link>
+                ) : item.id === "businesses" ? (
+                  <Link
+                    href="/businesses"
+                    className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                  >
+                    <item.icon className="w-5 h-5" />
+                    {t(`sidebar.${item.id}`)}
+                  </Link>
+                ) : item.id === "transactions" ? (
+                  <Link
+                    href="/transactions"
                     className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
                   >
                     <item.icon className="w-5 h-5" />

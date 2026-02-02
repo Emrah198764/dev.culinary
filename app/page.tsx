@@ -39,7 +39,7 @@ export default function LoginPage() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || "Login failed");
+        throw new Error(data.error || t("login.errorInvalidCredentials"));
       }
 
       // Başarılı giriş
@@ -150,7 +150,7 @@ export default function LoginPage() {
         <Card className="border-gray-200 shadow-lg">
           <CardHeader className="space-y-1">
             <CardTitle className="text-[30px] leading-[36px] font-bold text-[#111827] tracking-[0px]">
-              Restaurant Registration
+              {t("login.cardTitle")}
             </CardTitle>
             <CardDescription className="text-sm text-gray-600 mt-2">
               {t("login.title")}
@@ -191,7 +191,7 @@ export default function LoginPage() {
               <Input
                 id="password"
                 type="password"
-                placeholder="Enter"
+                placeholder={t("login.enterPlaceholder")}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required

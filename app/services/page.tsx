@@ -47,7 +47,7 @@ const menuItems = [
   { id: "offers", icon: Tag, href: "/dashboard" },
   { id: "shopping", icon: ClipboardList, href: "/dashboard" },
   { id: "services", icon: Briefcase, href: "/services" },
-  { id: "transactions", icon: CreditCard, href: "/dashboard" },
+  { id: "transactions", icon: CreditCard, href: "/transactions" },
   { id: "contracts", icon: FileText, href: "/dashboard" },
   { id: "account", icon: User, href: "/account" },
   { id: "businesses", icon: Building2, href: "/dashboard" },
@@ -144,7 +144,7 @@ export default function ServicesPage() {
             <div className="w-8 h-8 bg-green-600 rounded-lg flex items-center justify-center">
               <span className="text-white font-bold text-sm">CC</span>
             </div>
-            <span className="font-semibold text-gray-800 dark:text-gray-100">Culinary Collective</span>
+            <span className="font-semibold text-gray-800 dark:text-gray-100">{t("sidebar.appName")}</span>
           </Link>
         </div>
         <nav className="flex-1 p-4">

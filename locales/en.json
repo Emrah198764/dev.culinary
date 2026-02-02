@@ -19,8 +19,10 @@
   },
   "login": {
     "title": "Login",
+    "cardTitle": "Restaurant Registration",
     "email": "Email",
     "password": "Password",
+    "enterPlaceholder": "Enter",
     "rememberMe": "Remember me",
     "forgotPassword": "Forgot password?",
     "signIn": "Sign In",
@@ -249,6 +251,7 @@
     "revenueStatus": "Revenue Status"
   },
   "sidebar": {
+    "appName": "Culinary Collective",
     "dashboard": "Dashboard",
     "orders": "Orders",
     "downloads": "Downloads",
@@ -267,6 +270,31 @@
     "reports": "Reports",
     "support": "Support",
     "logout": "Logout"
+  },
+  "transactionHistory": {
+    "title": "Transaction History",
+    "subtitle": "View and manage all your financial transactions and payment records.",
+    "recentTransactions": "Recent Transactions",
+    "dateRange": "Date Range",
+    "status": "Status",
+    "service": "Service",
+    "last7Days": "Last 7 Days",
+    "last30Days": "Last 30 Days",
+    "last90Days": "Last 90 Days",
+    "allStatuses": "All Statuses",
+    "allTransactions": "All Transactions",
+    "allServices": "All Services",
+    "searchTransactions": "Search Transactions",
+    "showing": "Showing {count} of {total}",
+    "transactions": "transactions"
+  },
+  "businessManagement": {
+    "title": "Business Management",
+    "subtitle": "Manage your business account information and settings",
+    "addBusiness": "Add Business",
+    "saveChanges": "Save changes",
+    "saved": "Businesses saved successfully.",
+    "errorSave": "Failed to save. Please try again."
   },
   "accountManagement": {
     "title": "Account Management",
@@ -297,7 +325,14 @@
     "billingCycle": "Billing Cycle",
     "nextPayment": "Next Payment",
     "autoPay": "Auto-Pay",
-    "enabled": "Enabled"
+    "enabled": "Enabled",
+    "monthly": "Monthly",
+    "activityLogin": "Account Login",
+    "activityLoginSubtitle": "Logged in from Chrome on Windows",
+    "activityProfile": "Profile Update",
+    "activityProfileSubtitle": "Contact information was modified",
+    "timeHoursAgo": "2 hours ago",
+    "timeDaysAgo": "2 days ago"
   },
   "servicesPage": {
     "title": "Services",
