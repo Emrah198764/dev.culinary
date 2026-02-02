@@ -18,6 +18,8 @@
 # misc
 .DS_Store
 *.pem
+# Windows reserved name (NUL device) – ignore if it appears
+/nul
 
 # debug
 npm-debug.log*

@@ -35,7 +35,7 @@ const menuItems = [
   { id: "transactions", icon: CreditCard, href: "/dashboard" },
   { id: "contracts", icon: FileText, href: "/dashboard" },
   { id: "account", icon: User, href: "/account" },
-  { id: "businesses", icon: Building2, href: "/dashboard" },
+  { id: "businesses", icon: Building2, href: "/businesses" },
   { id: "settings", icon: Settings, href: "/dashboard" },
 ];
 

@@ -271,6 +271,14 @@
     "support": "Support",
     "logout": "Logout"
   },
+  "businessManagement": {
+    "title": "Business Management",
+    "subtitle": "Manage your business account information and settings",
+    "addBusiness": "Add Business",
+    "saveChanges": "Save changes",
+    "saved": "Businesses saved successfully.",
+    "errorSave": "Failed to save. Please try again."
+  },
   "accountManagement": {
     "title": "Account Management",
     "subtitle": "Manage your restaurant account information and settings",

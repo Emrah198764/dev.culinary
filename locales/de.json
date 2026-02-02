@@ -271,6 +271,14 @@
     "support": "Support",
     "logout": "Abmelden"
   },
+  "businessManagement": {
+    "title": "Unternehmensverwaltung",
+    "subtitle": "Verwalten Sie Ihre Unternehmenskontoinformationen und Einstellungen",
+    "addBusiness": "Unternehmen hinzufügen",
+    "saveChanges": "Änderungen speichern",
+    "saved": "Unternehmen erfolgreich gespeichert.",
+    "errorSave": "Speichern fehlgeschlagen. Bitte versuchen Sie es erneut."
+  },
   "accountManagement": {
     "title": "Kontoverwaltung",
     "subtitle": "Verwalten Sie Ihre Restaurant-Kontoinformationen und Einstellungen",
