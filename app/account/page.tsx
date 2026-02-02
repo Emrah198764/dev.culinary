@@ -39,11 +39,11 @@ const menuItems = [
   { id: "settings", icon: Settings, href: "/dashboard" },
 ];
 
-const recentActivities = [
-  { type: "login", title: "Account Login", subtitle: "Logged in from Chrome on Windows", time: "2 hours ago", iconBg: "bg-green-500" },
-  { type: "profile", title: "Profile Update", subtitle: "Contact information was modified", time: "2 days ago", iconBg: "bg-blue-500" },
-  { type: "login", title: "Account Login", subtitle: "Logged in from Chrome on Windows", time: "2 hours ago", iconBg: "bg-green-500" },
-  { type: "profile", title: "Profile Update", subtitle: "Contact information was modified", time: "2 days ago", iconBg: "bg-blue-500" },
+const recentActivitiesData = [
+  { type: "login" as const, iconBg: "bg-green-500" },
+  { type: "profile" as const, iconBg: "bg-blue-500" },
+  { type: "login" as const, iconBg: "bg-green-500" },
+  { type: "profile" as const, iconBg: "bg-blue-500" },
 ];
 
 function EditIconButton({ ariaLabel }: { ariaLabel: string }) {
@@ -102,7 +102,8 @@ interface LeadData {
 
 export default function AccountPage() {
   const router = useRouter();
-  const { t } = useLanguage();
+  const { t, translations } = useLanguage();
+  const am = translations?.accountManagement as Record<string, string> | undefined;
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [lead, setLead] = useState<LeadData | null>(null);
   const [leadLoading, setLeadLoading] = useState(true);
@@ -176,7 +177,7 @@ export default function AccountPage() {
             <div className="w-8 h-8 bg-green-600 rounded-lg flex items-center justify-center">
               <span className="text-white font-bold text-sm">CC</span>
             </div>
-            <span className="font-semibold text-gray-800 dark:text-gray-100">Culinary Collective</span>
+            <span className="font-semibold text-gray-800 dark:text-gray-100">{t("sidebar.appName")}</span>
           </Link>
         </div>
         <nav className="flex-1 p-4">
@@ -311,7 +312,7 @@ export default function AccountPage() {
                   <Link href="#" className="text-sm font-medium text-orange-500 hover:text-orange-600">{t("accountManagement.viewAllActivity")}</Link>
                 </div>
                 <ul className="space-y-4">
-                  {recentActivities.map((activity, i) => (
+                  {recentActivitiesData.map((activity, i) => (
                     <li key={i} className="flex items-start gap-3">
                       <div className={`w-9 h-9 rounded-lg ${activity.iconBg} flex items-center justify-center flex-shrink-0 text-white`}>
                         {activity.type === "login" ? (
@@ -324,10 +325,16 @@ export default function AccountPage() {
                         )}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{activity.title}</p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">{activity.subtitle}</p>
+                        <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                          {activity.type === "login" ? (am?.activityLogin ?? t("accountManagement.activityLogin")) : (am?.activityProfile ?? t("accountManagement.activityProfile"))}
+                        </p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                          {activity.type === "login" ? (am?.activityLoginSubtitle ?? t("accountManagement.activityLoginSubtitle")) : (am?.activityProfileSubtitle ?? t("accountManagement.activityProfileSubtitle"))}
+                        </p>
                       </div>
-                      <span className="text-xs text-gray-500 dark:text-gray-400 flex-shrink-0">{activity.time}</span>
+                      <span className="text-xs text-gray-500 dark:text-gray-400 flex-shrink-0">
+                        {activity.type === "login" ? (am?.timeHoursAgo ?? t("accountManagement.timeHoursAgo")) : (am?.timeDaysAgo ?? t("accountManagement.timeDaysAgo"))}
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -429,7 +436,7 @@ export default function AccountPage() {
                 <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="flex justify-between sm:block gap-2">
                     <dt className="text-sm text-gray-500 dark:text-gray-400">{t("accountManagement.billingCycle")}</dt>
-                    <dd className="font-medium text-gray-900 dark:text-gray-100">Monthly</dd>
+                    <dd className="font-medium text-gray-900 dark:text-gray-100">{t("accountManagement.monthly")}</dd>
                   </div>
                   <div className="flex justify-between sm:block gap-2">
                     <dt className="text-sm text-gray-500 dark:text-gray-400">{t("accountManagement.nextPayment")}</dt>

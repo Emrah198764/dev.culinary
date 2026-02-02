@@ -19,8 +19,10 @@
   },
   "login": {
     "title": "Anmelden",
+    "cardTitle": "Restaurant-Registrierung",
     "email": "E-Mail",
     "password": "Passwort",
+    "enterPlaceholder": "Eingeben",
     "rememberMe": "Angemeldet bleiben",
     "forgotPassword": "Passwort vergessen?",
     "signIn": "Anmelden",
@@ -249,6 +251,7 @@
     "revenueStatus": "Umsatzstatus"
   },
   "sidebar": {
+    "appName": "Culinary Collective",
     "dashboard": "Dashboard",
     "orders": "Bestellungen",
     "downloads": "Downloads",
@@ -297,7 +300,14 @@
     "billingCycle": "Abrechnungszyklus",
     "nextPayment": "Nächste Zahlung",
     "autoPay": "Auto-Pay",
-    "enabled": "Aktiviert"
+    "enabled": "Aktiviert",
+    "monthly": "Monatlich",
+    "activityLogin": "Kontoanmeldung",
+    "activityLoginSubtitle": "Angemeldet mit Chrome unter Windows",
+    "activityProfile": "Profil aktualisiert",
+    "activityProfileSubtitle": "Kontaktinformationen wurden geändert",
+    "timeHoursAgo": "Vor 2 Stunden",
+    "timeDaysAgo": "Vor 2 Tagen"
   },
   "servicesPage": {
     "title": "Dienste",
