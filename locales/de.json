@@ -271,6 +271,23 @@
     "support": "Support",
     "logout": "Abmelden"
   },
+  "transactionHistory": {
+    "title": "Transaktionsverlauf",
+    "subtitle": "Alle Ihre Finanztransaktionen und Zahlungsaufzeichnungen anzeigen und verwalten.",
+    "recentTransactions": "Letzte Transaktionen",
+    "dateRange": "Datumsbereich",
+    "status": "Status",
+    "service": "Dienst",
+    "last7Days": "Letzte 7 Tage",
+    "last30Days": "Letzte 30 Tage",
+    "last90Days": "Letzte 90 Tage",
+    "allStatuses": "Alle Status",
+    "allTransactions": "Alle Transaktionen",
+    "allServices": "Alle Dienste",
+    "searchTransactions": "Transaktionen suchen",
+    "showing": "Anzeige {count} von {total}",
+    "transactions": "Transaktionen"
+  },
   "businessManagement": {
     "title": "Unternehmensverwaltung",
     "subtitle": "Verwalten Sie Ihre Unternehmenskontoinformationen und Einstellungen",

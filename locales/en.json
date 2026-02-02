@@ -271,6 +271,23 @@
     "support": "Support",
     "logout": "Logout"
   },
+  "transactionHistory": {
+    "title": "Transaction History",
+    "subtitle": "View and manage all your financial transactions and payment records.",
+    "recentTransactions": "Recent Transactions",
+    "dateRange": "Date Range",
+    "status": "Status",
+    "service": "Service",
+    "last7Days": "Last 7 Days",
+    "last30Days": "Last 30 Days",
+    "last90Days": "Last 90 Days",
+    "allStatuses": "All Statuses",
+    "allTransactions": "All Transactions",
+    "allServices": "All Services",
+    "searchTransactions": "Search Transactions",
+    "showing": "Showing {count} of {total}",
+    "transactions": "transactions"
+  },
   "businessManagement": {
     "title": "Business Management",
     "subtitle": "Manage your business account information and settings",
