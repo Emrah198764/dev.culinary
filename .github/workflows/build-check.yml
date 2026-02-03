@@ -14,9 +14,15 @@ on:
       - develop
       - registration
 
+# Aynı branch için aynı anda tek job çalışsın; yeni push/PR öncekini iptal etmez, sıraya alır
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     
     steps:
       - name: Checkout code
