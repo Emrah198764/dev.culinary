@@ -96,11 +96,12 @@ export async function POST(req: NextRequest) {
       console.warn("⚠️ Update response format unexpected:", updateResult);
     }
 
-    // E-imza URL'ini oluştur
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 
-                    process.env.NEXT_PUBLIC_FRONTEND_URL || 
-                    origin ||
-                    'http://localhost:3000';
+    // E-imza URL'ini oluştur (sondaki slash kaldırılarak çift slash önlenir)
+    const baseUrlRaw = process.env.NEXT_PUBLIC_APP_URL || 
+                      process.env.NEXT_PUBLIC_FRONTEND_URL || 
+                      origin ||
+                      'http://localhost:3000';
+    const baseUrl = baseUrlRaw.replace(/\/+$/, '');
     const signatureUrl = `${baseUrl}/e-signature-document/${signatureToken}`;
     
     console.log("🔗 E-signature URL created:", signatureUrl);
