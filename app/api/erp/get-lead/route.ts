@@ -68,25 +68,15 @@ export async function POST(req: NextRequest) {
 
         // 3. Diğer alanları parse et (Businesses vb.)
         let businesses: any[] = [];
-        try {
-            console.log("=== DEBUG: custom_businesses raw value ===");
-            console.log("Type:", typeof lead.custom_businesses);
-            console.log("Value (first 500 chars):", String(lead.custom_businesses || "").substring(0, 500));
-
+        try {
             if (lead.custom_businesses) {
                 const parsed = typeof lead.custom_businesses === 'string'
                     ? JSON.parse(lead.custom_businesses)
                     : lead.custom_businesses;
                 if (Array.isArray(parsed)) {
-                    businesses = parsed;
-                    console.log("Parsed businesses from custom_businesses:", businesses.length, "items");
-                    businesses.forEach((b, i) => {
-                        console.log(`  Business ${i + 1}: ${b.businessName || 'no name'}, street: ${b.street || 'no street'}, postalCode: ${b.postalCode || 'no postalCode'}`);
-                    });
+                    businesses = parsed;                    businesses.forEach((b, i) => {                    });
                 }
-            } else {
-                console.log("custom_businesses is empty/null");
-            }
+            } else {            }
         } catch (e) {
             console.error("Error parsing custom_businesses:", e);
         }
@@ -107,10 +97,7 @@ export async function POST(req: NextRequest) {
                 or_filters: [],
                 fields: ["name", "address_title", "address_type", "address_line1", "city", "state", "pincode", "country", "phone", "email_id"],
                 limit_page_length: 100
-            };
-
-            console.log("Fetching all addresses via frappe.client.get_list...");
-
+            };
             const response = await fetch(`${BASE_URL}/api/method/frappe.client.get_list`, {
                 method: "POST",
                 headers: {
@@ -121,10 +108,7 @@ export async function POST(req: NextRequest) {
             });
 
             const allAddressesResult = await response.json();
-            const allAddresses = allAddressesResult?.message || [];
-
-            console.log(`Total addresses fetched: ${allAddresses.length}`);
-
+            const allAddresses = allAddressesResult?.message || [];
             // Her Address'in detayını çekip Lead'e bağlı olanları filtrele
             for (const addr of allAddresses) {
                 try {
@@ -138,9 +122,7 @@ export async function POST(req: NextRequest) {
                             link.link_doctype === "Lead" && link.link_name === leadName
                         );
 
-                        if (isLinkedToLead) {
-                            console.log(`Address ${addr.name} is linked to Lead ${leadName}, type: ${fullAddress.address_type}`);
-
+                        if (isLinkedToLead) {
                             if (fullAddress.address_type === "Billing") {
                                 mainCompanyAddress = fullAddress;
                             } else if (fullAddress.address_type === "Shop") {
@@ -151,10 +133,7 @@ export async function POST(req: NextRequest) {
                 } catch (e) {
                     // Hata olursa bu address'i atla
                 }
-            }
-
-            console.log(`Found ${shopAddresses.length} Shop addresses and ${mainCompanyAddress ? 1 : 0} Billing address for Lead ${leadName}`);
-        } catch (e) {
+            }        } catch (e) {
             console.error("Error fetching addresses via frappe.client.get_list:", e);
             // Hata olsa bile devam et
         }
@@ -211,9 +190,7 @@ export async function POST(req: NextRequest) {
                 // Eğer array ise direkt kullan
                 if (Array.isArray(parsed)) {
                     selectedBrands = parsed;
-                }
-                console.log("Parsed custom_selected_brands2:", selectedBrands.length, "items");
-            }
+                }            }
         } catch (e) {
             console.error("Error parsing custom_selected_brands2:", e);
         }

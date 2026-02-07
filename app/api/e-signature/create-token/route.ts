@@ -41,19 +41,8 @@ export async function POST(req: NextRequest) {
       custom_esignature_token: signatureToken,
       custom_esignature_token_expiry: tokenExpiry.toISOString().split('T')[0],
       custom_registration_status: "e-Signature Pending"
-    };
-
-    console.log("📤 Updating Lead with e-signature token:", {
-      leadName,
-      token: signatureToken.substring(0, 10) + "...",
-      expiry: tokenExpiry.toISOString().split('T')[0],
-      status: "e-Signature Pending"
-    });
-
-    const updateResult = await erpPut(`/api/resource/Lead/${encodeURIComponent(leadName)}`, updatePayload, token);
-    
-    console.log("📥 ERPNext update response:", JSON.stringify(updateResult, null, 2));
-
+    };
+    const updateResult = await erpPut(`/api/resource/Lead/${encodeURIComponent(leadName)}`, updatePayload, token);
     // ERPNext hata kontrolü
     if (updateResult?.exc_type || updateResult?.exception || updateResult?.error) {
       console.error("❌ ERPNext update failed!");
@@ -102,17 +91,7 @@ export async function POST(req: NextRequest) {
                       origin ||
                       'http://localhost:3000';
     const baseUrl = baseUrlRaw.replace(/\/+$/, '');
-    const signatureUrl = `${baseUrl}/e-signature-document/${signatureToken}`;
-    
-    console.log("🔗 E-signature URL created:", signatureUrl);
-    console.log("  - Using baseUrl:", baseUrl);
-
-    console.log("✅ E-signature token created successfully:", {
-      signatureToken: signatureToken.substring(0, 10) + "...",
-      signatureUrl,
-      leadName
-    });
-
+    const signatureUrl = `${baseUrl}/e-signature-document/${signatureToken}`;
     return NextResponse.json({
       success: true,
       signatureToken,

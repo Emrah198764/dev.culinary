@@ -96,9 +96,7 @@ export async function POST(req: NextRequest) {
               `/api/resource/Lead/${encodeURIComponent(leadName)}`,
               { custom_company_type: companyTypeId },
               token
-            );
-            console.log("✅ Company type saved to Lead:", companyTypeId);
-          } catch (e) {
+            );          } catch (e) {
             console.error("Error saving company type:", e);
           }
         }
@@ -122,9 +120,7 @@ export async function POST(req: NextRequest) {
 
       if (!(leadUpdate?.exc_type || leadUpdate?.exception || leadUpdate?.error)) {
         result.lead.updated = true;
-        if (companyTypeId) {
-          console.log("✅ Company type saved to Lead:", companyTypeId);
-        }
+        if (companyTypeId) {        }
       }
     }
 

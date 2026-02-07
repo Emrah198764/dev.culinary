@@ -169,9 +169,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Debug bilgilerini logla (production'da kaldırılabilir)
-    if (debugInfo.length > 0) {
-      console.log("Sales Person search debug:", debugInfo.join(" | "));
-    }
+    if (debugInfo.length > 0) {    }
 
     if (!salesPerson) {
       // Debug bilgilerini response'a ekle (development için)

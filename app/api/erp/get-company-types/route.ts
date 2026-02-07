@@ -92,14 +92,10 @@ export async function GET(req: NextRequest) {
     // Response formatını kontrol et
     let companyTypes = [];
     if (companyTypesResult?.data && Array.isArray(companyTypesResult.data)) {
-      companyTypes = companyTypesResult.data;
-      console.log(`Found ${companyTypes.length} company types in data array`);
-    } else if (Array.isArray(companyTypesResult)) {
+      companyTypes = companyTypesResult.data;    } else if (Array.isArray(companyTypesResult)) {
       companyTypes = companyTypesResult;
     } else if (companyTypesResult?.message && Array.isArray(companyTypesResult.message)) {
-      companyTypes = companyTypesResult.message;
-      console.log(`Found ${companyTypes.length} company types in message`);
-    } else {
+      companyTypes = companyTypesResult.message;    } else {
       console.warn("Unexpected company types result format:", {
         hasData: !!companyTypesResult?.data,
         isArray: Array.isArray(companyTypesResult),
