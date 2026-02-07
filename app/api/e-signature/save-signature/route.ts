@@ -76,9 +76,7 @@ export async function POST(req: NextRequest) {
     const isTestToken = allowTestToken && (signatureToken === "test" || signatureToken === "dev");
 
     if (isTestToken && !requestEmail) {
-      const signedAt = new Date().toISOString();
-      console.log("✅ [TEST] E-Signature saved (mock, no ERP):", { signerName, signedAt });
-      return NextResponse.json({
+      const signedAt = new Date().toISOString();      return NextResponse.json({
         success: true,
         message: "Document signed successfully (test mode)",
         signedAt,
@@ -141,9 +139,7 @@ export async function POST(req: NextRequest) {
           console.error("⚠️ Signed document upload failed:", e);
         }
       }
-      await erpPut(`/api/resource/Lead/${encodeURIComponent(leadName)}`, updatePayload, token);
-      console.log("✅ [TEST] E-Signature saved to Lead (email):", leadName);
-      return NextResponse.json({
+      await erpPut(`/api/resource/Lead/${encodeURIComponent(leadName)}`, updatePayload, token);      return NextResponse.json({
         success: true,
         message: "Document signed successfully",
         signedAt,
@@ -243,10 +239,7 @@ export async function POST(req: NextRequest) {
     if (signatureFileUrl) updatePayload.custom_esignature_file = signatureFileUrl;
     else updatePayload.custom_esignature_data = signatureData.substring(0, 65000);
 
-    await erpPut(`/api/resource/Lead/${encodeURIComponent(leadName)}`, updatePayload, token);
-
-    console.log("✅ E-Signature saved successfully for Lead:", leadName);
-
+    await erpPut(`/api/resource/Lead/${encodeURIComponent(leadName)}`, updatePayload, token);
     return NextResponse.json({
       success: true,
       message: "Document signed successfully",

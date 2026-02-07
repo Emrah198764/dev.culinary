@@ -40,12 +40,7 @@ export async function GET(req: NextRequest) {
     if (!imageUrl.startsWith("http")) {
       // Eğer path /private/files/ ile başlıyorsa, base URL'e ekle
       fullUrl = `${baseUrl}${imageUrl}`;
-    }
-
-    console.log("🖼️ Fetching image:", fullUrl);
-    console.log("  - Original URL:", searchParams.get("url"));
-    console.log("  - Decoded URL:", imageUrl);
-
+    }
     // ERPNext'ten resmi çek (authentication ile)
     const formattedToken = formatToken(token);
     
@@ -60,9 +55,7 @@ export async function GET(req: NextRequest) {
     // Eğer 404 alırsak, /files/ endpoint'ini dene
     if (response.status === 404 && imageUrl.includes("/private/files/")) {
       const publicPath = imageUrl.replace("/private/files/", "/files/");
-      const publicUrl = `${baseUrl}${publicPath}`;
-      console.log("  - Trying public path:", publicUrl);
-      
+      const publicUrl = `${baseUrl}${publicPath}`;      
       response = await fetch(publicUrl, {
         headers: {
           'Authorization': formattedToken,
@@ -83,13 +76,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Content-Type'ı al
-    const contentType = response.headers.get("content-type") || "image/jpeg";
-    console.log("✅ Image fetched successfully:", {
-      status: response.status,
-      contentType,
-      url: fullUrl
-    });
-
+    const contentType = response.headers.get("content-type") || "image/jpeg";
     // Resim verisini al
     const imageBuffer = await response.arrayBuffer();
 

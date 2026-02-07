@@ -8,17 +8,11 @@ export async function GET(req: NextRequest) {
         const token = process.env.ERP_API_TOKEN;
         const baseUrl = process.env.NEXT_PUBLIC_ERP_BASE_URL;
 
-        console.log("🔍 get-suppliers: Starting...");
-        console.log("🔍 ERP Base URL:", baseUrl);
-        console.log("🔍 Token exists:", !!token);
-
         if (!token) {
-            console.error("❌ ERP_API_TOKEN missing");
             return NextResponse.json({ error: "Server configuration missing" }, { status: 500 });
         }
 
         if (!baseUrl) {
-            console.error("❌ NEXT_PUBLIC_ERP_BASE_URL missing");
             return NextResponse.json({ error: "ERP URL not configured" }, { status: 500 });
         }
 
@@ -33,10 +27,7 @@ export async function GET(req: NextRequest) {
             "disabled"
         ]);
 
-        // Build URL - no filter for now to see all suppliers
         const url = `${baseUrl}/api/resource/Supplier?fields=${encodeURIComponent(fields)}&limit_page_length=100`;
-
-        console.log("🔍 Fetching from URL:", url);
 
         const res = await fetch(url, {
             method: "GET",
@@ -47,11 +38,9 @@ export async function GET(req: NextRequest) {
             cache: "no-store",
         });
 
-        console.log("🔍 Response status:", res.status);
-
         if (!res.ok) {
             const errorText = await res.text();
-            console.error("❌ ERP Error Response:", errorText);
+            console.error("ERP Error:", errorText);
             return NextResponse.json({
                 error: "Failed to fetch from ERP",
                 details: errorText,
@@ -60,14 +49,10 @@ export async function GET(req: NextRequest) {
         }
 
         const result = await res.json();
-        console.log("🔍 ERP Response data keys:", Object.keys(result));
-        console.log("🔍 Raw suppliers count:", result?.data?.length || 0);
 
         // Filter only enabled suppliers
         const allSuppliers = result?.data || [];
         const suppliers = allSuppliers.filter((s: any) => !s.disabled);
-
-        console.log(`✅ Fetched ${suppliers.length} enabled suppliers from ERP`);
 
         // Transform suppliers to brand format for frontend
         const deliveryPlatforms = [
@@ -87,8 +72,6 @@ export async function GET(req: NextRequest) {
             deliveryPlatforms: deliveryPlatforms
         }));
 
-        console.log(`✅ Returning ${brands.length} brands`);
-
         return NextResponse.json({
             success: true,
             brands,
@@ -96,11 +79,10 @@ export async function GET(req: NextRequest) {
         });
 
     } catch (error: any) {
-        console.error("❌ Error fetching suppliers:", error);
+        console.error("Error fetching suppliers:", error);
         return NextResponse.json({
             error: error.message || "Failed to fetch suppliers",
             success: false
         }, { status: 500 });
     }
 }
-

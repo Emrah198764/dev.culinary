@@ -19,10 +19,7 @@ export async function GET(req: NextRequest) {
     }
 
     // URL'i decode et
-    pdfUrl = decodeURIComponent(pdfUrl);
-
-    console.log("📄 Fetching PDF:", pdfUrl);
-
+    pdfUrl = decodeURIComponent(pdfUrl);
     // PDF'i çek
     const response = await fetch(pdfUrl, {
       method: 'GET',
@@ -44,13 +41,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Content-Type'ı al
-    const contentType = response.headers.get("content-type") || "application/pdf";
-    console.log("✅ PDF fetched successfully:", {
-      status: response.status,
-      contentType,
-      url: pdfUrl
-    });
-
+    const contentType = response.headers.get("content-type") || "application/pdf";
     // PDF verisini al
     const pdfBuffer = await response.arrayBuffer();
 

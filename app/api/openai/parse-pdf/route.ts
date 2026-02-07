@@ -8,19 +8,14 @@ export const runtime = "nodejs";
 export const maxDuration = 180;
 
 // OpenAI Assistants API ile PDF'den metin çıkar (Code Interpreter kullanarak - ChatGPT gibi)
-async function extractTextFromPdfWithAssistant(pdfBuffer: Buffer, apiKey: string): Promise<string> {
-  console.log("📄 Reading PDF with OpenAI Assistants API (Code Interpreter)...");
-  
+async function extractTextFromPdfWithAssistant(pdfBuffer: Buffer, apiKey: string): Promise<string> {  
   // 1. Upload PDF file to OpenAI
   const formData = new FormData();
   // Convert Buffer to ArrayBuffer and create Blob
   const arrayBuffer = pdfBuffer.buffer.slice(pdfBuffer.byteOffset, pdfBuffer.byteOffset + pdfBuffer.byteLength) as ArrayBuffer;
   const blob = new Blob([arrayBuffer], { type: "application/pdf" });
   formData.append("file", blob, "document.pdf");
-  formData.append("purpose", "assistants");
-  
-  console.log("📤 Uploading PDF file...");
-  
+  formData.append("purpose", "assistants");  
   const uploadResponse = await fetch("https://api.openai.com/v1/files", {
     method: "POST",
     headers: {
@@ -36,13 +31,9 @@ async function extractTextFromPdfWithAssistant(pdfBuffer: Buffer, apiKey: string
   }
   
   const fileData = await uploadResponse.json();
-  const fileId = fileData.id;
-  console.log("✅ File uploaded:", fileId);
-  
+  const fileId = fileData.id;  
   try {
-    // 2. Create Assistant - Use CODE INTERPRETER (can read PDFs like ChatGPT)
-    console.log("🤖 Creating Assistant (with Code Interpreter)...");
-    
+    // 2. Create Assistant - Use CODE INTERPRETER (can read PDFs like ChatGPT)    
     const assistantResponse = await fetch("https://api.openai.com/v1/assistants", {
       method: "POST",
       headers: {
@@ -73,13 +64,9 @@ Typische Dokumente: Gewerbeanmeldung. Relevante Felder: Firma, Geschäftsbezeich
     }
     
     const assistant = await assistantResponse.json();
-    const assistantId = assistant.id;
-    console.log("✅ Assistant created:", assistantId);
-    
+    const assistantId = assistant.id;    
     try {
-      // 3. Create thread and send message
-      console.log("💬 Creating thread...");
-      
+      // 3. Create thread and send message      
       const threadResponse = await fetch("https://api.openai.com/v1/threads", {
         method: "POST",
         headers: {
@@ -112,12 +99,8 @@ Wenn du OCR nutzt: Tesseract mit DEUTSCHER Sprache verwenden (lang='deu'). Falls
       }
       
       const thread = await threadResponse.json();
-      const threadId = thread.id;
-      console.log("✅ Thread created:", threadId);
-      
-      // 4. Start run
-      console.log("🚀 Starting run...");
-      
+      const threadId = thread.id;      
+      // 4. Start run      
       const runResponse = await fetch(`https://api.openai.com/v1/threads/${threadId}/runs`, {
         method: "POST",
         headers: {
@@ -137,17 +120,13 @@ Wenn du OCR nutzt: Tesseract mit DEUTSCHER Sprache verwenden (lang='deu'). Falls
       }
       
       const run = await runResponse.json();
-      const runId = run.id;
-      console.log("✅ Run started:", runId);
-      
+      const runId = run.id;      
       // 5. Wait for run completion (Code Interpreter may take longer)
       const pdfTimeoutMs = process.env.PDF_READ_TIMEOUT_MS
         ? parseInt(process.env.PDF_READ_TIMEOUT_MS, 10)
         : process.env.VERCEL
           ? 50000
-          : 120000;
-      console.log("⏳ Reading PDF (timeout:", pdfTimeoutMs / 1000, "s, VERCEL:", !!process.env.VERCEL, ")...");
-      let runStatus = run.status;
+          : 120000;      let runStatus = run.status;
       let attempts = 0;
       const startTime = Date.now();
       
@@ -180,9 +159,7 @@ Wenn du OCR nutzt: Tesseract mit DEUTSCHER Sprache verwenden (lang='deu'). Falls
         runStatus = statusData.status;
         attempts++;
         
-        if (attempts % 10 === 0) {
-          console.log(`⏳ Durum: ${runStatus} (${attempts}s)`);
-        }
+        if (attempts % 10 === 0) {        }
         
         // Eğer run failed veya expired olduysa hata fırlat
         if (runStatus === "failed" || runStatus === "expired") {
@@ -193,10 +170,7 @@ Wenn du OCR nutzt: Tesseract mit DEUTSCHER Sprache verwenden (lang='deu'). Falls
       
       if (runStatus !== "completed") {
         throw new Error(`Run failed to complete: ${runStatus}. Timeout after ${attempts} seconds.`);
-      }
-      
-      console.log("✅ PDF reading completed");
-      
+      }      
       // 6. Mesajları al
       const messagesResponse = await fetch(`https://api.openai.com/v1/threads/${threadId}/messages`, {
         headers: {
@@ -218,11 +192,7 @@ Wenn du OCR nutzt: Tesseract mit DEUTSCHER Sprache verwenden (lang='deu'). Falls
         if (content.type === "text") {
           extractedText += content.text.value + "\n";
         }
-      }
-      
-      console.log(`✅ ${extractedText.length} characters extracted`);
-      console.log("📄 Extracted text preview:", extractedText.substring(0, 500));
-
+      }
       // Asistan bazen OCR'da Almanca yokken "devam edeyim mi?" diye soruyor; bu yanıt belge metni değil.
       // Sadece net soru cümlesi varsa ve metin kısaysa reddet (gerçek belge metninde bu soru olmaz).
       const hasAssistantQuestion = /devam edeyim mi\?|Shall I continue\?/i.test(extractedText);
@@ -252,9 +222,7 @@ Wenn du OCR nutzt: Tesseract mit DEUTSCHER Sprache verwenden (lang='deu'). Falls
           Authorization: `Bearer ${apiKey}`,
           "OpenAI-Beta": "assistants=v2",
         },
-      }).catch(() => {});
-      console.log("🗑️ Assistant silindi");
-    }
+      }).catch(() => {});    }
     
   } finally {
     // Dosyayı sil
@@ -263,9 +231,7 @@ Wenn du OCR nutzt: Tesseract mit DEUTSCHER Sprache verwenden (lang='deu'). Falls
       headers: {
         Authorization: `Bearer ${apiKey}`,
       },
-    }).catch(() => {});
-    console.log("🗑️ Dosya silindi");
-  }
+    }).catch(() => {});  }
 }
 
 export async function POST(req: NextRequest) {
@@ -290,9 +256,7 @@ export async function POST(req: NextRequest) {
 
     const openaiApiKey = process.env.OPENAI_API_KEY;
     const hasKey = !!openaiApiKey?.trim();
-    const keyPreview = openaiApiKey ? `${openaiApiKey.substring(0, 7)}...${openaiApiKey.slice(-4)}` : "MISSING";
-    console.log("📄 PDF parse env check:", { OPENAI_API_KEY_set: hasKey, keyPreview: hasKey ? keyPreview : "—", VERCEL: !!process.env.VERCEL, timeout_used: process.env.VERCEL ? "50s" : "120s (or PDF_READ_TIMEOUT_MS)" });
-
+    const keyPreview = openaiApiKey ? `${openaiApiKey.substring(0, 7)}...${openaiApiKey.slice(-4)}` : "MISSING";
     if (!hasKey || !openaiApiKey) {
       return NextResponse.json(
         {
@@ -305,10 +269,7 @@ export async function POST(req: NextRequest) {
     }
 
     const arrayBuffer = await file.arrayBuffer();
-    const pdfBuffer = Buffer.from(arrayBuffer);
-
-    console.log("📄 Processing PDF...");
-    let pdfText: string;
+    const pdfBuffer = Buffer.from(arrayBuffer);    let pdfText: string;
     
     try {
       pdfText = await extractTextFromPdfWithAssistant(pdfBuffer, openaiApiKey);
@@ -398,9 +359,7 @@ export async function POST(req: NextRequest) {
     }
     
     // İlk 8000 karakteri al
-    const textToSend = pdfText.substring(0, 8000);
-    console.log(`📄 ${textToSend.length} karakter analiz edilecek`);
-
+    const textToSend = pdfText.substring(0, 8000);
     // OpenAI ile şirket bilgilerini çıkar
     try {
       const response = await fetch("https://api.openai.com/v1/chat/completions", {
@@ -487,10 +446,7 @@ IMPORTANT:
         ownerDirector: parsedInfo.ownerDirector || "",
         ownerEmail: parsedInfo.ownerEmail || "",
         ownerTelephone: parsedInfo.ownerTelephone || "",
-      };
-
-      console.log("✅ Company information extracted");
-
+      };
       return NextResponse.json({
         success: true,
         companyInfo: companyInfo,

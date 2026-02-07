@@ -254,9 +254,7 @@ export async function POST(req: NextRequest) {
 
         postcodes = Array.from(postcodeSet);
       }
-    } catch (overpassError) {
-      console.log("Overpass API error, using fallback:", overpassError);
-    }
+    } catch (overpassError) {    }
 
     // 3. Eğer Overpass'tan yeterli sonuç gelmezse, yakın postcodes'ları tahmin et
     if (postcodes.length < 10) {

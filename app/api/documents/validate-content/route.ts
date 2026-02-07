@@ -222,12 +222,8 @@ async function extractTextWithOCR(buffer: Buffer, mimeType: string): Promise<str
   
   // Eğer PDF ise, önce görsele çevir
   if (mimeType === "application/pdf") {
-    try {
-      console.log("📄 Converting PDF to image for OCR...");
-      imageBuffer = await convertPdfToImage(buffer);
-      finalMimeType = "image/png";
-      console.log("✅ PDF converted to image for OCR");
-    } catch (conversionError) {
+    try {      imageBuffer = await convertPdfToImage(buffer);
+      finalMimeType = "image/png";    } catch (conversionError) {
       console.error("❌ PDF to image conversion failed:", conversionError);
       throw new Error("Failed to convert PDF to image: " + (conversionError as Error).message);
     }
@@ -326,17 +322,13 @@ export async function POST(req: NextRequest) {
         documentText = await extractTextFromPdf(fileBuffer);
         
         // Eğer metin çıkarılamazsa OCR kullan (image-based PDF)
-        if (!documentText || documentText.trim().length === 0) {
-          console.log("Could not extract text from PDF, trying OCR (image reading)...");
-          try {
+        if (!documentText || documentText.trim().length === 0) {          try {
             documentText = await extractTextWithOCR(fileBuffer, "application/pdf");
             if (!documentText || documentText.trim().length === 0) {
               console.warn("Could not extract text with OCR either - image-based PDF, document will be accepted");
               // Boş metinle devam et, belge yine de kabul edilecek
               documentText = "";
-            } else {
-              console.log("✅ Text extracted successfully with OCR");
-            }
+            } else {            }
           } catch (ocrError: any) {
             console.error("OCR extraction error:", ocrError);
             // OCR hatası olsa bile devam et, belge kabul edilecek
@@ -346,15 +338,11 @@ export async function POST(req: NextRequest) {
       } catch (pdfError: any) {
         console.error("PDF text extraction error:", pdfError);
         // PDF parsing hatası olsa bile OCR dene
-        try {
-          console.log("PDF parsing error, trying OCR (image reading)...");
-          documentText = await extractTextWithOCR(fileBuffer, "application/pdf");
+        try {          documentText = await extractTextWithOCR(fileBuffer, "application/pdf");
           if (!documentText || documentText.trim().length === 0) {
             console.warn("OCR ile de metin çıkarılamadı - görsel tabanlı PDF, belge kabul edilecek");
             documentText = "";
-          } else {
-            console.log("✅ OCR ile metin başarıyla çıkarıldı");
-          }
+          } else {          }
         } catch (ocrError: any) {
           console.error("OCR extraction error:", ocrError);
           // Her iki yöntem de başarısız olsa bile devam et, belge kabul edilecek
@@ -395,16 +383,12 @@ export async function POST(req: NextRequest) {
           referenceText = await extractTextFromPdf(erpReference.buffer);
           
           // Eğer metin çıkarılamazsa, boş metinle devam et
-          if (!referenceText || referenceText.trim().length === 0) {
-            console.log("Could not extract text from reference PDF - may be image-based PDF");
-            // Boş metinle devam et
+          if (!referenceText || referenceText.trim().length === 0) {            // Boş metinle devam et
           }
           
           if (referenceText && referenceText.trim().length > 0) {
             hasReference = true;
-            referenceSource = "erp";
-            console.log("Reference document found and read from ERP:", documentName);
-          }
+            referenceSource = "erp";          }
         } catch (readError) {
           console.error("Failed to read reference document from ERP:", readError);
           // Hata olsa bile OCR dene
@@ -412,9 +396,7 @@ export async function POST(req: NextRequest) {
             referenceText = await extractTextWithOCR(erpReference.buffer, "application/pdf");
             if (referenceText && referenceText.trim().length > 0) {
               hasReference = true;
-              referenceSource = "erp";
-              console.log("Reference document read from ERP using OCR:", documentName);
-            }
+              referenceSource = "erp";            }
           } catch (ocrError) {
             console.error("Reference document OCR error:", ocrError);
           }
@@ -460,16 +442,12 @@ export async function POST(req: NextRequest) {
                 });
                 
                 if (exactMatch || partialMatch) {
-                  referenceFile = path.join(referenceDir, fileName);
-                  console.log(`Referans belge bulundu: ${fileName} (${documentName} için)`);
-                  break;
+                  referenceFile = path.join(referenceDir, fileName);                  break;
                 }
               }
             }
           } catch (dirError) {
-            // Klasör yoksa veya okunamazsa devam et
-            console.log("Reference document folder not found or cannot be read:", dirError);
-          }
+            // Klasör yoksa veya okunamazsa devam et          }
           
           // Referans belgeyi oku
           if (referenceFile) {
@@ -479,16 +457,12 @@ export async function POST(req: NextRequest) {
               referenceText = await extractTextFromPdf(referenceBuffer);
               
               // Eğer metin çıkarılamazsa, boş metinle devam et
-              if (!referenceText || referenceText.trim().length === 0) {
-                console.log("Could not extract text from public reference PDF - may be image-based PDF");
-                // Boş metinle devam et
+              if (!referenceText || referenceText.trim().length === 0) {                // Boş metinle devam et
               }
               
               if (referenceText && referenceText.trim().length > 0) {
                 hasReference = true;
-                referenceSource = "public";
-                console.log("Reference document found and read from public folder:", referenceFile);
-              }
+                referenceSource = "public";              }
             } catch (readError) {
               console.error("Failed to read reference document from public folder:", readError);
               // Hata olsa bile OCR dene
@@ -497,30 +471,22 @@ export async function POST(req: NextRequest) {
                 referenceText = await extractTextWithOCR(referenceBuffer, "application/pdf");
                 if (referenceText && referenceText.trim().length > 0) {
                   hasReference = true;
-                  referenceSource = "public";
-                  console.log("Reference document read from public folder using OCR:", referenceFile);
-                }
+                  referenceSource = "public";                }
               } catch (ocrError) {
                 console.error("Public reference document OCR error:", ocrError);
               }
             }
           }
-        } catch (error) {
-          console.log("Error checking reference document:", error);
-        }
+        } catch (error) {        }
       }
-    } catch (error) {
-      console.log("Error during reference document check:", error);
-    }
+    } catch (error) {    }
 
     // İlk 8000 karakteri al (hem yüklenen hem referans için)
     const uploadedText = documentText.substring(0, 8000);
     const referenceTextToSend = referenceText.substring(0, 8000);
 
     // Eğer metin çıkarılamadıysa ama dosya yüklendiyse, belgeyi direkt kabul et
-    if (!uploadedText || uploadedText.trim().length === 0) {
-      console.log("⚠️ Metin çıkarılamadı ama dosya yüklendi - görsel tabanlı belge, direkt kabul ediliyor");
-      return NextResponse.json({
+    if (!uploadedText || uploadedText.trim().length === 0) {      return NextResponse.json({
         isValid: true,
         message: "Document uploaded. Could not extract text as it appears to be an image-based document, but document was accepted.",
         reason: "Document is image-based, text extraction not possible but document is accepted",
@@ -607,12 +573,8 @@ IMPORTANT:
         let finalMimeType = file.type || "application/pdf";
         
         if (finalMimeType === "application/pdf") {
-          try {
-            console.log("📄 Converting PDF to image for Vision API...");
-            imageBuffer = await convertPdfToImage(fileBuffer);
-            finalMimeType = "image/png";
-            console.log("✅ PDF converted to image for Vision API");
-          } catch (conversionError) {
+          try {            imageBuffer = await convertPdfToImage(fileBuffer);
+            finalMimeType = "image/png";          } catch (conversionError) {
             console.error("❌ PDF to image conversion failed for Vision API:", conversionError);
             // Hata olsa bile devam et, belki metin tabanlı analiz yapılabilir
           }
@@ -760,9 +722,7 @@ Is this document a "${documentName}" type document?
         let isValid = validationResult.isValid === true;
         
         // Eğer metin çıkarılamadıysa ama belge yüklendiyse, belgeyi kabul et
-        if (!uploadedText || uploadedText.trim().length === 0) {
-          console.log("⚠️ Metin çıkarılamadı ama belge yüklendi - görsel tabanlı PDF, belge kabul ediliyor");
-          isValid = true;
+        if (!uploadedText || uploadedText.trim().length === 0) {          isValid = true;
         }
 
         let message = validationResult.message || "";
