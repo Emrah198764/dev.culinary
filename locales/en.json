@@ -371,5 +371,23 @@
     "signHere": "Sign Here",
     "clearSignature": "Clear Signature",
     "downloadSigned": "Download Signed PDF"
+  },
+  "brandsPage": {
+    "title": "Brands",
+    "subtitle": "Manage your restaurant brands and delivery settings",
+    "brandsSelected": "Brand(s) Selected",
+    "noBrandsSelected": "No Brands Selected",
+    "selectBrandsToStart": "Select brands to start selling",
+    "agreementSigned": "Agreement Signed",
+    "addBrand": "Add Brand",
+    "addFirstBrand": "Add Your First Brand",
+    "noBrandsYet": "No Brands Yet",
+    "noBrandsDescription": "Add your first brand to start selling on delivery platforms",
+    "deliveryPlatforms": "Delivery Platforms",
+    "deliverySchedule": "Delivery Schedule",
+    "ownDelivery": "Own Delivery",
+    "portalDelivery": "Delivery via Portal",
+    "platforms": "platform(s)",
+    "closed": "Closed"
   }
 }

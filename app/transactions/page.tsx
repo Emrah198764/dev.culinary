@@ -52,6 +52,7 @@ const menuItems = [
   { id: "contracts", icon: FileText, href: "/dashboard" },
   { id: "account", icon: User, href: "/account" },
   { id: "businesses", icon: Building2, href: "/businesses" },
+  { id: "brands", icon: Tag, href: "/dashboard/brands" },
   { id: "settings", icon: Settings, href: "/dashboard" },
 ];
 
@@ -251,11 +252,10 @@ export default function TransactionsPage() {
               <li key={item.id}>
                 <Link
                   href={item.href}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
-                    item.id === "transactions"
+                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${item.id === "transactions"
                       ? "bg-green-50 dark:bg-green-900/30 text-green-600 dark:text-green-400"
                       : "text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
-                  }`}
+                    }`}
                 >
                   {item.id === "transactions" ? (
                     <CreditCard className="w-5 h-5" />

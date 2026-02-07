@@ -187,8 +187,8 @@ export default function BrandsPage() {
                                     <Link
                                         href={item.href}
                                         className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${item.active
-                                                ? "bg-green-50 dark:bg-green-900/30 text-green-600 dark:text-green-400"
-                                                : "text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
+                                            ? "bg-green-50 dark:bg-green-900/30 text-green-600 dark:text-green-400"
+                                            : "text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
                                             }`}
                                     >
                                         <item.icon className="w-5 h-5" />
@@ -225,8 +225,8 @@ export default function BrandsPage() {
                 <header className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 px-8 py-4">
                     <div className="flex items-center justify-between">
                         <div>
-                            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Brands</h1>
-                            <p className="text-sm text-gray-500 dark:text-gray-400">Manage your restaurant brands and delivery settings</p>
+                            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t("brandsPage.title")}</h1>
+                            <p className="text-sm text-gray-500 dark:text-gray-400">{t("brandsPage.subtitle")}</p>
                         </div>
                         <div className="flex items-center gap-4">
                             <ThemeToggle />
@@ -281,10 +281,10 @@ export default function BrandsPage() {
                                     </div>
                                     <div>
                                         <h3 className="font-semibold text-gray-900 dark:text-gray-100">
-                                            {brandSelections.length > 0 ? `${brandSelections.length} Brand(s) Selected` : "No Brands Selected"}
+                                            {brandSelections.length > 0 ? `${brandSelections.length} ${t("brandsPage.brandsSelected")}` : t("brandsPage.noBrandsSelected")}
                                         </h3>
                                         <p className="text-sm text-gray-500 dark:text-gray-400">
-                                            {brandsSummary || "Select brands to start selling"}
+                                            {brandsSummary || t("brandsPage.selectBrandsToStart")}
                                         </p>
                                     </div>
                                 </div>
@@ -292,7 +292,7 @@ export default function BrandsPage() {
                                     {brandAgreementSigned && (
                                         <span className="flex items-center gap-1 text-sm text-green-600 bg-green-50 px-3 py-1 rounded-full">
                                             <CheckCircle className="w-4 h-4" />
-                                            Agreement Signed
+                                            {t("brandsPage.agreementSigned")}
                                         </span>
                                     )}
                                     <Button
@@ -300,7 +300,7 @@ export default function BrandsPage() {
                                         className="bg-orange-500 hover:bg-orange-600 text-white"
                                     >
                                         <Plus className="w-4 h-4 mr-2" />
-                                        Add Brand
+                                        {t("brandsPage.addBrand")}
                                     </Button>
                                 </div>
                             </div>
@@ -334,7 +334,7 @@ export default function BrandsPage() {
 
                                         {/* Platforms */}
                                         <div className="mb-4">
-                                            <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-2">Delivery Platforms</p>
+                                            <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-2">{t("brandsPage.deliveryPlatforms")}</p>
                                             <div className="flex flex-wrap gap-2">
                                                 {brand.platforms.map((platform) => (
                                                     <span
@@ -351,7 +351,7 @@ export default function BrandsPage() {
                                         {deliveryMethod && (
                                             <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
                                                 <MapPin className="w-4 h-4" />
-                                                <span>{deliveryMethod === "own-delivery" ? "Own Delivery" : "Delivery via Portal"}</span>
+                                                <span>{deliveryMethod === "own-delivery" ? t("brandsPage.ownDelivery") : t("brandsPage.portalDelivery")}</span>
                                             </div>
                                         )}
                                     </CardContent>
@@ -365,17 +365,17 @@ export default function BrandsPage() {
                                     <Tag className="w-8 h-8 text-gray-400" />
                                 </div>
                                 <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">
-                                    No Brands Yet
+                                    {t("brandsPage.noBrandsYet")}
                                 </h3>
                                 <p className="text-gray-500 dark:text-gray-400 mb-6">
-                                    Add your first brand to start selling on delivery platforms
+                                    {t("brandsPage.noBrandsDescription")}
                                 </p>
                                 <Button
                                     onClick={handleAddBrand}
                                     className="bg-orange-500 hover:bg-orange-600 text-white"
                                 >
                                     <Plus className="w-4 h-4 mr-2" />
-                                    Add Your First Brand
+                                    {t("brandsPage.addFirstBrand")}
                                 </Button>
                             </CardContent>
                         </Card>
@@ -387,15 +387,15 @@ export default function BrandsPage() {
                             <CardContent className="p-6">
                                 <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-4 flex items-center gap-2">
                                     <Clock className="w-5 h-5" />
-                                    Delivery Schedule
+                                    {t("brandsPage.deliverySchedule")}
                                 </h3>
                                 <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
                                     {Object.entries(weeklySchedule).map(([day, schedule]: [string, any]) => (
                                         <div
                                             key={day}
                                             className={`p-3 rounded-lg border text-center ${schedule.isOpen
-                                                    ? "border-green-200 bg-green-50 dark:border-green-800 dark:bg-green-900/20"
-                                                    : "border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-800"
+                                                ? "border-green-200 bg-green-50 dark:border-green-800 dark:bg-green-900/20"
+                                                : "border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-800"
                                                 }`}
                                         >
                                             <p className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
@@ -406,7 +406,7 @@ export default function BrandsPage() {
                                                     {schedule.from} - {schedule.to}
                                                 </p>
                                             ) : (
-                                                <p className="text-xs text-gray-400">Closed</p>
+                                                <p className="text-xs text-gray-400">{t("brandsPage.closed")}</p>
                                             )}
                                         </div>
                                     ))}

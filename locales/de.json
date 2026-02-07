@@ -371,5 +371,23 @@
     "signHere": "Hier unterschreiben",
     "clearSignature": "Unterschrift löschen",
     "downloadSigned": "Unterzeichnetes PDF herunterladen"
+  },
+  "brandsPage": {
+    "title": "Marken",
+    "subtitle": "Verwalten Sie Ihre Restaurantmarken und Liefereinstellungen",
+    "brandsSelected": "Marke(n) ausgewählt",
+    "noBrandsSelected": "Keine Marken ausgewählt",
+    "selectBrandsToStart": "Wählen Sie Marken aus, um mit dem Verkauf zu beginnen",
+    "agreementSigned": "Vereinbarung unterzeichnet",
+    "addBrand": "Marke hinzufügen",
+    "addFirstBrand": "Erste Marke hinzufügen",
+    "noBrandsYet": "Noch keine Marken",
+    "noBrandsDescription": "Fügen Sie Ihre erste Marke hinzu, um auf Lieferplattformen zu verkaufen",
+    "deliveryPlatforms": "Lieferplattformen",
+    "deliverySchedule": "Lieferzeiten",
+    "ownDelivery": "Eigene Lieferung",
+    "portalDelivery": "Lieferung über Portal",
+    "platforms": "Plattform(en)",
+    "closed": "Geschlossen"
   }
 }

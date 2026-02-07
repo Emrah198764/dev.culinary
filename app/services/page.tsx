@@ -51,6 +51,7 @@ const menuItems = [
   { id: "contracts", icon: FileText, href: "/dashboard" },
   { id: "account", icon: User, href: "/account" },
   { id: "businesses", icon: Building2, href: "/dashboard" },
+  { id: "brands", icon: Tag, href: "/dashboard/brands" },
   { id: "settings", icon: Settings, href: "/dashboard" },
 ];
 
@@ -153,13 +154,12 @@ export default function ServicesPage() {
               <li key={item.id}>
                 <Link
                   href={item.href}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
-                    item.id === "services"
+                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${item.id === "services"
                       ? "bg-green-50 dark:bg-green-900/30 text-green-600 dark:text-green-400"
                       : item.id === "account"
                         ? "text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
                         : "text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
-                  }`}
+                    }`}
                 >
                   {item.id === "services" ? (
                     <Sparkles className="w-5 h-5" />
@@ -343,11 +343,10 @@ export default function ServicesPage() {
                       key={page}
                       type="button"
                       onClick={() => setCurrentPage(page)}
-                      className={`min-w-[2.5rem] py-2 px-3 rounded-lg text-sm font-medium transition-colors ${
-                        currentPage === page
+                      className={`min-w-[2.5rem] py-2 px-3 rounded-lg text-sm font-medium transition-colors ${currentPage === page
                           ? "bg-orange-500 text-white"
                           : "border border-gray-200 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300"
-                      }`}
+                        }`}
                     >
                       {page}
                     </button>
