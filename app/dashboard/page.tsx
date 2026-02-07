@@ -106,6 +106,7 @@ export default function DashboardPage() {
     { id: "contracts", icon: FileText },
     { id: "account", icon: User },
     { id: "businesses", icon: Building2 },
+    { id: "brands", icon: Tag },
     { id: "settings", icon: Settings },
   ];
 
@@ -249,14 +250,21 @@ export default function DashboardPage() {
                     <item.icon className="w-5 h-5" />
                     {t(`sidebar.${item.id}`)}
                   </Link>
+                ) : item.id === "brands" ? (
+                  <Link
+                    href="/dashboard/brands"
+                    className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                  >
+                    <item.icon className="w-5 h-5" />
+                    {t(`sidebar.${item.id}`)}
+                  </Link>
                 ) : (
                   <button
                     onClick={() => setActiveMenu(item.id)}
-                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
-                      activeMenu === item.id
-                        ? "bg-green-50 dark:bg-green-900/30 text-green-600 dark:text-green-400"
-                        : "text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
-                    }`}
+                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${activeMenu === item.id
+                      ? "bg-green-50 dark:bg-green-900/30 text-green-600 dark:text-green-400"
+                      : "text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
+                      }`}
                   >
                     <item.icon className="w-5 h-5" />
                     {t(`sidebar.${item.id}`)}
@@ -295,17 +303,17 @@ export default function DashboardPage() {
                 <Bell className="w-5 h-5 text-gray-600 dark:text-gray-300" />
                 <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full" />
               </button>
-              
+
               {/* Profile Dropdown */}
               <div className="relative" ref={profileDropdownRef}>
-                <button 
+                <button
                   type="button"
                   onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
                   className="w-10 h-10 bg-green-100 dark:bg-green-900/40 rounded-full flex items-center justify-center hover:ring-2 hover:ring-green-300 dark:hover:ring-green-600 transition-all"
                 >
                   <User className="w-5 h-5 text-green-600 dark:text-green-400" />
                 </button>
-                
+
                 {profileDropdownOpen && (
                   <div className="absolute top-full right-0 mt-2 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 py-2 min-w-[180px] z-50">
                     <div className="px-4 py-2 border-b border-gray-100 dark:border-gray-700">
@@ -582,9 +590,8 @@ export default function DashboardPage() {
                 <ul className="space-y-4">
                   {recentActivity.map((activity, index) => (
                     <li key={index} className="flex items-center gap-3">
-                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                        activity.type === "approved" ? "bg-orange-100 dark:bg-orange-900/30" : "bg-blue-100 dark:bg-blue-900/30"
-                      }`}>
+                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${activity.type === "approved" ? "bg-orange-100 dark:bg-orange-900/30" : "bg-blue-100 dark:bg-blue-900/30"
+                        }`}>
                         {activity.type === "approved" ? (
                           <CheckCircle className="w-4 h-4 text-orange-600 dark:text-orange-400" />
                         ) : (

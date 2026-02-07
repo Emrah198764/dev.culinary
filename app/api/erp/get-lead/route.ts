@@ -200,6 +200,23 @@ export async function POST(req: NextRequest) {
                 businesses = addressBusinesses;
             }
         }
+        // 6. Brand Verilerini Parse Et
+        let selectedBrands: any[] = [];
+        try {
+            if (lead.custom_selected_brands2) {
+                const parsed = typeof lead.custom_selected_brands2 === 'string'
+                    ? JSON.parse(lead.custom_selected_brands2)
+                    : lead.custom_selected_brands2;
+
+                // Eğer array ise direkt kullan
+                if (Array.isArray(parsed)) {
+                    selectedBrands = parsed;
+                }
+                console.log("Parsed custom_selected_brands2:", selectedBrands.length, "items");
+            }
+        } catch (e) {
+            console.error("Error parsing custom_selected_brands2:", e);
+        }
 
         return NextResponse.json({
             success: true,
@@ -208,7 +225,16 @@ export async function POST(req: NextRequest) {
                 businesses,
                 mainCompanyAddress, // Ana company address'i ekle
                 // Frontend'e her zaman string array (JSON) olarak gönderiyoruz
-                custom_selected_services: JSON.stringify(selectedServices)
+                custom_selected_services: JSON.stringify(selectedServices),
+                // Brand verileri
+                selectedBrands,
+                deliveryMethod: lead.custom_delivery_method || "",
+                businessRegions: lead.custom_business_regions ? JSON.parse(lead.custom_business_regions) : {},
+                weeklySchedule: lead.custom_weekly_schedule ? JSON.parse(lead.custom_weekly_schedule) : {},
+                holidayExceptions: lead.custom_holiday_exceptions ? JSON.parse(lead.custom_holiday_exceptions) : [],
+                brandAgreementSigned: lead.custom_brand_agreement_signed === 1,
+                brandSignatureDate: lead.custom_brand_signature_date || null,
+                brandSignature: lead.custom_brand_signature || null
             }
         });
 

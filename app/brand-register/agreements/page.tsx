@@ -86,7 +86,7 @@ export default function AgreementsPage() {
       const brandId = selection.brandId;
       // Brand bulunamazsa varsayılan PDF URL'ini kullan
       const pdfUrl = BRAND_AGREEMENTS[brandId]?.pdfUrl || DEFAULT_PDF_URL;
-      
+
       console.log(`📋 Loading PDF for brand: ${brandId}, URL: ${pdfUrl}`);
 
       // Loading state
@@ -101,7 +101,7 @@ export default function AgreementsPage() {
 
       try {
         console.log(`📄 Loading PDF for ${brandId}:`, pdfUrl);
-        
+
         // Önce direkt URL'yi dene, CORS sorunu olursa proxy kullan
         let response: Response;
         try {
@@ -123,9 +123,9 @@ export default function AgreementsPage() {
             },
           });
         }
-        
+
         console.log(`📄 Response status for ${brandId}:`, response.status, response.statusText);
-        
+
         if (!response.ok) {
           const errorData = await response.json().catch(() => ({ error: response.statusText }));
           console.error(`❌ PDF fetch failed for ${brandId}:`, {
@@ -138,7 +138,7 @@ export default function AgreementsPage() {
 
         const arrayBuffer = await response.arrayBuffer();
         console.log(`✅ PDF loaded for ${brandId}, size:`, arrayBuffer.byteLength, 'bytes');
-        
+
         // Orijinal PDF'i göster
         const blob = new Blob([arrayBuffer], { type: "application/pdf" });
         const url = URL.createObjectURL(blob);
@@ -161,7 +161,7 @@ export default function AgreementsPage() {
           stack: err.stack,
           name: err.name,
         });
-        
+
         // Daha detaylı hata mesajı
         let errorMessage = err.message || "Could not load PDF.";
         if (err.message?.includes('CORS') || err.message?.includes('cors')) {
@@ -169,7 +169,7 @@ export default function AgreementsPage() {
         } else if (err.message?.includes('Failed to fetch')) {
           errorMessage = "Network error: Could not connect to PDF server.";
         }
-        
+
         setBrandPdfs((prev) => ({
           ...prev,
           [brandId]: {
@@ -262,11 +262,11 @@ export default function AgreementsPage() {
       // Her brand için PDF'e imza ekle - functional update kullan
       const updatePromises = selections.map(async (selection) => {
         const brandId = selection.brandId;
-        
+
         return new Promise<void>((resolve, reject) => {
           setBrandPdfs((prev) => {
             const brandPdf = prev[brandId];
-            
+
             if (!brandPdf?.originalBytes) {
               console.warn(`PDF bytes not found for ${brandId}`);
               resolve();
@@ -413,17 +413,17 @@ export default function AgreementsPage() {
 
     // Next butonuna basıldığında canvas'tan direkt imzayı al
     let currentSignature = signatureData;
-    
+
     // Ref hazır olana kadar bekle (max 1 saniye)
     let attempts = 0;
     while (!signatureRef.current && attempts < 10) {
       await new Promise(resolve => setTimeout(resolve, 100));
       attempts++;
     }
-    
+
     // Canvas'tan imzayı al - ref veya DOM'dan
     let canvas: any = null;
-    
+
     // Yöntem 1: Ref'ten al
     if (signatureRef.current) {
       canvas = signatureRef.current;
@@ -451,7 +451,7 @@ export default function AgreementsPage() {
         }
       }
     }
-    
+
     if (canvas) {
       try {
         // Boş kontrolü
@@ -459,10 +459,10 @@ export default function AgreementsPage() {
           toast.error("Please add your signature before proceeding.");
           return;
         }
-        
+
         const dataUrl = canvas.toDataURL("image/png");
         console.log("📝 Canvas dataURL length:", dataUrl.length);
-        
+
         if (dataUrl && dataUrl.length > 5000) {
           setSignatureData(dataUrl);
           currentSignature = dataUrl;
@@ -493,7 +493,7 @@ export default function AgreementsPage() {
     try {
       // Önce tüm PDF'lere imza ekle (currentSignature kullan)
       const success = await addSignaturesToAllPdfs(currentSignature);
-      
+
       if (!success) {
         setLoading(false);
         return;
@@ -502,32 +502,92 @@ export default function AgreementsPage() {
       // State güncellemesi için kısa bir bekleme
       await new Promise(resolve => setTimeout(resolve, 1000));
 
-      // İmzalı PDF'ler oluşturuldu - artık sayfada görünecek
-      // Kullanıcı indirme butonlarını kullanarak PDF'leri indirebilir
+      // LocalStorage'dan verileri al
+      const deliveryMethod = localStorage.getItem("deliveryMethod") || "";
+      const businessRegions = JSON.parse(localStorage.getItem("businessRegions") || "{}");
+      const weeklySchedule = JSON.parse(localStorage.getItem("weeklySchedule") || "{}");
+      const holidayExceptions = JSON.parse(localStorage.getItem("holidayExceptions") || "[]");
 
-      console.log("✅ Signed PDFs created:", {
-        selections: selections.map(s => ({ brandId: s.brandId, brandName: getBrandName(s.brandId) })),
+      // User email'i al
+      let userEmail = "";
+      if (typeof window !== "undefined") {
+        userEmail = sessionStorage.getItem("userEmail") || "";
+        if (!userEmail) {
+          const initialData = localStorage.getItem("initialRegistrationData");
+          if (initialData) {
+            try {
+              userEmail = JSON.parse(initialData).email || "";
+            } catch (e) { }
+          }
+        }
+      }
+
+      // Brand seçimlerini hazırla
+      const brandSelections = selections.map(s => ({
+        brandId: s.brandId,
+        brandName: getBrandName(s.brandId),
+        platforms: s.platforms
+      }));
+
+      console.log("✅ Preparing to save brand data:", {
+        selections: brandSelections,
+        deliveryMethod,
         signatureAdded: true,
         termsAccepted,
         signedAt: new Date().toISOString(),
       });
 
-      // TODO: API'ye gönder - FormData ile imzalı PDF'leri gönder
-      // const formData = new FormData();
-      // formData.append("data", JSON.stringify(signedData));
-      // signedPdfs.forEach((pdf) => {
-      //   formData.append(`pdf_${pdf.brandId}`, pdf.pdfBlob, `${pdf.brandName}_signed.pdf`);
-      // });
-      // await fetch("/api/brand-register/sign-agreements", { method: "POST", body: formData });
+      // ERP'ye kaydet
+      if (userEmail) {
+        const brandData = {
+          selections: brandSelections,
+          deliveryMethod,
+          businessRegions,
+          weeklySchedule,
+          holidayExceptions,
+          agreementSigned: true,
+          signatureDate: new Date().toISOString().split("T")[0], // YYYY-MM-DD format
+          signatureData: currentSignature // Base64 imza
+        };
 
-      toast.success("✅ Signed PDFs are ready! You can download them using the download buttons.", {
+        const response = await fetch("/api/erp/update-lead", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: userEmail,
+            brandData
+          })
+        });
+
+        const result = await response.json();
+
+        if (result.error) {
+          console.error("❌ Error saving brand data:", result.error);
+          toast.error("Error saving brand data. Please try again.");
+          setLoading(false);
+          return;
+        }
+
+        console.log("✅ Brand data saved to ERP successfully");
+      }
+
+      toast.success("✅ Brand registration completed! Redirecting to dashboard...", {
         position: "top-right",
-        autoClose: 5000,
+        autoClose: 3000,
       });
 
-      // Stay on page, don't redirect
-      // User will tell us what to do next after downloading PDFs
-      
+      // LocalStorage'dan brand ile ilgili verileri temizle
+      localStorage.removeItem("brandSelections");
+      localStorage.removeItem("deliveryMethod");
+      localStorage.removeItem("businessRegions");
+      localStorage.removeItem("weeklySchedule");
+      localStorage.removeItem("holidayExceptions");
+
+      // Dashboard'a yönlendir
+      setTimeout(() => {
+        router.push("/dashboard/brands");
+      }, 2000);
+
     } catch (error) {
       console.error("Error signing agreements:", error);
       toast.error("An error occurred. Please try again.");
@@ -546,7 +606,7 @@ export default function AgreementsPage() {
       <div className="absolute top-4 right-4 z-10">
         <LanguageSwitcher />
       </div>
-      
+
       <ToastContainer
         position="top-right"
         autoClose={3000}
@@ -592,11 +652,10 @@ export default function AgreementsPage() {
                         </div>
                         <button
                           onClick={() => handleViewAgreement(selection.brandId)}
-                          className={`w-full flex items-center justify-between px-4 py-3 border rounded-lg transition-colors ${
-                            isSelected
+                          className={`w-full flex items-center justify-between px-4 py-3 border rounded-lg transition-colors ${isSelected
                               ? "border-orange-400 bg-orange-50"
                               : "border-gray-200 hover:border-gray-300 bg-white"
-                          }`}
+                            }`}
                         >
                           <span className="text-sm text-gray-600">
                             View trademark usage agreement
@@ -655,9 +714,8 @@ export default function AgreementsPage() {
                         return (
                           <div
                             key={brandId}
-                            className={`border rounded-lg overflow-hidden ${
-                              isSelected ? "border-orange-400 shadow-md" : "border-gray-200"
-                            }`}
+                            className={`border rounded-lg overflow-hidden ${isSelected ? "border-orange-400 shadow-md" : "border-gray-200"
+                              }`}
                           >
                             <div className="bg-white px-4 py-2 border-b flex items-center justify-between">
                               <div className="flex items-center gap-2">
