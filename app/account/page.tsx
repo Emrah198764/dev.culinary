@@ -36,6 +36,7 @@ const menuItems = [
   { id: "contracts", icon: FileText, href: "/dashboard" },
   { id: "account", icon: User, href: "/account" },
   { id: "businesses", icon: Building2, href: "/businesses" },
+  { id: "brands", icon: Tag, href: "/dashboard/brands" },
   { id: "settings", icon: Settings, href: "/dashboard" },
 ];
 
@@ -74,14 +75,12 @@ function ToggleSwitch({
       aria-checked={checked}
       aria-label={ariaLabel}
       onClick={onToggle}
-      className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${
-        checked ? "bg-green-500" : "bg-gray-200 dark:bg-gray-600"
-      }`}
+      className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${checked ? "bg-green-500" : "bg-gray-200 dark:bg-gray-600"
+        }`}
     >
       <span
-        className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow ring-0 transition ${
-          checked ? "translate-x-5" : "translate-x-0.5"
-        }`}
+        className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow ring-0 transition ${checked ? "translate-x-5" : "translate-x-0.5"
+          }`}
       />
     </button>
   );
@@ -186,11 +185,10 @@ export default function AccountPage() {
               <li key={item.id}>
                 <Link
                   href={item.href}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
-                    item.id === "account"
+                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${item.id === "account"
                       ? "bg-green-50 dark:bg-green-900/30 text-green-600 dark:text-green-400"
                       : "text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
-                  }`}
+                    }`}
                 >
                   {item.id === "account" ? (
                     <User className="w-5 h-5" />
