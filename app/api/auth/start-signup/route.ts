@@ -15,8 +15,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Server configuration missing (check .env)." }, { status: 500 });
     }
 
-    // Frontend URL'ini environment variable'dan al, yoksa varsayılan olarak Vercel URL'ini kullan
-    const frontendUrl = process.env.NEXT_PUBLIC_FRONTEND_URL || "https://portal-pos-projectv2.vercel.app";
+    // Frontend URL'ini environment variable'dan al
+    const frontendUrl = process.env.NEXT_PUBLIC_FRONTEND_URL || "https://testportal.ccculinary.de";
 
     // İŞLEMİ ERP'YE DEVRET
     // Bu Python fonksiyonu ERP'de yüklü olmalı: portal_onboarding.api.signup.start_signup
@@ -34,19 +34,19 @@ export async function POST(req: NextRequest) {
           const msgs = JSON.parse(data._server_messages);
           const msgObj = JSON.parse(msgs[0]);
           errorMessage = msgObj.message || errorMessage;
-        } catch {}
+        } catch { }
       } else if (data?.message) {
         errorMessage = data.message;
       } else if (data?.exception) {
         errorMessage = data.exception;
       }
-      
+
       return NextResponse.json({ error: errorMessage }, { status: 400 });
     }
 
-    return NextResponse.json({ 
-        success: true, 
-        message: data.message?.message || "Verification email sent by ERP." 
+    return NextResponse.json({
+      success: true,
+      message: data.message?.message || "Verification email sent by ERP."
     });
 
   } catch (error: any) {

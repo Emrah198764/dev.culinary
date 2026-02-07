@@ -3,8 +3,9 @@ import { NextRequest, NextResponse } from "next/server";
 // Node.js runtime kullan
 export const runtime = "nodejs";
 
-// Vercel'de 60s; AWS/kendi sunucuda daha uzun süre için next.config'de route segment config kullanılabilir
-export const maxDuration = process.env.VERCEL ? 60 : 180; // Vercel Pro=60, AWS/self-host=180s
+// Route segment config for Next.js (AWS/self-hosted = 180s max)
+// NOT: Bu değer build-time'da sabit olmalı, runtime env kullanılamaz
+export const maxDuration = 180;
 
 // OpenAI Assistants API ile PDF'den metin çıkar (Code Interpreter kullanarak - ChatGPT gibi)
 async function extractTextFromPdfWithAssistant(pdfBuffer: Buffer, apiKey: string): Promise<string> {

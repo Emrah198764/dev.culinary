@@ -31,6 +31,7 @@ const T = {
   documentSignedDesc: { en: "This document has been successfully signed.", de: "Dieses Dokument wurde erfolgreich unterzeichnet." },
   signedAt: { en: "Signed at", de: "Unterschrieben am" },
   goToDashboard: { en: "Go to Dashboard", de: "Zum Dashboard" },
+  continueToBrands: { en: "Continue to Brand Registration", de: "Weiter zur Markenregistrierung" },
   eSignature: { en: "E-Signature", de: "Elektronische Unterschrift" },
   awaitingSignature: { en: "Awaiting signature", de: "Unterschrift ausstehend" },
   infoBanner: { en: "Please read the document below carefully. If you agree, sign in the area at the bottom of the page.", de: "Bitte lesen Sie das folgende Dokument sorgfältig. Wenn Sie einverstanden sind, unterschreiben Sie im Bereich am Ende der Seite." },
@@ -86,7 +87,7 @@ export default function ESignatureDocumentPage() {
         const parsed = JSON.parse(ref);
         if (parsed?.email) return parsed.email;
       }
-    } catch {}
+    } catch { }
     return localStorage.getItem("userEmail");
   }, []);
 
@@ -165,14 +166,14 @@ export default function ESignatureDocumentPage() {
     if (!canvas) return { x: 0, y: 0 };
 
     const rect = canvas.getBoundingClientRect();
-    
+
     if ("touches" in e) {
       return {
         x: e.touches[0].clientX - rect.left,
         y: e.touches[0].clientY - rect.top
       };
     }
-    
+
     return {
       x: e.clientX - rect.left,
       y: e.clientY - rect.top
@@ -194,7 +195,7 @@ export default function ESignatureDocumentPage() {
   const draw = useCallback((e: React.MouseEvent | React.TouchEvent) => {
     if (!isDrawing) return;
     e.preventDefault();
-    
+
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!ctx) return;
@@ -227,7 +228,7 @@ export default function ESignatureDocumentPage() {
   // Save signature
   const handleSignDocument = async () => {
     const signatureData = getSignatureData();
-    
+
     if (!signatureData) {
       alert(`${T.pleaseSignFirst.en} / ${T.pleaseSignFirst.de}`);
       return;
@@ -267,7 +268,10 @@ export default function ESignatureDocumentPage() {
 
       setSigned(true);
       setSignedAt(data.signedAt);
+
+      // Redirect to brand registration after successful signature
       alert(`${T.documentSigned.en} / ${T.documentSigned.de}`);
+      router.push("/brand-register/brand-selection");
     } catch (e: any) {
       console.error("Error saving signature:", e);
       alert(e.message || `${T.errorSaving.en} / ${T.errorSaving.de}`);
@@ -318,8 +322,8 @@ export default function ESignatureDocumentPage() {
                 {t("signedAt")}: {new Date(signedAt).toLocaleString("de-DE")}
               </p>
             )}
-            <Button onClick={() => router.push("/dashboard")} className="bg-green-600 hover:bg-green-700">
-              {t("goToDashboard")}
+            <Button onClick={() => router.push("/brand-register/brand-selection")} className="bg-green-600 hover:bg-green-700">
+              {T.continueToBrands[lang]}
             </Button>
           </CardContent>
         </Card>
@@ -377,7 +381,7 @@ export default function ESignatureDocumentPage() {
         {/* Document Content */}
         <Card className="mb-8">
           <CardContent className="p-0">
-            <div 
+            <div
               className="prose max-w-none p-8 bg-white"
               dangerouslySetInnerHTML={{ __html: documentHtml }}
             />

@@ -30,9 +30,9 @@ const PHONE_MAX_LENGTH = 20;
 
 const getCountryIsoCode = (countryName?: string): Country | undefined => {
   if (!countryName) return undefined;
-  const code = countries.getAlpha2Code(countryName, "en") || 
-               countries.getAlpha2Code(countryName, "tr") ||
-               countries.getAlpha2Code(countryName, "de");
+  const code = countries.getAlpha2Code(countryName, "en") ||
+    countries.getAlpha2Code(countryName, "tr") ||
+    countries.getAlpha2Code(countryName, "de");
   return code as Country;
 };
 
@@ -198,7 +198,7 @@ export default function CompanyInformationPage() {
       if (typeof window !== "undefined") {
         const initialData = localStorage.getItem("initialRegistrationData");
         if (initialData) {
-          try { userEmail = JSON.parse(initialData).email || ""; } catch (e) {}
+          try { userEmail = JSON.parse(initialData).email || ""; } catch (e) { }
         }
         if (!userEmail) userEmail = sessionStorage.getItem("userEmail") || "";
         if (!userEmail) userEmail = localStorage.getItem("userEmail") || "";
@@ -232,16 +232,16 @@ export default function CompanyInformationPage() {
         if (data.success && data.lead) {
           const lead = data.lead;
           // Kontrol ettiğimiz alanlar (Yeni isimler eklendi)
-          if (lead.company_name || lead.custom_vat_number || lead.custom_tax_id || 
-              lead.address_line1 || lead.city || lead.country || lead.mainCompanyAddress || parsedCompanyInfo) {
-            
+          if (lead.company_name || lead.custom_vat_number || lead.custom_tax_id ||
+            lead.address_line1 || lead.city || lead.country || lead.mainCompanyAddress || parsedCompanyInfo) {
+
             const companyInfo: any = {};
-            
+
             // Önce parsed bilgileri yükle (PDF'den okunan bilgiler öncelikli)
             if (parsedCompanyInfo) {
               console.log("📄 Loading parsed company info from PDF (PRIORITY)");
               console.log("📄 Full parsedCompanyInfo object:", parsedCompanyInfo);
-              
+
               // Parsed bilgiler öncelikli - tüm alanları yükle
               if (parsedCompanyInfo.companyName) {
                 companyInfo.companyName = parsedCompanyInfo.companyName;
@@ -279,7 +279,7 @@ export default function CompanyInformationPage() {
                 companyInfo.federalState = parsedCompanyInfo.federalState;
                 console.log("✅ Set federalState:", parsedCompanyInfo.federalState);
               }
-              
+
               console.log("✅ Parsed company info loaded:", companyInfo);
               console.log("📋 Business info from PDF:", {
                 businessName: parsedCompanyInfo.businessName,
@@ -290,7 +290,7 @@ export default function CompanyInformationPage() {
             } else {
               console.warn("⚠️ No parsedCompanyInfo found in localStorage");
             }
-            
+
             // Lead'den gelen bilgileri sadece parsed bilgiler yoksa veya eksikse ekle
             // Parsed bilgiler öncelikli olduğu için, sadece eksik alanları doldur
             if (!companyInfo.companyName && lead.company_name) companyInfo.companyName = lead.company_name;
@@ -305,21 +305,21 @@ export default function CompanyInformationPage() {
               if (lead.mainCompanyAddress) {
                 const address = lead.mainCompanyAddress;
                 console.log("📍 Loading address from Address DocType:", address.name);
-                
+
                 // Address DocType'ından bilgileri yükle (sadece eksik alanlar)
                 if (!companyInfo.street && address.address_line1) companyInfo.street = address.address_line1;
                 if (!companyInfo.city && address.city) companyInfo.city = address.city;
                 if (!companyInfo.zipCode && address.pincode) companyInfo.zipCode = address.pincode;
                 if (!companyInfo.federalState && address.state) companyInfo.federalState = address.state;
                 if (!companyInfo.country && address.country) companyInfo.country = address.country;
-                
+
                 console.log("✅ Address loaded from Address DocType (missing fields only)");
               }
               // Eğer Address DocType'ında yoksa, Lead'in kendi address field'larına bak
               else {
                 const addressLine1 = lead.address_line1 || lead.custom_address_line1;
                 const addressLine2 = lead.address_line2;
-                
+
                 // Eğer structured adres bilgileri varsa, onları kullan (sadece eksik alanlar)
                 if (addressLine1 || addressLine2 || lead.city || lead.country) {
                   if (!companyInfo.street && (addressLine1 || addressLine2)) {
@@ -365,7 +365,7 @@ export default function CompanyInformationPage() {
               federalState: parsedCompanyInfo.federalState || "",
               country: parsedCompanyInfo.country || "",
             }]);
-            
+
             // PDF işlendikten sonra localStorage'dan sil (bir kere kullanılsın)
             localStorage.removeItem("parsedCompanyInfo");
             console.log("🗑️ parsedCompanyInfo removed from localStorage after use");
@@ -400,7 +400,7 @@ export default function CompanyInformationPage() {
     if (details) {
       const streetValue = details.street || address;
       lastSelectedStreetRef.current = streetValue;
-      
+
       const updates: any = {
         street: streetValue
       };
@@ -428,7 +428,7 @@ export default function CompanyInformationPage() {
   const handleSubmit = async () => {
     // Debug: check formData values
     console.log("📋 Current formData.companyInfo:", formData.companyInfo);
-    
+
     // Boş zorunlu alanları topla ve isimleriyle bildir
     const companyMissing: string[] = [];
     if (!(formData.companyInfo.companyName || "").trim()) companyMissing.push(t("register.company.companyName"));
@@ -508,13 +508,13 @@ export default function CompanyInformationPage() {
       if (formData.companyInfo.country) cleanCompanyInfo.country = formData.companyInfo.country;
       if (formData.companyInfo.federalState) cleanCompanyInfo.federalState = formData.companyInfo.federalState;
       if (formData.companyInfo.zipCode) cleanCompanyInfo.zipCode = formData.companyInfo.zipCode;
-      
+
       // Debug: Log what we're sending
       console.log("📤 Submitting company information:");
       console.log("  - Email:", userEmail);
       console.log("  - cleanCompanyInfo:", JSON.stringify(cleanCompanyInfo, null, 2));
       console.log("  - businesses:", JSON.stringify(businesses, null, 2));
-      
+
       // Önce Lead'i kaydet (isCompleted: false - henüz imza bekleniyor)
       const res = await fetch("/api/erp/update-lead", {
         method: "POST",
@@ -540,14 +540,14 @@ export default function CompanyInformationPage() {
         setSubmitting(false);
         return;
       }
-      
+
       console.log("✅ Lead updated successfully");
-      
+
       // E-imza token oluştur
       console.log("📝 Creating e-signature token...");
       let tokenRes;
       let tokenData;
-      
+
       try {
         tokenRes = await fetch("/api/e-signature/create-token", {
           method: "POST",
@@ -573,28 +573,28 @@ export default function CompanyInformationPage() {
         console.error("  - Status:", tokenRes.status);
         console.error("  - Error:", tokenData.error);
         console.error("  - Details:", tokenData.details);
-        
+
         // Özel hata mesajları
         let errorMessage = "Kayıt tamamlandı ancak e-imza linki oluşturulamadı.";
-        
+
         if (tokenData.error?.includes("field") || tokenData.error?.includes("custom_esignature")) {
           errorMessage = "⚠️ E-imza field'ları ERPNext'te tanımlı değil!\n\n" +
             "Lütfen şu field'ları ERPNext Lead DocType'ına ekleyin:\n" +
-            (tokenData.requiredFields?.join("\n") || 
-             "- custom_esignature_token\n" +
-             "- custom_esignature_token_expiry\n" +
-             "- custom_registration_status");
+            (tokenData.requiredFields?.join("\n") ||
+              "- custom_esignature_token\n" +
+              "- custom_esignature_token_expiry\n" +
+              "- custom_registration_status");
         } else if (tokenData.error) {
           errorMessage = tokenData.error + (tokenData.details ? "\n\nDetay: " + JSON.stringify(tokenData.details) : "");
         }
-        
+
         alert(errorMessage);
         setSubmitting(false);
         return;
       }
 
       console.log("✅ E-signature token created:", tokenData.signatureUrl);
-      
+
       // Company info'yu localStorage'a kaydet (validation için)
       try {
         localStorage.setItem("companyInfo", JSON.stringify(cleanCompanyInfo));
@@ -603,28 +603,17 @@ export default function CompanyInformationPage() {
       } catch (e) {
         console.error("❌ Error saving to localStorage:", e);
       }
-      
+
       // parsedCompanyInfo'yu temizle (artık kaydedildi)
       try {
         localStorage.removeItem("parsedCompanyInfo");
         console.log("✅ Cleared parsedCompanyInfo from localStorage");
-      } catch (e) {}
-      
-      // Kullanıcıya e-imza hakkında bilgi ver
-      const confirmMessage = t("register.company.registrationPendingSignature") || 
-        `Kayıt işleminiz tamamlandı!\n\nSözleşmenizi imzalamanız için size bir e-posta gönderilecektir.\n\nE-imza linkiniz:\n${tokenData.signatureUrl}\n\nBu linki şimdi açmak ister misiniz?`;
-      
-      const openNow = confirm(confirmMessage);
-      
-      if (openNow) {
-        // E-imza sayfasını yeni sekmede aç
-        window.open(tokenData.signatureUrl, "_blank");
-      }
-      
-      // Dashboard'a yönlendir
-      console.log("🚀 Redirecting to dashboard...");
-      router.push("/dashboard");
-      
+      } catch (e) { }
+
+      // E-imza sayfasına yönlendir
+      console.log("🚀 Redirecting to e-signature page...");
+      router.push(`/e-signature-document/${tokenData.signatureToken}`);
+
     } catch (error) {
       console.error("❌ Submit error:", error);
       alert(t("register.company.updateFailed"));
@@ -644,20 +633,20 @@ export default function CompanyInformationPage() {
       <div className="absolute top-4 right-4">
         <LanguageSwitcher />
       </div>
-      
+
       <div className="max-w-4xl mx-auto">
         <ProgressBar />
-        
+
         <div className="mb-8 mt-8 ml-10">
           <h1 className="text-2xl font-bold text-gray-900 mb-2">{t("register.company.title")}</h1>
           <p className="text-sm text-gray-600">{t("register.company.subtitle")}</p>
         </div>
-        
+
         <Card className="border-gray-200 shadow-lg">
           <CardContent className="p-8">
             <form className="space-y-8" onSubmit={(e) => e.preventDefault()}>
               <div className="space-y-6">
-                
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="companyName" className="text-sm font-semibold text-gray-700">
@@ -780,25 +769,25 @@ export default function CompanyInformationPage() {
                     />
                   </div>
                 </div>
-                </div>
+              </div>
 
               {businesses.length > 0 && businesses.map((business, index) => (
                 <div key={index} className={`space-y-6 ${index === 0 ? 'border-t pt-6' : 'mt-8'}`}>
                   {index > 0 && (
-                     <Card className="border-gray-200 shadow-md">
+                    <Card className="border-gray-200 shadow-md">
                       <CardContent className="pt-6 relative">
-                         <button
-                            type="button"
-                            onClick={() => removeBusiness(index)}
-                              className="absolute top-4 right-4 text-red-500 hover:text-red-600"
-                              aria-label={t("register.company.removeBusiness")}
-                            >
-                            <Trash2 className="w-5 h-5" />
-                          </button>
-                           <div className="space-y-6">
-                            <h2 className="text-lg font-semibold text-gray-800">{t("register.company.businessInfoNumber").replace("{number}", String(index + 1))}</h2>
-                            {renderBusinessForm(index, business, updateBusiness, updateBusinessAddress, companyMainIso, t)}
-                           </div>
+                        <button
+                          type="button"
+                          onClick={() => removeBusiness(index)}
+                          className="absolute top-4 right-4 text-red-500 hover:text-red-600"
+                          aria-label={t("register.company.removeBusiness")}
+                        >
+                          <Trash2 className="w-5 h-5" />
+                        </button>
+                        <div className="space-y-6">
+                          <h2 className="text-lg font-semibold text-gray-800">{t("register.company.businessInfoNumber").replace("{number}", String(index + 1))}</h2>
+                          {renderBusinessForm(index, business, updateBusiness, updateBusinessAddress, companyMainIso, t)}
+                        </div>
                       </CardContent>
                     </Card>
                   )}
@@ -857,9 +846,9 @@ export default function CompanyInformationPage() {
 
 // Yardımcı render fonksiyonu
 function renderBusinessForm(
-  index: number, 
-  business: any, 
-  updateBusiness: any, 
+  index: number,
+  business: any,
+  updateBusiness: any,
   updateBusinessAddress: any,
   defaultCompanyIso: Country,
   t: (key: string) => string
@@ -901,7 +890,7 @@ function renderBusinessForm(
           </Label>
           <PhoneInput
             international
-            key={currentCountryIso} 
+            key={currentCountryIso}
             defaultCountry={currentCountryIso}
             value={business.ownerTelephone}
             onChange={(value) => updateBusiness(index, "ownerTelephone", (value || "").slice(0, PHONE_MAX_LENGTH))}
@@ -1012,11 +1001,11 @@ function renderBusinessForm(
             onChange={(address, details) => {
               if (details) {
                 updateBusinessAddress(index, {
-                    street: details.street || address,
-                    city: details.city,
-                    postalCode: details.postalCode,
-                    country: details.country,
-                    federalState: details.federalState
+                  street: details.street || address,
+                  city: details.city,
+                  postalCode: details.postalCode,
+                  country: details.country,
+                  federalState: details.federalState
                 });
               } else {
                 updateBusiness(index, "street", address);
