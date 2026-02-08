@@ -18,7 +18,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 export default function RegisterPage() {
   const router = useRouter();
   const { t } = useLanguage();
-  
+
   // E-posta gönderildi mi durumunu kontrol eden state
   const [isEmailSent, setIsEmailSent] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -111,7 +111,7 @@ export default function RegisterPage() {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
- 
+
   // Reference canlı doğrulama
   useEffect(() => {
     const reference = formData.reference?.trim();
@@ -232,7 +232,7 @@ export default function RegisterPage() {
         <div className="absolute top-4 right-4">
           <LanguageSwitcher />
         </div>
-        
+
         <Card className="w-full max-w-md border-gray-200 shadow-lg text-center">
           <CardContent className="pt-10 pb-10 flex flex-col items-center">
             <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4">
@@ -244,8 +244,8 @@ export default function RegisterPage() {
               <br /><br />
               <strong>{formData.email}</strong>
             </p>
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               onClick={() => router.push("/")}
               className="w-full"
             >
@@ -264,7 +264,7 @@ export default function RegisterPage() {
       <div className="absolute top-4 right-4">
         <LanguageSwitcher />
       </div>
-      
+
       <div className="w-full max-w-2xl">
         <Card className="border-gray-200 shadow-lg">
           <CardHeader className="space-y-1">
@@ -278,10 +278,10 @@ export default function RegisterPage() {
 
           <CardContent>
             <form className="space-y-6" onSubmit={handleSubmit}>
-              
 
-             
-              
+
+
+
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
                   <Label htmlFor="reference" className="text-[18px] font-semibold text-gray-700">
@@ -407,13 +407,12 @@ export default function RegisterPage() {
                       <Label className="text-xs text-gray-600">{t("registerPage.passwordStrength")}</Label>
                       <div className="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
                         <div
-                          className={`h-full transition-all ${
-                            passwordStrength.strength === "Weak"
+                          className={`h-full transition-all ${passwordStrength.strength === "Weak"
                               ? "bg-red-500"
                               : passwordStrength.strength === "Medium"
-                              ? "bg-yellow-500"
-                              : "bg-green-500"
-                          }`}
+                                ? "bg-yellow-500"
+                                : "bg-green-500"
+                            }`}
                           style={{ width: `${passwordStrength.percentage}%` }}
                         />
                       </div>
@@ -474,8 +473,36 @@ export default function RegisterPage() {
                     <h3 className="font-semibold text-gray-800 mb-2">
                       {t("registerPage.termsTitle")}
                     </h3>
-                    <p>...</p> 
-                    {/* (Metin kısaltıldı, orijinal metin burada kalmalı) */}
+                    <p>
+                      <strong>a.</strong> {t("registerPage.termsA")}
+                    </p>
+                    <p>
+                      <strong>b.</strong> {t("registerPage.termsB")}
+                    </p>
+                    <p>
+                      <strong>c.</strong> {t("registerPage.termsC")}
+                    </p>
+                    <p>
+                      <strong>d.</strong> {t("registerPage.termsD")}
+                    </p>
+                    <p>
+                      <strong>e.</strong> {t("registerPage.termsE")}
+                    </p>
+                    <p>
+                      <strong>f.</strong> {t("registerPage.termsF")}
+                    </p>
+                    <p>
+                      <strong>g.</strong> {t("registerPage.termsG")}
+                    </p>
+                    <p>
+                      <strong>h.</strong> {t("registerPage.termsH")}
+                    </p>
+                    <p>
+                      <strong>i.</strong> {t("registerPage.termsI")}
+                    </p>
+                    <p>
+                      <strong>j.</strong> {t("registerPage.termsJ")}
+                    </p>
                   </div>
                 </div>
                 <div className="flex items-start space-x-2">

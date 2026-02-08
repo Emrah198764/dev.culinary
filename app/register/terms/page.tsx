@@ -10,6 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Eye, EyeOff } from "lucide-react";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 function RegisterTermsContent() {
   const router = useRouter();
@@ -20,6 +21,7 @@ function RegisterTermsContent() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [passwordMatch, setPasswordMatch] = useState(true);
+  const { t } = useLanguage();
 
   useEffect(() => {
     const dataParam = searchParams.get("data");
@@ -138,57 +140,42 @@ function RegisterTermsContent() {
               {/* Terms of Use */}
               <div className="space-y-3">
                 <Label className="text-sm font-semibold text-gray-700">
-                  Term of Use <span className="text-red-500">*</span>
+                  {t("registerPage.termOfUse")} <span className="text-red-500">*</span>
                 </Label>
                 <div className="border border-gray-300 rounded-md p-4 max-h-60 overflow-y-auto bg-gray-50">
                   <div className="text-xs text-gray-600 leading-relaxed space-y-2">
                     <h3 className="font-semibold text-gray-800 mb-2">
-                      General Terms and Conditions of CC Culinary Collective GmbH
+                      {t("registerPage.termsTitle")}
                     </h3>
                     <p>
-                      <strong>a.</strong> CC Culinary Collective GmbH is a platform that connects food
-                      service establishments. The goal is to increase partner revenues by opening
-                      shop-in-shop and cloud kitchen concept branches within stores and to reduce the
-                      costs of restaurants offering various services.
+                      <strong>a.</strong> {t("registerPage.termsA")}
                     </p>
                     <p>
-                      <strong>b.</strong> No registration or membership fee is charged for membership
-                      on the CC platform.
+                      <strong>b.</strong> {t("registerPage.termsB")}
                     </p>
                     <p>
-                      <strong>c.</strong> The agreement is concluded for an indefinite period.
+                      <strong>c.</strong> {t("registerPage.termsC")}
                     </p>
                     <p>
-                      <strong>d.</strong> Both parties may terminate the agreement with four (4)
-                      weeks&apos; notice.
+                      <strong>d.</strong> {t("registerPage.termsD")}
                     </p>
                     <p>
-                      <strong>e.</strong> Both contracting parties may transfer their rights and
-                      obligations under this agreement to third parties with the consent of the other
-                      party.
+                      <strong>e.</strong> {t("registerPage.termsE")}
                     </p>
                     <p>
-                      <strong>f.</strong> CC Culinary Collective GmbH is entitled to have individual
-                      services performed by third parties in its own name.
+                      <strong>f.</strong> {t("registerPage.termsF")}
                     </p>
                     <p>
-                      <strong>g.</strong> During the term of the agreement and for two (2) years after
-                      its termination, the restaurant is prohibited from competing with the platform.
-                      This includes, in particular, the development or operation of comparable concepts
-                      as well as direct or indirect participation in competing companies.
+                      <strong>g.</strong> {t("registerPage.termsG")}
                     </p>
                     <p>
-                      <strong>h.</strong> CC Culinary Collective GmbH is liable only in cases of intent
-                      or gross negligence. Liability for indirect or consequential damages is excluded.
-                      Events of force majeure do not constitute a breach of contract.
+                      <strong>h.</strong> {t("registerPage.termsH")}
                     </p>
                     <p>
-                      <strong>i.</strong> Amendments or additions to this agreement must be in writing.
+                      <strong>i.</strong> {t("registerPage.termsI")}
                     </p>
                     <p>
-                      <strong>j.</strong> Should individual provisions of this agreement be wholly or
-                      partially invalid, the validity of the remaining provisions shall remain
-                      unaffected.
+                      <strong>j.</strong> {t("registerPage.termsJ")}
                     </p>
                   </div>
                 </div>
@@ -205,7 +192,7 @@ function RegisterTermsContent() {
                     htmlFor="terms"
                     className="text-sm font-normal text-gray-700 cursor-pointer leading-relaxed"
                   >
-                    I have read and agree to the terms of use.
+                    {t("registerPage.agreeTerms")}
                   </Label>
                 </div>
               </div>
