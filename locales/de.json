@@ -399,5 +399,23 @@
     "portalDelivery": "Lieferung über Portal",
     "platforms": "Plattform(en)",
     "closed": "Geschlossen"
+  },
+  "contractsPage": {
+    "title": "Vertragsverwaltung",
+    "subtitle": "Alle Verträge an einem Ort anzeigen und verwalten",
+    "contractHistory": "Vertragsverlauf",
+    "dateRange": "Zeitraum:",
+    "last7Days": "Letzte 7 Tage",
+    "last30Days": "Letzte 30 Tage",
+    "last90Days": "Letzte 90 Tage",
+    "contractType": "Vertragstyp:",
+    "allContracts": "Alle Verträge",
+    "searchContracts": "Verträge suchen",
+    "brand": "MARKE",
+    "dateAndTime": "DATUM & UHRZEIT",
+    "contractTypeColumn": "VERTRAGSTYP",
+    "actions": "AKTIONEN",
+    "showing": "Anzeige {count} von {total}",
+    "transactions": "Transaktionen"
   }
 }

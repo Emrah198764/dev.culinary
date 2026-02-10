@@ -27,7 +27,7 @@ const menuItems = [
     { id: "shopping", icon: ClipboardList, href: "/dashboard" },
     { id: "services", icon: Briefcase, href: "/services" },
     { id: "transactions", icon: CreditCard, href: "/transactions" },
-    { id: "contracts", icon: FileText, href: "/dashboard" },
+    { id: "contracts", icon: FileText, href: "/contracts" },
     { id: "account", icon: User, href: "/account" },
     { id: "businesses", icon: Building2, href: "/businesses" },
     { id: "brands", icon: Tag, href: "/dashboard/brands" },
@@ -48,6 +48,7 @@ export default function Sidebar({ onLogout, activeItem }: SidebarProps) {
         if (pathname === "/dashboard") return "dashboard";
         if (pathname === "/services") return "services";
         if (pathname === "/transactions") return "transactions";
+        if (pathname === "/contracts") return "contracts";
         if (pathname === "/account") return "account";
         if (pathname === "/businesses") return "businesses";
         if (pathname === "/dashboard/brands") return "brands";
@@ -73,8 +74,8 @@ export default function Sidebar({ onLogout, activeItem }: SidebarProps) {
                                 <Link
                                     href={item.href}
                                     className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${isActive
-                                            ? "bg-green-50 dark:bg-green-900/30 text-green-600 dark:text-green-400"
-                                            : "text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
+                                        ? "bg-green-50 dark:bg-green-900/30 text-green-600 dark:text-green-400"
+                                        : "text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
                                         }`}
                                 >
                                     {item.id === "services" && isActive ? (

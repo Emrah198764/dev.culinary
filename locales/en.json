@@ -399,5 +399,23 @@
     "portalDelivery": "Delivery via Portal",
     "platforms": "platform(s)",
     "closed": "Closed"
+  },
+  "contractsPage": {
+    "title": "Contracts Management",
+    "subtitle": "View and manage all contracts in one place",
+    "contractHistory": "Contract History",
+    "dateRange": "Date Range:",
+    "last7Days": "Last 7 Days",
+    "last30Days": "Last 30 Days",
+    "last90Days": "Last 90 Days",
+    "contractType": "Contract Type:",
+    "allContracts": "All Contract",
+    "searchContracts": "Search Contracts",
+    "brand": "BRAND",
+    "dateAndTime": "DATE & TIME",
+    "contractTypeColumn": "CONTRACT TYPE",
+    "actions": "ACTIONS",
+    "showing": "Showing {count} of {total}",
+    "transactions": "transactions"
   }
 }
