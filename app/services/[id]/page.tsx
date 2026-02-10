@@ -459,12 +459,12 @@ export default function ServiceDetailPage() {
                                     {t("serviceDetail.modifyAutoRenewal")}
                                 </button>
 
-                                <button
-                                    type="button"
-                                    className="w-full mt-3 py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-base transition-colors"
+                                <Link
+                                    href={`/services/${serviceId}/cancel`}
+                                    className="w-full mt-3 py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-base transition-colors text-center block"
                                 >
                                     {t("serviceDetail.cancelService")}
-                                </button>
+                                </Link>
                             </CardContent>
                         </Card>
                     </div>
