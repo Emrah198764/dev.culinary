@@ -12,23 +12,13 @@ import AddressAutocomplete from "@/components/AddressAutocomplete";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import ThemeToggle from "@/components/ThemeToggle";
 import {
-  LayoutDashboard,
-  ShoppingCart,
-  Download,
-  Tag,
-  ClipboardList,
-  Briefcase,
-  CreditCard,
-  FileText,
   User,
-  Building2,
-  Settings,
-  LogOut,
   Bell,
   Plus,
   Pencil,
   Trash2,
 } from "lucide-react";
+import Sidebar from "@/components/Sidebar";
 import PhoneInput, { Country } from "react-phone-number-input";
 import "react-phone-number-input/style.css";
 import countries from "i18n-iso-countries";
@@ -83,21 +73,6 @@ const emptyBusiness = (): BusinessItem => ({
   federalState: "",
   country: "",
 });
-
-const menuItems = [
-  { id: "dashboard", icon: LayoutDashboard, href: "/dashboard" },
-  { id: "orders", icon: ShoppingCart, href: "/dashboard" },
-  { id: "downloads", icon: Download, href: "/dashboard" },
-  { id: "offers", icon: Tag, href: "/dashboard" },
-  { id: "shopping", icon: ClipboardList, href: "/dashboard" },
-  { id: "services", icon: Briefcase, href: "/services" },
-  { id: "transactions", icon: CreditCard, href: "/transactions" },
-  { id: "contracts", icon: FileText, href: "/dashboard" },
-  { id: "account", icon: User, href: "/account" },
-  { id: "businesses", icon: Building2, href: "/businesses" },
-  { id: "brands", icon: Tag, href: "/dashboard/brands" },
-  { id: "settings", icon: Settings, href: "/dashboard" },
-];
 
 function BusinessFormBlock({
   index,
@@ -496,48 +471,7 @@ export default function BusinessesPage() {
 
   return (
     <div className="flex min-h-screen bg-gray-50 dark:bg-gray-900">
-      <aside className="w-64 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-700 flex flex-col">
-        <div className="p-6 border-b border-gray-100 dark:border-gray-800">
-          <Link href="/dashboard" className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-green-600 rounded-lg flex items-center justify-center">
-              <span className="text-white font-bold text-sm">CC</span>
-            </div>
-            <span className="font-semibold text-gray-800 dark:text-gray-100">{t("sidebar.appName")}</span>
-          </Link>
-        </div>
-        <nav className="flex-1 p-4">
-          <ul className="space-y-1">
-            {menuItems.map((item) => (
-              <li key={item.id}>
-                <Link
-                  href={item.href}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${item.id === "businesses"
-                      ? "bg-green-50 dark:bg-green-900/30 text-green-600 dark:text-green-400"
-                      : "text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
-                    }`}
-                >
-                  {item.id === "businesses" ? (
-                    <Building2 className="w-5 h-5" />
-                  ) : (
-                    <item.icon className="w-5 h-5" />
-                  )}
-                  {t(`sidebar.${item.id}`)}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <div className="p-4 border-t border-gray-100 dark:border-gray-800">
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-          >
-            <LogOut className="w-5 h-5" />
-            {t("sidebar.logout")}
-          </button>
-        </div>
-      </aside>
+      <Sidebar onLogout={handleLogout} />
 
       <main className="flex-1 overflow-auto">
         <header className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 px-8 py-4">

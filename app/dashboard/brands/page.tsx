@@ -6,29 +6,19 @@ import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
-    LayoutDashboard,
-    ShoppingCart,
-    Download,
-    Tag,
-    ClipboardList,
-    Briefcase,
-    CreditCard,
-    FileText,
     User,
-    Building2,
-    Settings,
+    Tag,
     LogOut,
     Bell,
-    ChevronRight,
     Plus,
     Edit,
-    Trash2,
     MapPin,
     Clock,
     CheckCircle,
 } from "lucide-react";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import ThemeToggle from "@/components/ThemeToggle";
+import Sidebar from "@/components/Sidebar";
 import { useLanguage } from "@/contexts/LanguageContext";
 
 interface BrandSelection {
@@ -133,20 +123,6 @@ export default function BrandsPage() {
         );
     }
 
-    const menuItems = [
-        { id: "dashboard", icon: LayoutDashboard, href: "/dashboard" },
-        { id: "orders", icon: ShoppingCart },
-        { id: "downloads", icon: Download },
-        { id: "offers", icon: Tag },
-        { id: "shopping", icon: ClipboardList },
-        { id: "services", icon: Briefcase, href: "/services" },
-        { id: "transactions", icon: CreditCard, href: "/transactions" },
-        { id: "contracts", icon: FileText },
-        { id: "account", icon: User, href: "/account" },
-        { id: "businesses", icon: Building2, href: "/businesses" },
-        { id: "brands", icon: Tag, href: "/dashboard/brands", active: true },
-        { id: "settings", icon: Settings },
-    ];
 
     // Get brand selections from data
     const brandSelections: BrandSelection[] = Array.isArray(brands)
@@ -166,58 +142,7 @@ export default function BrandsPage() {
 
     return (
         <div className="flex min-h-screen bg-gray-50 dark:bg-gray-900">
-            {/* Sidebar */}
-            <aside className="w-64 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-700 flex flex-col">
-                {/* Logo */}
-                <div className="p-6 border-b border-gray-100 dark:border-gray-800">
-                    <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 bg-green-600 rounded-lg flex items-center justify-center">
-                            <span className="text-white font-bold text-sm">CC</span>
-                        </div>
-                        <span className="font-semibold text-gray-800 dark:text-gray-100">{t("sidebar.appName")}</span>
-                    </div>
-                </div>
-
-                {/* Menu */}
-                <nav className="flex-1 p-4">
-                    <ul className="space-y-1">
-                        {menuItems.map((item) => (
-                            <li key={item.id}>
-                                {item.href ? (
-                                    <Link
-                                        href={item.href}
-                                        className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${item.active
-                                            ? "bg-green-50 dark:bg-green-900/30 text-green-600 dark:text-green-400"
-                                            : "text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
-                                            }`}
-                                    >
-                                        <item.icon className="w-5 h-5" />
-                                        {t(`sidebar.${item.id}`)}
-                                    </Link>
-                                ) : (
-                                    <button
-                                        className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-                                    >
-                                        <item.icon className="w-5 h-5" />
-                                        {t(`sidebar.${item.id}`)}
-                                    </button>
-                                )}
-                            </li>
-                        ))}
-                    </ul>
-                </nav>
-
-                {/* Logout */}
-                <div className="p-4 border-t border-gray-100 dark:border-gray-800">
-                    <button
-                        onClick={handleLogout}
-                        className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-                    >
-                        <LogOut className="w-5 h-5" />
-                        {t("sidebar.logout")}
-                    </button>
-                </div>
-            </aside>
+            <Sidebar onLogout={handleLogout} />
 
             {/* Main Content */}
             <main className="flex-1 overflow-auto">

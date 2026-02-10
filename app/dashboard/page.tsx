@@ -6,33 +6,25 @@ import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
-  LayoutDashboard,
   ShoppingCart,
-  Download,
-  Tag,
-  ClipboardList,
-  Briefcase,
   CreditCard,
-  FileText,
   User,
-  Building2,
   Settings,
   LogOut,
   Bell,
   ChevronRight,
-  TrendingUp,
-  TrendingDown,
   Percent,
   Truck,
   Package,
-  Users,
   BarChart3,
   CheckCircle,
   Clock,
   ShoppingBag,
+  Briefcase,
 } from "lucide-react";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import ThemeToggle from "@/components/ThemeToggle";
+import Sidebar from "@/components/Sidebar";
 import { useLanguage } from "@/contexts/LanguageContext";
 
 export default function DashboardPage() {
@@ -41,7 +33,6 @@ export default function DashboardPage() {
   const [user, setUser] = useState<any | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeMenu, setActiveMenu] = useState("dashboard");
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const profileDropdownRef = useRef<HTMLDivElement>(null);
 
@@ -95,20 +86,6 @@ export default function DashboardPage() {
     );
   }
 
-  const menuItems = [
-    { id: "dashboard", icon: LayoutDashboard },
-    { id: "orders", icon: ShoppingCart },
-    { id: "downloads", icon: Download },
-    { id: "offers", icon: Tag },
-    { id: "shopping", icon: ClipboardList },
-    { id: "services", icon: Briefcase },
-    { id: "transactions", icon: CreditCard },
-    { id: "contracts", icon: FileText },
-    { id: "account", icon: User },
-    { id: "businesses", icon: Building2 },
-    { id: "brands", icon: Tag },
-    { id: "settings", icon: Settings },
-  ];
 
   const statsCards = [
     {
@@ -201,91 +178,7 @@ export default function DashboardPage() {
 
   return (
     <div className="flex min-h-screen bg-gray-50 dark:bg-gray-900">
-      {/* Sidebar */}
-      <aside className="w-64 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-700 flex flex-col">
-        {/* Logo */}
-        <div className="p-6 border-b border-gray-100 dark:border-gray-800">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-green-600 rounded-lg flex items-center justify-center">
-              <span className="text-white font-bold text-sm">CC</span>
-            </div>
-            <span className="font-semibold text-gray-800 dark:text-gray-100">{t("sidebar.appName")}</span>
-          </div>
-        </div>
-
-        {/* Menu */}
-        <nav className="flex-1 p-4">
-          <ul className="space-y-1">
-            {menuItems.map((item) => (
-              <li key={item.id}>
-                {item.id === "services" ? (
-                  <Link
-                    href="/services"
-                    className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-                  >
-                    <item.icon className="w-5 h-5" />
-                    {t(`sidebar.${item.id}`)}
-                  </Link>
-                ) : item.id === "account" ? (
-                  <Link
-                    href="/account"
-                    className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-                  >
-                    <item.icon className="w-5 h-5" />
-                    {t(`sidebar.${item.id}`)}
-                  </Link>
-                ) : item.id === "businesses" ? (
-                  <Link
-                    href="/businesses"
-                    className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-                  >
-                    <item.icon className="w-5 h-5" />
-                    {t(`sidebar.${item.id}`)}
-                  </Link>
-                ) : item.id === "transactions" ? (
-                  <Link
-                    href="/transactions"
-                    className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-                  >
-                    <item.icon className="w-5 h-5" />
-                    {t(`sidebar.${item.id}`)}
-                  </Link>
-                ) : item.id === "brands" ? (
-                  <Link
-                    href="/dashboard/brands"
-                    className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-                  >
-                    <item.icon className="w-5 h-5" />
-                    {t(`sidebar.${item.id}`)}
-                  </Link>
-                ) : (
-                  <button
-                    onClick={() => setActiveMenu(item.id)}
-                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${activeMenu === item.id
-                      ? "bg-green-50 dark:bg-green-900/30 text-green-600 dark:text-green-400"
-                      : "text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
-                      }`}
-                  >
-                    <item.icon className="w-5 h-5" />
-                    {t(`sidebar.${item.id}`)}
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        {/* Logout */}
-        <div className="p-4 border-t border-gray-100 dark:border-gray-800">
-          <button
-            onClick={handleLogout}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-          >
-            <LogOut className="w-5 h-5" />
-            {t("sidebar.logout")}
-          </button>
-        </div>
-      </aside>
+      <Sidebar onLogout={handleLogout} />
 
       {/* Main Content */}
       <main className="flex-1 overflow-auto">
