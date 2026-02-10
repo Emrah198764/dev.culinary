@@ -239,8 +239,8 @@ export default function ServicesPage() {
                         {service.description || "—"}
                       </p>
                       <div className="flex items-center justify-end">
-                        <button
-                          type="button"
+                        <Link
+                          href={`/services/${service.id}`}
                           className="w-10 h-10 rounded-lg bg-blue-100 hover:bg-blue-200 dark:bg-blue-900/40 dark:hover:bg-blue-900/60 flex items-center justify-center shadow-sm transition-colors group/btn"
                           aria-label={t("servicesPage.view")}
                         >
@@ -248,7 +248,7 @@ export default function ServicesPage() {
                             <path d="M5 12h14" />
                             <path d="m12 5 7 7-7 7" />
                           </svg>
-                        </button>
+                        </Link>
                       </div>
                     </CardContent>
                   </Card>
