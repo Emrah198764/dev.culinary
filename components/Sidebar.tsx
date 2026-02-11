@@ -24,7 +24,7 @@ const menuItems = [
     { id: "orders", icon: ShoppingCart, href: "/dashboard" },
     { id: "downloads", icon: Download, href: "/dashboard" },
     { id: "offers", icon: Tag, href: "/dashboard" },
-    { id: "shopping", icon: ClipboardList, href: "/dashboard" },
+    { id: "shopping", icon: ClipboardList, href: "/shop" },
     { id: "services", icon: Briefcase, href: "/services" },
     { id: "transactions", icon: CreditCard, href: "/transactions" },
     { id: "contracts", icon: FileText, href: "/contracts" },
@@ -52,6 +52,7 @@ export default function Sidebar({ onLogout, activeItem }: SidebarProps) {
         if (pathname === "/account") return "account";
         if (pathname === "/businesses") return "businesses";
         if (pathname === "/dashboard/brands") return "brands";
+        if (pathname.startsWith("/shop")) return "shopping";
         return "dashboard";
     })();
 

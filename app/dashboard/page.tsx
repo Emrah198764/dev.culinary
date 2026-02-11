@@ -391,9 +391,11 @@ export default function DashboardPage() {
                 <div className="w-24 h-24 bg-orange-500 rounded-full flex items-center justify-center mb-4">
                   <ShoppingCart className="w-12 h-12 text-white" />
                 </div>
-                <Button className="bg-orange-500 hover:bg-orange-600 text-white mt-4">
-                  Browse Products
-                </Button>
+                <Link href="/shop">
+                  <Button className="bg-orange-500 hover:bg-orange-600 text-white mt-4">
+                    Browse Products
+                  </Button>
+                </Link>
               </CardContent>
             </Card>
           </div>
