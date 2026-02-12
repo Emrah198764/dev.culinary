@@ -25,6 +25,7 @@ import LanguageSwitcher from "@/components/LanguageSwitcher";
 import ThemeToggle from "@/components/ThemeToggle";
 import Sidebar from "@/components/Sidebar";
 import { useLanguage } from "@/contexts/LanguageContext";
+import ProductDetailModal from "@/components/ProductDetailModal";
 
 interface ItemGroup {
     id: string;
@@ -73,7 +74,9 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
     const [totalPages, setTotalPages] = useState(1);
     const [quantities, setQuantities] = useState<Record<string, number>>({});
     const [allBrands, setAllBrands] = useState<string[]>([]);
+    const [authorizedBrands, setAuthorizedBrands] = useState<string[] | null>(null);
     const [availability, setAvailability] = useState("in_stock");
+    const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
     const ITEMS_PER_PAGE = 6;
 
@@ -85,10 +88,33 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
             try {
                 setUser(JSON.parse(storedUser));
                 setUserEmail(storedEmail);
+                fetchUserBrands(storedEmail);
                 setLoading(false);
             } catch { router.push("/"); }
         }
     }, [router]);
+
+    const fetchUserBrands = async (email: string) => {
+        try {
+            const res = await fetch("/api/erp/get-lead", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email }),
+            });
+            const data = await res.json();
+            if (data.success && data.lead && data.lead.selectedBrands) {
+                const brands = Array.isArray(data.lead.selectedBrands)
+                    ? data.lead.selectedBrands.map((b: any) => b.brandName || b.brandId)
+                    : [];
+                setAuthorizedBrands(brands);
+            } else {
+                setAuthorizedBrands([]);
+            }
+        } catch (error) {
+            console.error("Error fetching user brands:", error);
+            setAuthorizedBrands([]);
+        }
+    };
 
     useEffect(() => {
         if (!loading) {
@@ -97,10 +123,10 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
     }, [loading]);
 
     useEffect(() => {
-        if (!loading) {
+        if (!loading && authorizedBrands !== null) {
             fetchProducts();
         }
-    }, [loading, selectedCategory, searchQuery, currentPage, sortBy, minPrice, maxPrice, selectedBrands]);
+    }, [loading, authorizedBrands, selectedCategory, searchQuery, currentPage, sortBy, minPrice, maxPrice, selectedBrands]);
 
     useEffect(() => {
         function handleClickOutside(event: MouseEvent) {
@@ -132,8 +158,26 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
             if (searchQuery) params.set("search", searchQuery);
             if (minPrice) params.set("min_price", minPrice);
             if (maxPrice) params.set("max_price", maxPrice);
-            if (selectedBrands.length === 1) params.set("brand", selectedBrands[0]);
+            if (selectedBrands.length > 0) params.set("brand", selectedBrands.join(","));
             if (sortBy !== "best_match") params.set("sort", sortBy);
+
+            // Filter by authorized brands
+            if (authorizedBrands) {
+                if (authorizedBrands.length > 0) {
+                    params.set("allowed_brands", authorizedBrands.join(","));
+                } else {
+                    // User has no brands, show nothing
+                    setProducts([]);
+                    setTotalProducts(0);
+                    setTotalPages(1);
+                    setLoadingProducts(false);
+                    return;
+                }
+            } else if (authorizedBrands !== null) {
+                // If authorizedBrands is empty array (checked above), logic is handled.
+                // If it is NOT null but length is 0, it hits above else.
+            }
+
             params.set("page", currentPage.toString());
             params.set("limit", ITEMS_PER_PAGE.toString());
 
@@ -242,10 +286,8 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
     const displayCategory = selectedCategory || category;
     const pageTitle = displayCategory === "all" ? t("shop.allProducts") : displayCategory;
 
-    // Client-side brand filtering for multi-brand selection
-    const filteredProducts = selectedBrands.length > 1
-        ? products.filter((p) => selectedBrands.includes(p.brand))
-        : products;
+    // Server-side filtering is now used for both searching and brands
+    const filteredProducts = products;
 
     return (
         <div className="flex min-h-screen bg-gray-50 dark:bg-gray-900">
@@ -486,7 +528,7 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
                         ) : (
                             <div className={viewMode === "grid" ? "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6" : "space-y-4"}>
                                 {filteredProducts.map((product) => (
-                                    <Card key={product.id} className="border-gray-200 dark:border-gray-700 overflow-hidden group hover:shadow-lg transition-all bg-white dark:bg-gray-800">
+                                    <Card key={product.id} className="border-gray-200 dark:border-gray-700 overflow-hidden group hover:shadow-lg transition-all bg-white dark:bg-gray-800 cursor-pointer" onClick={() => setSelectedProduct(product)}>
                                         <div className="relative h-52 bg-gray-100 dark:bg-gray-700 overflow-hidden">
                                             {product.image ? (
                                                 <img src={product.image} alt={product.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
@@ -604,6 +646,16 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
                     </div>
                 </footer>
             </main>
+
+            {/* Product Detail Modal */}
+            {selectedProduct && (
+                <ProductDetailModal
+                    product={selectedProduct}
+                    onClose={() => setSelectedProduct(null)}
+                    initialQuantity={getQuantity(selectedProduct.id)}
+                    onQuantityChange={(id, qty) => setQuantities(prev => ({ ...prev, [id]: qty }))}
+                />
+            )}
         </div>
     );
 }

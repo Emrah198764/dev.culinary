@@ -33,15 +33,32 @@ export async function GET(req: NextRequest) {
             "description",
             "disabled",
             "brand",
+            "custom_supplier_list"
         ]);
 
-        // Build filters
-        const filters: any[] = [["disabled", "=", 0]];
+        const filters: any[] = [
+            ["disabled", "=", 0],
+            ["has_variants", "=", 0],
+            ["is_sales_item", "=", 1]
+        ];
         if (itemGroup && itemGroup !== "all") {
             filters.push(["item_group", "=", itemGroup]);
         }
         if (brand) {
-            filters.push(["brand", "=", brand]);
+            if (brand.includes(",")) {
+                filters.push(["custom_supplier_list", "in", brand.split(",")]);
+            } else {
+                filters.push(["custom_supplier_list", "=", brand]);
+            }
+        }
+
+        const allowedBrandsParam = searchParams.get("allowed_brands");
+        if (allowedBrandsParam) {
+            const allowedBrands = allowedBrandsParam.split(",").filter(Boolean);
+            if (allowedBrands.length > 0) {
+                // Filter by custom_supplier_list as that's where "Monkey Donuts" is stored
+                filters.push(["custom_supplier_list", "in", allowedBrands]);
+            }
         }
         if (search) {
             filters.push(["item_name", "like", `%${search}%`]);
@@ -95,7 +112,7 @@ export async function GET(req: NextRequest) {
                 price: item.standard_rate || 0,
                 uom: item.stock_uom || "Nos",
                 description: item.description || "",
-                brand: item.brand || "",
+                brand: item.brand || item.custom_supplier_list || "",
             };
         });
 
