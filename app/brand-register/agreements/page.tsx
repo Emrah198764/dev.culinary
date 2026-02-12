@@ -14,6 +14,7 @@ import { PDFDocument, rgb } from "pdf-lib";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 // Signature Canvas dinamik import
 const SignatureCanvas = dynamic(
@@ -46,6 +47,7 @@ const BRAND_AGREEMENTS: { [key: string]: { name: string; pdfUrl: string } } = {
 
 export default function AgreementsPage() {
   const router = useRouter();
+  const { t } = useLanguage();
   const signatureRef = useRef<any>(null);
   const [selections, setSelections] = useState<BrandSelection[]>([]);
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
@@ -226,7 +228,7 @@ export default function AgreementsPage() {
     setTimeout(() => {
       const saved = saveSignature();
       if (saved) {
-        toast.success("✅ Signature saved! Click 'Next' to sign the PDFs.", {
+        toast.success(`✅ ${t("agreements.toastSignatureSaved")}`, {
           position: "top-right",
           autoClose: 4000,
         });
@@ -237,16 +239,16 @@ export default function AgreementsPage() {
   // Tüm PDF'lere imza ekle (Next butonuna basıldığında çağrılacak)
   const addSignaturesToAllPdfs = async (sigData: string): Promise<boolean> => {
     if (!sigData) {
-      toast.error("Please add your signature first.");
+      toast.error(t("agreements.toastAddSignatureFirst"));
       return false;
     }
 
     if (selections.length === 0) {
-      toast.error("No selected brands found.");
+      toast.error(t("agreements.toastNoSelectedBrands"));
       return false;
     }
 
-    toast.info("📄 Adding signatures to PDFs...", {
+    toast.info(`📄 ${t("agreements.toastAddingSignatures")}`, {
       position: "top-right",
       autoClose: 2000,
     });
@@ -349,7 +351,7 @@ export default function AgreementsPage() {
       await Promise.all(updatePromises);
 
       // All PDFs signed
-      toast.success(`✅ All PDFs signed! (${selections.length} files)`, {
+      toast.success(`✅ ${t("agreements.toastAllPdfsSigned").replace("{count}", String(selections.length))}`, {
         position: "top-right",
         autoClose: 4000,
       });
@@ -357,7 +359,7 @@ export default function AgreementsPage() {
       return true;
     } catch (err: any) {
       console.error("Error adding signatures to PDFs:", err);
-      toast.error("An error occurred while adding signatures to PDFs. Please try again.", {
+      toast.error(t("agreements.toastSignatureError"), {
         position: "top-right",
         autoClose: 4000,
       });
@@ -407,7 +409,7 @@ export default function AgreementsPage() {
 
   const handleSubmit = async () => {
     if (!termsAccepted) {
-      toast.error("Please accept the terms of use.");
+      toast.error(t("agreements.toastAcceptTerms"));
       return;
     }
 
@@ -456,7 +458,7 @@ export default function AgreementsPage() {
       try {
         // Boş kontrolü
         if (canvas.isEmpty && canvas.isEmpty()) {
-          toast.error("Please add your signature before proceeding.");
+          toast.error(t("agreements.toastAddSignature"));
           return;
         }
 
@@ -469,22 +471,22 @@ export default function AgreementsPage() {
           console.log("✅ Signature captured, length:", dataUrl.length);
         } else {
           console.warn("⚠️ Canvas appears empty, dataURL length:", dataUrl?.length);
-          toast.error("Please add your signature before proceeding.");
+          toast.error(t("agreements.toastAddSignature"));
           return;
         }
       } catch (err) {
         console.error("❌ Error capturing signature:", err);
-        toast.error("Error capturing signature. Please try again.");
+        toast.error(t("agreements.toastSignatureCaptureError"));
         return;
       }
     } else {
       console.error("❌ Could not find signature canvas");
-      toast.error("Signature canvas not found. Please refresh the page and try again.");
+      toast.error(t("agreements.toastCanvasNotFound"));
       return;
     }
 
     if (!currentSignature) {
-      toast.error("Please add your signature before proceeding.");
+      toast.error(t("agreements.toastAddSignature"));
       return;
     }
 
@@ -563,7 +565,7 @@ export default function AgreementsPage() {
 
         if (result.error) {
           console.error("❌ Error saving brand data:", result.error);
-          toast.error("Error saving brand data. Please try again.");
+          toast.error(t("agreements.toastSaveBrandError"));
           setLoading(false);
           return;
         }
@@ -571,7 +573,7 @@ export default function AgreementsPage() {
         console.log("✅ Brand data saved to ERP successfully");
       }
 
-      toast.success("✅ Brand registration completed! Redirecting to dashboard...", {
+      toast.success(`✅ ${t("agreements.toastRegistrationComplete")}`, {
         position: "top-right",
         autoClose: 3000,
       });
@@ -590,7 +592,7 @@ export default function AgreementsPage() {
 
     } catch (error) {
       console.error("Error signing agreements:", error);
-      toast.error("An error occurred. Please try again.");
+      toast.error(t("agreements.toastGeneralError"));
     } finally {
       setLoading(false);
     }
@@ -626,10 +628,10 @@ export default function AgreementsPage() {
           <CardContent className="pt-6">
             {/* Header */}
             <h1 className="text-2xl font-bold text-gray-900 mb-2">
-              Agreements
+              {t("agreements.title")}
             </h1>
             <p className="text-gray-600 mb-6">
-              Please read all contracts that have been drawn up and sign them after reviewing them.
+              {t("agreements.subtitle")}
             </p>
 
             {/* Main Content - Two Column */}
@@ -637,7 +639,7 @@ export default function AgreementsPage() {
               {/* Left Side - Brand Agreements List */}
               <div>
                 <h2 className="text-lg font-bold text-gray-900 mb-4">
-                  Trademark Usage Agreement
+                  {t("agreements.trademarkUsageAgreement")}
                 </h2>
 
                 <div className="space-y-3">
@@ -653,12 +655,12 @@ export default function AgreementsPage() {
                         <button
                           onClick={() => handleViewAgreement(selection.brandId)}
                           className={`w-full flex items-center justify-between px-4 py-3 border rounded-lg transition-colors ${isSelected
-                              ? "border-orange-400 bg-orange-50"
-                              : "border-gray-200 hover:border-gray-300 bg-white"
+                            ? "border-orange-400 bg-orange-50"
+                            : "border-gray-200 hover:border-gray-300 bg-white"
                             }`}
                         >
                           <span className="text-sm text-gray-600">
-                            View trademark usage agreement
+                            {t("agreements.viewAgreement")}
                           </span>
                           <ArrowRight className="w-4 h-4 text-gray-400" />
                         </button>
@@ -672,7 +674,7 @@ export default function AgreementsPage() {
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="text-sm font-medium text-gray-700">
-                    Selected Agreements ({selections.length})
+                    {t("agreements.selectedAgreements").replace("{count}", String(selections.length))}
                   </h3>
                   {signatureData && Object.values(brandPdfs).some(pdf => pdf.signedBlob) && (
                     <button
@@ -680,7 +682,7 @@ export default function AgreementsPage() {
                       className="flex items-center gap-2 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors text-sm font-semibold shadow-md"
                     >
                       <Download className="w-4 h-4" />
-                      Download All Signed PDFs
+                      {t("agreements.downloadAllSigned")}
                     </button>
                   )}
                 </div>
@@ -690,10 +692,10 @@ export default function AgreementsPage() {
                     <CheckCircle2 className="w-5 h-5 text-green-600 flex-shrink-0" />
                     <div className="flex-1">
                       <p className="text-sm font-semibold text-green-800">
-                        ✅ Signed PDFs are ready!
+                        ✅ {t("agreements.signedPdfsReady")}
                       </p>
                       <p className="text-xs text-green-700 mt-1">
-                        You can download each PDF individually using the &quot;Download&quot; button next to each PDF, or download all at once using the button above.
+                        {t("agreements.signedPdfsReadyDesc")}
                       </p>
                     </div>
                   </div>
@@ -701,7 +703,7 @@ export default function AgreementsPage() {
                 <div className="w-full h-[500px] bg-gray-100 rounded-lg border overflow-y-auto">
                   {selections.length === 0 ? (
                     <div className="w-full h-full flex items-center justify-center">
-                      <p className="text-gray-500">No brand selected yet</p>
+                      <p className="text-gray-500">{t("agreements.noBrandSelected")}</p>
                     </div>
                   ) : (
                     <div className="space-y-4 p-4">
@@ -723,7 +725,7 @@ export default function AgreementsPage() {
                                 {brandPdf?.signedBlob && (
                                   <span className="flex items-center gap-1 text-xs text-green-600 bg-green-50 px-2 py-0.5 rounded-full">
                                     <CheckCircle2 className="w-3 h-3" />
-                                    Signed
+                                    {t("agreements.signed")}
                                   </span>
                                 )}
                               </div>
@@ -732,7 +734,7 @@ export default function AgreementsPage() {
                                   <button
                                     onClick={() => {
                                       downloadSignedPdf(brandId);
-                                      toast.success(`Downloading ${brandName} PDF...`, {
+                                      toast.success(t("agreements.toastDownloading").replace("{name}", brandName), {
                                         position: "top-right",
                                         autoClose: 2000,
                                       });
@@ -740,14 +742,14 @@ export default function AgreementsPage() {
                                     className="flex items-center gap-1.5 px-3 py-1.5 bg-orange-500 text-white rounded-md hover:bg-orange-600 transition-colors text-xs font-semibold shadow-sm"
                                   >
                                     <Download className="w-3.5 h-3.5" />
-                                    Download
+                                    {t("agreements.download")}
                                   </button>
                                 )}
                                 <button
                                   onClick={() => setSelectedBrand(isSelected ? null : brandId)}
                                   className="text-xs text-gray-600 hover:text-gray-800 px-2 py-1 rounded hover:bg-gray-100"
                                 >
-                                  {isSelected ? "Collapse" : "Expand"}
+                                  {isSelected ? t("agreements.collapse") : t("agreements.expand")}
                                 </button>
                               </div>
                             </div>
@@ -757,13 +759,13 @@ export default function AgreementsPage() {
                                   <div className="w-full h-full flex items-center justify-center">
                                     <div className="text-center">
                                       <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500 mx-auto mb-2"></div>
-                                      <p className="text-gray-500">Loading PDF...</p>
+                                      <p className="text-gray-500">{t("agreements.loadingPdf")}</p>
                                     </div>
                                   </div>
                                 ) : brandPdf?.error ? (
                                   <div className="w-full h-full flex items-center justify-center">
                                     <div className="text-center text-red-500">
-                                      <p className="font-medium mb-2">Failed to load PDF</p>
+                                      <p className="font-medium mb-2">{t("agreements.failedToLoadPdf")}</p>
                                       <p className="text-sm">{brandPdf.error}</p>
                                     </div>
                                   </div>
@@ -782,7 +784,7 @@ export default function AgreementsPage() {
                                   </object>
                                 ) : (
                                   <div className="w-full h-full flex items-center justify-center">
-                                    <p className="text-gray-500">Loading PDF...</p>
+                                    <p className="text-gray-500">{t("agreements.loadingPdf")}</p>
                                   </div>
                                 )}
                               </div>
@@ -795,7 +797,7 @@ export default function AgreementsPage() {
                 </div>
                 {signatureData && Object.values(brandPdfs).some(pdf => pdf.signedBlob) && (
                   <p className="text-sm text-green-600 mt-2 text-center">
-                    ✓ Signature added to all PDFs (bottom-right corner)
+                    ✓ {t("agreements.signatureAddedToAll")}
                   </p>
                 )}
               </div>
@@ -804,20 +806,20 @@ export default function AgreementsPage() {
             {/* Signature Section */}
             <div className="border-t pt-8">
               <h2 className="text-xl font-bold text-gray-900 mb-6">
-                Signature
+                {t("agreements.signatureTitle")}
               </h2>
 
               {/* Terms of Use */}
               <div className="mb-6">
                 <Label className="text-sm font-semibold text-gray-700">
-                  Terms of Use *
+                  {t("agreements.termsOfUse")}
                 </Label>
                 <div className="mt-2 p-4 bg-yellow-50 border border-yellow-200 rounded-lg max-h-40 overflow-y-auto">
                   <p className="text-sm text-gray-700">
-                    By agreeing, you declare that you have read, fully understood, and legally accepted the Terms of Use. Furthermore, you acknowledge that the Terms may be updated periodically and that any continued use of the service constitutes acceptance of the currently valid version. You confirm that you have familiarized yourself with all regulations and accept them as the basis for our contractual cooperation.
+                    {t("agreements.termsText1")}
                   </p>
                   <p className="text-sm text-gray-700 mt-3">
-                    Furthermore, you declare that all information you have provided is accurate, complete, and up-to-date. You agree to take the necessary security measures to protect your account and to refrain from any form of misuse. You also agree that personal data may be processed in accordance with applicable data protection regulations and may be disclosed to third parties where legally required or necessary for the performance of the contract.
+                    {t("agreements.termsText2")}
                   </p>
                 </div>
               </div>
@@ -831,7 +833,7 @@ export default function AgreementsPage() {
                   className="mt-1"
                 />
                 <Label htmlFor="termsAccepted" className="text-sm text-gray-700 cursor-pointer">
-                  I confirm that I have read and accepted all of the above-mentioned contracts and terms of use.
+                  {t("agreements.termsCheckbox")}
                 </Label>
               </div>
 
@@ -839,17 +841,17 @@ export default function AgreementsPage() {
               <div className="mb-6">
                 <div className="flex items-center justify-between mb-2">
                   <Label className="text-sm font-semibold text-gray-700">
-                    Signature *
+                    {t("agreements.signatureLabel")}
                   </Label>
                   <button
                     onClick={clearSignature}
                     className="text-sm text-orange-500 hover:text-orange-600"
                   >
-                    Clear
+                    {t("agreements.clear")}
                   </button>
                 </div>
                 <p className="text-sm text-gray-500 mb-2">
-                  Please sign the agreements to confirm. Your signature will be added to the bottom-right corner of all selected PDFs.
+                  {t("agreements.signatureHint")}
                 </p>
                 <div className="border-2 border-dashed border-gray-300 rounded-lg bg-white">
                   <SignatureCanvas
@@ -869,7 +871,7 @@ export default function AgreementsPage() {
                   />
                 </div>
                 <p className="text-xs text-gray-500 mt-2 text-center">
-                  Draw your signature above. It will be added to all PDFs when you click &quot;Next&quot;.
+                  {t("agreements.signatureDrawHint")}
                 </p>
               </div>
 
@@ -878,9 +880,9 @@ export default function AgreementsPage() {
                 <div className="flex items-start gap-2">
                   <AlertTriangle className="w-5 h-5 text-yellow-600 mt-0.5 flex-shrink-0" />
                   <div>
-                    <h4 className="font-semibold text-gray-800">Important note</h4>
+                    <h4 className="font-semibold text-gray-800">{t("agreements.importantNote")}</h4>
                     <p className="text-sm text-gray-700 mt-1">
-                      Generating the contract documents may take approximately 1 to 1.5 minutes. Please be patient and do not close this window. You will be automatically redirected once the process is complete.
+                      {t("agreements.importantNoteText")}
                     </p>
                   </div>
                 </div>
@@ -894,12 +896,12 @@ export default function AgreementsPage() {
                 variant="outline"
                 className="px-8"
               >
-                Back
+                {t("agreements.back")}
               </Button>
               <div className="flex flex-col items-end gap-2">
                 {!termsAccepted && (
                   <p className="text-xs text-gray-500 text-right">
-                    Please accept the terms of use
+                    {t("agreements.acceptTermsHint")}
                   </p>
                 )}
                 <RegisterButton
@@ -907,7 +909,7 @@ export default function AgreementsPage() {
                   onClick={handleSubmit}
                   disabled={!termsAccepted || loading}
                 >
-                  {loading ? "Processing..." : "Next"}
+                  {loading ? t("agreements.processing") : t("agreements.next")}
                 </RegisterButton>
               </div>
             </div>
