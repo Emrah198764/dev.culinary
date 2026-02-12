@@ -7,6 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import RegisterButton from "@/components/RegisterButton";
 import BrandProgressBar from "@/components/BrandProgressBar";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { Loader2 } from "lucide-react";
 
 interface DeliveryPlatform {
@@ -30,6 +31,7 @@ interface BrandSelection {
 
 export default function BrandSelectionPage() {
   const router = useRouter();
+  const { t } = useLanguage();
   const [brands, setBrands] = useState<Brand[]>([]);
   const [selections, setSelections] = useState<BrandSelection[]>([]);
   const [loading, setLoading] = useState(false);
@@ -212,7 +214,7 @@ export default function BrandSelectionPage() {
     const hasValidSelection = selections.some((s) => s.platforms.length > 0);
 
     if (!hasValidSelection) {
-      alert("Please select at least one brand with a delivery platform.");
+      alert(t("brandSelection.alertSelectBrand"));
       return;
     }
 
@@ -233,10 +235,10 @@ export default function BrandSelectionPage() {
         <Card className="shadow-lg">
           <CardHeader>
             <CardTitle className="text-2xl font-bold">
-              Select Your Restaurant Brand
+              {t("brandSelection.title")}
             </CardTitle>
             <p className="text-gray-600">
-              Choose your brand and select the delivery platforms you want to use.
+              {t("brandSelection.subtitle")}
             </p>
           </CardHeader>
           <CardContent>
@@ -244,7 +246,7 @@ export default function BrandSelectionPage() {
             {loadingBrands && (
               <div className="flex items-center justify-center py-12">
                 <Loader2 className="w-8 h-8 text-green-600 animate-spin mr-2" />
-                <span className="text-gray-600">Loading brands...</span>
+                <span className="text-gray-600">{t("brandSelection.loadingBrands")}</span>
               </div>
             )}
 
@@ -256,7 +258,7 @@ export default function BrandSelectionPage() {
                   onClick={() => window.location.reload()}
                   className="text-green-600 hover:underline"
                 >
-                  Try again
+                  {t("brandSelection.tryAgain")}
                 </button>
               </div>
             )}
@@ -264,7 +266,7 @@ export default function BrandSelectionPage() {
             {/* Empty State */}
             {!loadingBrands && !error && brands.length === 0 && (
               <div className="text-center py-12">
-                <p className="text-gray-500">No brands available at the moment.</p>
+                <p className="text-gray-500">{t("brandSelection.noBrandsAvailable")}</p>
               </div>
             )}
 
@@ -367,8 +369,7 @@ export default function BrandSelectionPage() {
                         {/* Warning message when all platforms are maxed for this brand */}
                         {allPlatformsMaxed && !brandSelected && (
                           <div className="mt-2 p-2 bg-yellow-50 border border-yellow-200 rounded text-xs text-yellow-700">
-                            You have used all three of your chances. To make a new
-                            selection, remove one of the previous ones.
+                            {t("brandSelection.allPlatformsMaxed")}
                           </div>
                         )}
                       </div>
@@ -385,7 +386,7 @@ export default function BrandSelectionPage() {
                 onClick={handleNext}
                 disabled={selections.length === 0 || loading}
               >
-                Next
+                {t("brandSelection.next")}
               </RegisterButton>
             </div>
           </CardContent>

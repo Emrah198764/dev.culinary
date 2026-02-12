@@ -14,6 +14,7 @@ import BrandProgressBar from "@/components/BrandProgressBar";
 import dynamic from "next/dynamic";
 import { Clock, Plus, Trash2, Pencil, Calendar } from "lucide-react";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 // Harita komponenti dinamik import (SSR devre dışı)
 const DeliveryMap = dynamic(() => import("@/components/DeliveryMap"), {
@@ -91,6 +92,17 @@ const DEFAULT_SCHEDULE: DaySchedule = {
 
 export default function DeliveryMethodPage() {
   const router = useRouter();
+  const { t } = useLanguage();
+
+  const DAY_KEYS: Record<string, string> = {
+    Monday: "deliveryMethod.monday",
+    Tuesday: "deliveryMethod.tuesday",
+    Wednesday: "deliveryMethod.wednesday",
+    Thursday: "deliveryMethod.thursday",
+    Friday: "deliveryMethod.friday",
+    Saturday: "deliveryMethod.saturday",
+    Sunday: "deliveryMethod.sunday",
+  };
   const [selections, setSelections] = useState<BrandSelection[]>([]);
   const [deliveryType, setDeliveryType] = useState<string>("own-delivery");
   const [businesses, setBusinesses] = useState<Business[]>([]);
@@ -207,7 +219,7 @@ export default function DeliveryMethodPage() {
           if (initialData) {
             try {
               userEmail = JSON.parse(initialData).email || "";
-            } catch (e) {}
+            } catch (e) { }
           }
         }
       }
@@ -373,7 +385,7 @@ export default function DeliveryMethodPage() {
   // Holiday Exception functions
   const addException = () => {
     if (!newException.name || !newException.date) {
-      alert("Please enter exception name and date.");
+      alert(t("deliveryMethod.alertExceptionRequired"));
       return;
     }
 
@@ -445,7 +457,7 @@ export default function DeliveryMethodPage() {
 
   const handleNext = () => {
     if (!deliveryType) {
-      alert("Please select a delivery type.");
+      alert(t("deliveryMethod.alertSelectDelivery"));
       return;
     }
 
@@ -466,7 +478,7 @@ export default function DeliveryMethodPage() {
       <div className="absolute top-4 right-4 z-10">
         <LanguageSwitcher />
       </div>
-      
+
       <BrandProgressBar currentStep={2} />
 
       <div className="max-w-6xl mx-auto px-4 py-6">
@@ -474,16 +486,16 @@ export default function DeliveryMethodPage() {
           <CardContent className="pt-6">
             {/* Title */}
             <h1 className="text-2xl font-bold text-gray-900 mb-2">
-              Delivery method
+              {t("deliveryMethod.title")}
             </h1>
             <p className="text-gray-600 mb-6">
-              Please select the type of food delivery service offered.
+              {t("deliveryMethod.subtitle")}
             </p>
 
             {/* Delivery Type Selection */}
             <div className="mb-8">
               <p className="font-semibold text-gray-800 mb-4">
-                Do you provide the delivery service with your own vehicle?
+                {t("deliveryMethod.deliveryQuestion")}
               </p>
               <RadioGroup
                 value={deliveryType}
@@ -493,13 +505,13 @@ export default function DeliveryMethodPage() {
                 <div className="flex items-center">
                   <RadioGroupItem value="own-delivery" id="own-delivery" className="mr-2" />
                   <Label htmlFor="own-delivery" className="cursor-pointer border rounded-lg px-4 py-2 hover:bg-gray-50">
-                    Own Delivery
+                    {t("deliveryMethod.ownDelivery")}
                   </Label>
                 </div>
                 <div className="flex items-center">
                   <RadioGroupItem value="delivery-via-portal" id="delivery-via-portal" className="mr-2" />
                   <Label htmlFor="delivery-via-portal" className="cursor-pointer border rounded-lg px-4 py-2 hover:bg-gray-50">
-                    Delivery via portal
+                    {t("deliveryMethod.deliveryViaPortal")}
                   </Label>
                 </div>
               </RadioGroup>
@@ -510,11 +522,11 @@ export default function DeliveryMethodPage() {
               {/* Left Side - Business Regions */}
               <div>
                 <h2 className="text-lg font-bold text-gray-900 mb-4">
-                  Delivery Area
+                  {t("deliveryMethod.deliveryArea")}
                 </h2>
 
                 {loadingBusinesses ? (
-                  <div className="text-gray-500">Loading businesses...</div>
+                  <div className="text-gray-500">{t("deliveryMethod.loadingBusinesses")}</div>
                 ) : (
                   <div className="space-y-6">
                     {businesses.map((business, index) => (
@@ -522,10 +534,10 @@ export default function DeliveryMethodPage() {
                         <div className="grid grid-cols-2 gap-4">
                           <div>
                             <Label className="text-sm font-semibold text-gray-700">
-                              Business {index + 1} Region
+                              {t("deliveryMethod.businessRegion").replace("{number}", String(index + 1))}
                             </Label>
                             <Input
-                              placeholder="Enter PostCode"
+                              placeholder={t("deliveryMethod.enterPostCode")}
                               value={businessRegions[index]?.region || ""}
                               onChange={(e) => updateBusinessRegion(index, "region", e.target.value)}
                               className="mt-1"
@@ -534,7 +546,7 @@ export default function DeliveryMethodPage() {
 
                           <div>
                             <Label className="text-sm font-semibold text-gray-700">
-                              Region Radius *
+                              {t("deliveryMethod.regionRadius")}
                             </Label>
                             <div className="flex items-center gap-3 mt-1">
                               <Slider
@@ -554,23 +566,23 @@ export default function DeliveryMethodPage() {
 
                         <div>
                           <Label className="text-sm font-semibold text-gray-700">
-                            PostCodes in radius{" "}
+                            {t("deliveryMethod.postCodesInRadius")}{" "}
                             <span className="text-orange-500">
-                              ({businessRegions[index]?.loading 
-                                ? "loading..." 
-                                : `${businessRegions[index]?.postCodes?.length || 0} found`})
+                              ({businessRegions[index]?.loading
+                                ? t("deliveryMethod.loading")
+                                : t("deliveryMethod.found").replace("{count}", String(businessRegions[index]?.postCodes?.length || 0))})
                             </span>
                           </Label>
                           <div className="mt-1 p-3 bg-gray-50 rounded-lg border max-h-24 overflow-y-auto">
                             {businessRegions[index]?.loading ? (
-                              <p className="text-xs text-gray-400">Loading postcodes...</p>
+                              <p className="text-xs text-gray-400">{t("deliveryMethod.loadingPostcodes")}</p>
                             ) : businessRegions[index]?.postCodes?.length > 0 ? (
                               <p className="text-xs text-gray-600">
                                 {businessRegions[index]?.postCodes?.join(", ") || ""}
                               </p>
                             ) : (
                               <p className="text-xs text-gray-400">
-                                Enter a postcode to see nearby postcodes
+                                {t("deliveryMethod.enterPostcodeHint")}
                               </p>
                             )}
                           </div>
@@ -584,7 +596,7 @@ export default function DeliveryMethodPage() {
               {/* Right Side - Map Preview */}
               <div>
                 <h2 className="text-lg font-bold text-gray-900 mb-4">
-                  Delivery Coverage Preview
+                  {t("deliveryMethod.deliveryCoverage")}
                 </h2>
                 <div className="w-full h-[500px] bg-gray-100 rounded-lg border overflow-hidden">
                   <DeliveryMap businessRegions={businessRegions} />
@@ -595,13 +607,13 @@ export default function DeliveryMethodPage() {
             {/* Delivery Hours Section */}
             <div className="border-t pt-8">
               <h2 className="text-xl font-bold text-gray-900 mb-2">
-                Delivery Hours
+                {t("deliveryMethod.deliveryHours")}
               </h2>
               <p className="text-gray-600 mb-6">
-                Define when your restaurant is open for orders and delivery. You can also add special holiday schedules.
+                {t("deliveryMethod.deliveryHoursDesc")}
               </p>
 
-              <h3 className="font-semibold text-gray-800 mb-4">Weekly Schedule</h3>
+              <h3 className="font-semibold text-gray-800 mb-4">{t("deliveryMethod.weeklySchedule")}</h3>
 
               <div className="space-y-3">
                 {DAYS_OF_WEEK.map((day) => {
@@ -610,12 +622,11 @@ export default function DeliveryMethodPage() {
                     <div key={day}>
                       {/* Main Day Row */}
                       <div
-                        className={`flex items-center gap-4 p-3 rounded-lg border ${
-                          schedule.isOpen ? "bg-white border-orange-200" : "bg-gray-50 border-gray-200"
-                        }`}
+                        className={`flex items-center gap-4 p-3 rounded-lg border ${schedule.isOpen ? "bg-white border-orange-200" : "bg-gray-50 border-gray-200"
+                          }`}
                       >
                         {/* Day Name */}
-                        <div className="w-28 font-medium text-gray-700">{day}</div>
+                        <div className="w-28 font-medium text-gray-700">{t(DAY_KEYS[day])}</div>
 
                         {/* Open Checkbox */}
                         <div className="flex items-center gap-2">
@@ -627,7 +638,7 @@ export default function DeliveryMethodPage() {
                             }
                           />
                           <Label htmlFor={`${day}-open`} className="text-sm cursor-pointer">
-                            Open
+                            {t("deliveryMethod.open")}
                           </Label>
                         </div>
 
@@ -635,7 +646,7 @@ export default function DeliveryMethodPage() {
                         {schedule.isOpen && (
                           <>
                             <div className="flex items-center gap-2">
-                              <span className="text-sm text-gray-500">From:</span>
+                              <span className="text-sm text-gray-500">{t("deliveryMethod.from")}</span>
                               <div className="relative">
                                 <Input
                                   type="time"
@@ -650,7 +661,7 @@ export default function DeliveryMethodPage() {
                             </div>
 
                             <div className="flex items-center gap-2">
-                              <span className="text-sm text-gray-500">To:</span>
+                              <span className="text-sm text-gray-500">{t("deliveryMethod.to")}</span>
                               <div className="relative">
                                 <Input
                                   type="time"
@@ -669,7 +680,7 @@ export default function DeliveryMethodPage() {
                               className="ml-auto text-sm text-orange-500 hover:text-orange-600 flex items-center gap-1"
                             >
                               <Plus className="w-4 h-4" />
-                              Add Break
+                              {t("deliveryMethod.addBreak")}
                             </button>
                           </>
                         )}
@@ -683,11 +694,11 @@ export default function DeliveryMethodPage() {
                             className="flex items-center gap-4 p-3 ml-8 mt-1 rounded-lg bg-orange-50 border border-orange-100"
                           >
                             <div className="w-20 text-sm font-medium text-gray-600">
-                              Break Time
+                              {t("deliveryMethod.breakTime")}
                             </div>
 
                             <div className="flex items-center gap-2">
-                              <span className="text-sm text-gray-500">From:</span>
+                              <span className="text-sm text-gray-500">{t("deliveryMethod.from")}</span>
                               <div className="relative">
                                 <Input
                                   type="time"
@@ -702,7 +713,7 @@ export default function DeliveryMethodPage() {
                             </div>
 
                             <div className="flex items-center gap-2">
-                              <span className="text-sm text-gray-500">To:</span>
+                              <span className="text-sm text-gray-500">{t("deliveryMethod.to")}</span>
                               <div className="relative">
                                 <Input
                                   type="time"
@@ -721,7 +732,7 @@ export default function DeliveryMethodPage() {
                               className="ml-auto text-sm text-red-500 hover:text-red-600 flex items-center gap-1"
                             >
                               <Trash2 className="w-4 h-4" />
-                              Delete Break
+                              {t("deliveryMethod.deleteBreak")}
                             </button>
                           </div>
                         ))}
@@ -732,18 +743,18 @@ export default function DeliveryMethodPage() {
 
               {/* Holiday Exceptions */}
               <div className="mt-8">
-                <h3 className="font-semibold text-gray-800 mb-4">Holiday Exceptions</h3>
+                <h3 className="font-semibold text-gray-800 mb-4">{t("deliveryMethod.holidayExceptions")}</h3>
 
                 {/* Add Exception Form */}
                 <div className="p-4 bg-gray-50 rounded-lg border mb-4">
-                  <h4 className="font-medium text-gray-700 mb-4">Exception Details</h4>
-                  
+                  <h4 className="font-medium text-gray-700 mb-4">{t("deliveryMethod.exceptionDetails")}</h4>
+
                   <div className="flex flex-wrap items-end gap-4">
                     {/* Exception Name */}
                     <div>
-                      <Label className="text-sm text-gray-600">Exception Name:</Label>
+                      <Label className="text-sm text-gray-600">{t("deliveryMethod.exceptionName")}</Label>
                       <Input
-                        placeholder="Enter Exception Name"
+                        placeholder={t("deliveryMethod.enterExceptionName")}
                         value={newException.name}
                         onChange={(e) =>
                           setNewException((prev) => ({ ...prev, name: e.target.value }))
@@ -754,7 +765,7 @@ export default function DeliveryMethodPage() {
 
                     {/* Date */}
                     <div>
-                      <Label className="text-sm text-gray-600">Date:</Label>
+                      <Label className="text-sm text-gray-600">{t("deliveryMethod.date")}</Label>
                       <div className="relative mt-1">
                         <Input
                           type="date"
@@ -770,7 +781,7 @@ export default function DeliveryMethodPage() {
 
                     {/* From */}
                     <div>
-                      <Label className="text-sm text-gray-600">From:</Label>
+                      <Label className="text-sm text-gray-600">{t("deliveryMethod.from")}</Label>
                       <div className="relative mt-1">
                         <Input
                           type="time"
@@ -786,7 +797,7 @@ export default function DeliveryMethodPage() {
 
                     {/* To */}
                     <div>
-                      <Label className="text-sm text-gray-600">To:</Label>
+                      <Label className="text-sm text-gray-600">{t("deliveryMethod.to")}</Label>
                       <div className="relative mt-1">
                         <Input
                           type="time"
@@ -806,7 +817,7 @@ export default function DeliveryMethodPage() {
                       className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg flex items-center gap-1 text-sm font-medium"
                     >
                       <Plus className="w-4 h-4" />
-                      {editingExceptionId ? "Update Exception" : "+ Add Exception"}
+                      {editingExceptionId ? t("deliveryMethod.updateException") : t("deliveryMethod.addException")}
                     </button>
                   </div>
                 </div>
@@ -819,11 +830,10 @@ export default function DeliveryMethodPage() {
                       return (
                         <div
                           key={exception.id}
-                          className={`flex items-center gap-4 p-3 rounded-lg border ${
-                            expired
+                          className={`flex items-center gap-4 p-3 rounded-lg border ${expired
                               ? "bg-gray-50 border-gray-200"
                               : "bg-orange-50 border-orange-200"
-                          }`}
+                            }`}
                         >
                           {/* Exception Name */}
                           <div className="w-36 font-medium text-gray-700">
@@ -832,7 +842,7 @@ export default function DeliveryMethodPage() {
 
                           {/* Date */}
                           <div className="flex items-center gap-2">
-                            <span className="text-sm text-gray-500">Date:</span>
+                            <span className="text-sm text-gray-500">{t("deliveryMethod.date")}</span>
                             <div className="relative">
                               <Input
                                 type="text"
@@ -846,7 +856,7 @@ export default function DeliveryMethodPage() {
 
                           {/* From */}
                           <div className="flex items-center gap-2">
-                            <span className="text-sm text-gray-500">From:</span>
+                            <span className="text-sm text-gray-500">{t("deliveryMethod.from")}</span>
                             <div className="relative">
                               <Input
                                 type="text"
@@ -860,7 +870,7 @@ export default function DeliveryMethodPage() {
 
                           {/* To */}
                           <div className="flex items-center gap-2">
-                            <span className="text-sm text-gray-500">To:</span>
+                            <span className="text-sm text-gray-500">{t("deliveryMethod.to")}</span>
                             <div className="relative">
                               <Input
                                 type="text"
@@ -876,7 +886,7 @@ export default function DeliveryMethodPage() {
                           <div className="ml-auto flex items-center gap-2">
                             {expired ? (
                               <span className="px-3 py-1 bg-gray-200 text-gray-600 text-xs font-medium rounded">
-                                Expired
+                                {t("deliveryMethod.expired")}
                               </span>
                             ) : (
                               <button
@@ -908,14 +918,14 @@ export default function DeliveryMethodPage() {
                 variant="outline"
                 className="px-8"
               >
-                Back
+                {t("deliveryMethod.back")}
               </Button>
               <RegisterButton
                 type="button"
                 onClick={handleNext}
                 disabled={loading}
               >
-                Next
+                {t("deliveryMethod.next")}
               </RegisterButton>
             </div>
           </CardContent>
