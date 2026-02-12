@@ -26,6 +26,8 @@ import ThemeToggle from "@/components/ThemeToggle";
 import Sidebar from "@/components/Sidebar";
 import { useLanguage } from "@/contexts/LanguageContext";
 import ProductDetailModal from "@/components/ProductDetailModal";
+import { useCompare } from "@/contexts/CompareContext";
+import { ArrowLeftRight } from "lucide-react";
 
 interface ItemGroup {
     id: string;
@@ -50,6 +52,7 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
     const router = useRouter();
     const searchParams = useSearchParams();
     const { t } = useLanguage();
+    const { addToCompare, removeFromCompare, isInCompare, compareList } = useCompare();
     const category = decodeURIComponent(params.category);
 
     const [user, setUser] = useState<any | null>(null);
@@ -355,6 +358,18 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
                     </div>
                 </header>
 
+                {/* Compare Floating Button */}
+                {compareList.length > 0 && (
+                    <div className="fixed bottom-6 right-6 z-50">
+                        <Link href="/shop/compare">
+                            <Button className="bg-blue-600 hover:bg-blue-700 text-white shadow-lg rounded-full px-6 py-3 flex items-center gap-2">
+                                <ArrowLeftRight className="w-5 h-5" />
+                                <span className="font-semibold">{t("shop.compareProducts") || "Compare"} ({compareList.length})</span>
+                            </Button>
+                        </Link>
+                    </div>
+                )}
+
                 {/* Breadcrumb */}
                 <div className="px-8 py-3 text-sm">
                     <span className="text-green-600 dark:text-green-400">
@@ -543,6 +558,9 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
                                                 </span>
                                             )}
                                             <div className="absolute top-3 right-3 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                <button type="button" onClick={(e) => { e.stopPropagation(); isInCompare(product.id) ? removeFromCompare(product.id) : addToCompare(product as any); }} className={`w-8 h-8 rounded-full shadow flex items-center justify-center transition-colors ${isInCompare(product.id) ? "bg-blue-600 text-white hover:bg-blue-700" : "bg-white dark:bg-gray-800 text-gray-400 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20"}`}>
+                                                    <ArrowLeftRight className="w-4 h-4" />
+                                                </button>
                                                 <button type="button" className="w-8 h-8 bg-white dark:bg-gray-800 rounded-full shadow flex items-center justify-center hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
                                                     <Heart className="w-4 h-4 text-gray-400 hover:text-red-500" />
                                                 </button>

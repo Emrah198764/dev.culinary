@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import "./globals.css";
 import { LanguageProvider } from "@/contexts/LanguageContext";
+import { CompareProvider } from "@/contexts/CompareContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 
 export const metadata: Metadata = {
@@ -37,7 +38,9 @@ export default function RootLayout({
         ) : null}
         <ThemeProvider>
           <LanguageProvider>
-            {children}
+            <CompareProvider>
+              {children}
+            </CompareProvider>
           </LanguageProvider>
         </ThemeProvider>
       </body>
