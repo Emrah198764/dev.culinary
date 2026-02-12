@@ -19,6 +19,9 @@ export async function GET(req: NextRequest) {
         const page = parseInt(searchParams.get("page") || "1", 10);
         const limit = parseInt(searchParams.get("limit") || "20", 10);
         const supplier = searchParams.get("supplier") || "";
+        const minPrice = searchParams.get("min_price") || "";
+        const maxPrice = searchParams.get("max_price") || "";
+        const sort = searchParams.get("sort") || "item_name asc";
 
         const fields = JSON.stringify([
             "name",
@@ -43,10 +46,22 @@ export async function GET(req: NextRequest) {
         if (search) {
             filters.push(["item_name", "like", `%${search}%`]);
         }
+        if (minPrice) {
+            filters.push(["standard_rate", ">=", parseFloat(minPrice)]);
+        }
+        if (maxPrice) {
+            filters.push(["standard_rate", "<=", parseFloat(maxPrice)]);
+        }
 
         const offset = (page - 1) * limit;
 
-        const url = `${baseUrl}/api/resource/Item?fields=${encodeURIComponent(fields)}&filters=${encodeURIComponent(JSON.stringify(filters))}&limit_page_length=${limit}&limit_start=${offset}&order_by=item_name asc`;
+        // Map sort parameter to ERPNext field
+        let orderBy = "item_name asc";
+        if (sort === "price_asc") orderBy = "standard_rate asc";
+        else if (sort === "price_desc") orderBy = "standard_rate desc";
+        else if (sort === "name_asc") orderBy = "item_name asc";
+
+        const url = `${baseUrl}/api/resource/Item?fields=${encodeURIComponent(fields)}&filters=${encodeURIComponent(JSON.stringify(filters))}&limit_page_length=${limit}&limit_start=${offset}&order_by=${encodeURIComponent(orderBy)}`;
 
         const res = await fetch(url, {
             method: "GET",

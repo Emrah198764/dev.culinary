@@ -64,6 +64,8 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
     const [selectedCategory, setSelectedCategory] = useState(category === "all" ? "" : category);
     const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
     const [priceRange, setPriceRange] = useState("");
+    const [minPrice, setMinPrice] = useState("");
+    const [maxPrice, setMaxPrice] = useState("");
     const [sortBy, setSortBy] = useState("best_match");
     const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
     const [currentPage, setCurrentPage] = useState(1);
@@ -98,7 +100,7 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
         if (!loading) {
             fetchProducts();
         }
-    }, [loading, selectedCategory, searchQuery, currentPage, sortBy]);
+    }, [loading, selectedCategory, searchQuery, currentPage, sortBy, minPrice, maxPrice, selectedBrands]);
 
     useEffect(() => {
         function handleClickOutside(event: MouseEvent) {
@@ -128,6 +130,10 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
             const params = new URLSearchParams();
             if (selectedCategory) params.set("item_group", selectedCategory);
             if (searchQuery) params.set("search", searchQuery);
+            if (minPrice) params.set("min_price", minPrice);
+            if (maxPrice) params.set("max_price", maxPrice);
+            if (selectedBrands.length === 1) params.set("brand", selectedBrands[0]);
+            if (sortBy !== "best_match") params.set("sort", sortBy);
             params.set("page", currentPage.toString());
             params.set("limit", ITEMS_PER_PAGE.toString());
 
@@ -179,8 +185,39 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
         setSelectedCategory("");
         setSelectedBrands([]);
         setPriceRange("");
+        setMinPrice("");
+        setMaxPrice("");
         setSearchQuery("");
         setAvailability("in_stock");
+        setCurrentPage(1);
+    };
+
+    const handlePriceRangeSelect = (range: string) => {
+        if (priceRange === range) {
+            setPriceRange("");
+            setMinPrice("");
+            setMaxPrice("");
+        } else {
+            setPriceRange(range);
+            switch (range) {
+                case "Under 25€":
+                    setMinPrice("");
+                    setMaxPrice("25");
+                    break;
+                case "25€ - 50€":
+                    setMinPrice("25");
+                    setMaxPrice("50");
+                    break;
+                case "50€ - 100€":
+                    setMinPrice("50");
+                    setMaxPrice("100");
+                    break;
+                case "Over 100€":
+                    setMinPrice("100");
+                    setMaxPrice("");
+                    break;
+            }
+        }
         setCurrentPage(1);
     };
 
@@ -204,6 +241,11 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
 
     const displayCategory = selectedCategory || category;
     const pageTitle = displayCategory === "all" ? t("shop.allProducts") : displayCategory;
+
+    // Client-side brand filtering for multi-brand selection
+    const filteredProducts = selectedBrands.length > 1
+        ? products.filter((p) => selectedBrands.includes(p.brand))
+        : products;
 
     return (
         <div className="flex min-h-screen bg-gray-50 dark:bg-gray-900">
@@ -315,13 +357,25 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
                             <div className="mb-6">
                                 <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3">{t("shop.priceRange")}</h4>
                                 <div className="flex gap-2 mb-3">
-                                    <input type="text" placeholder="Min" className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm text-gray-900 dark:text-gray-100" />
-                                    <input type="text" placeholder="Max" className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm text-gray-900 dark:text-gray-100" />
+                                    <input
+                                        type="number"
+                                        placeholder="Min"
+                                        value={minPrice}
+                                        onChange={(e) => { setMinPrice(e.target.value); setPriceRange(""); setCurrentPage(1); }}
+                                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm text-gray-900 dark:text-gray-100"
+                                    />
+                                    <input
+                                        type="number"
+                                        placeholder="Max"
+                                        value={maxPrice}
+                                        onChange={(e) => { setMaxPrice(e.target.value); setPriceRange(""); setCurrentPage(1); }}
+                                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm text-gray-900 dark:text-gray-100"
+                                    />
                                 </div>
                                 <div className="space-y-2">
                                     {["Under 25€", "25€ - 50€", "50€ - 100€", "Over 100€"].map((range) => (
                                         <label key={range} className="flex items-center gap-2 cursor-pointer">
-                                            <input type="radio" name="price" value={range} checked={priceRange === range} onChange={(e) => setPriceRange(e.target.value)} className="w-4 h-4 text-green-600 focus:ring-green-500" />
+                                            <input type="radio" name="price" value={range} checked={priceRange === range} onChange={() => handlePriceRangeSelect(range)} className="w-4 h-4 text-green-600 focus:ring-green-500" />
                                             <span className="text-sm text-gray-700 dark:text-gray-300">{range}</span>
                                         </label>
                                     ))}
@@ -423,7 +477,7 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
                                     </Card>
                                 ))}
                             </div>
-                        ) : products.length === 0 ? (
+                        ) : filteredProducts.length === 0 ? (
                             <div className="text-center py-20">
                                 <Package className="w-16 h-16 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
                                 <p className="text-gray-500 dark:text-gray-400 text-lg">{t("shop.noProducts")}</p>
@@ -431,7 +485,7 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
                             </div>
                         ) : (
                             <div className={viewMode === "grid" ? "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6" : "space-y-4"}>
-                                {products.map((product) => (
+                                {filteredProducts.map((product) => (
                                     <Card key={product.id} className="border-gray-200 dark:border-gray-700 overflow-hidden group hover:shadow-lg transition-all bg-white dark:bg-gray-800">
                                         <div className="relative h-52 bg-gray-100 dark:bg-gray-700 overflow-hidden">
                                             {product.image ? (
