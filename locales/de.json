@@ -557,5 +557,15 @@
     "results": "Ergebnisse",
     "noProducts": "Keine Produkte gefunden",
     "tryDifferentFilter": "Versuchen Sie, Ihre Filter oder Suchbegriffe anzupassen"
+  },
+  "brandSelection": {
+    "title": "Wählen Sie Ihre Restaurant-Marke",
+    "subtitle": "Wählen Sie Ihre Marke und die gewünschten Lieferplattformen aus.",
+    "loadingBrands": "Marken werden geladen...",
+    "tryAgain": "Erneut versuchen",
+    "noBrandsAvailable": "Derzeit sind keine Marken verfügbar.",
+    "allPlatformsMaxed": "Sie haben alle drei Chancen genutzt. Um eine neue Auswahl zu treffen, entfernen Sie eine der vorherigen.",
+    "next": "Weiter",
+    "alertSelectBrand": "Bitte wählen Sie mindestens eine Marke mit einer Lieferplattform aus."
   }
 }

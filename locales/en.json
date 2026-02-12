@@ -557,5 +557,15 @@
     "results": "results",
     "noProducts": "No products found",
     "tryDifferentFilter": "Try adjusting your filters or search terms"
+  },
+  "brandSelection": {
+    "title": "Select Your Restaurant Brand",
+    "subtitle": "Choose your brand and select the delivery platforms you want to use.",
+    "loadingBrands": "Loading brands...",
+    "tryAgain": "Try again",
+    "noBrandsAvailable": "No brands available at the moment.",
+    "allPlatformsMaxed": "You have used all three of your chances. To make a new selection, remove one of the previous ones.",
+    "next": "Next",
+    "alertSelectBrand": "Please select at least one brand with a delivery platform."
   }
 }
