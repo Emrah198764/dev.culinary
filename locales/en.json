@@ -558,6 +558,11 @@
     "noProducts": "No products found",
     "tryDifferentFilter": "Try adjusting your filters or search terms"
   },
+  "brandProgressBar": {
+    "brandSelection": "BRAND SELECTION",
+    "deliveryMethod": "DELIVERY METHOD",
+    "agreements": "AGREEMENTS"
+  },
   "brandSelection": {
     "title": "Select Your Restaurant Brand",
     "subtitle": "Choose your brand and select the delivery platforms you want to use.",
