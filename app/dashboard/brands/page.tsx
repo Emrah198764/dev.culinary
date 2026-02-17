@@ -137,7 +137,7 @@ export default function BrandsPage() {
         "lieferando": "Lieferando",
         "uber-eats": "Uber Eats",
         "wolt": "Wolt",
-        "shop-in-shop": "Shop-in-shop"
+        "shop-in-shop": "In-shop"
     };
 
     return (
