@@ -270,18 +270,23 @@ export default function ShopPage() {
                     </div>
                 </section>
 
-                {/* Shop by Category */}
                 <section className="px-8 py-8">
-                    <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-5">{t("shop.shopByCategory")}</h2>
+                    <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-5">{t("shop.shopByBrands")}</h2>
                     <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-thin">
-                        {categories.length > 0 ? categories.slice(0, 10).map((cat) => (
+                        {suppliers.length > 0 ? suppliers.map((supplier) => (
                             <Link
-                                key={cat.id}
-                                href={`/shop/${encodeURIComponent(cat.id)}`}
+                                key={supplier.id}
+                                href={`/shop/all?brand=${encodeURIComponent(supplier.name)}`}
                                 className="flex-shrink-0 flex flex-col items-center gap-2 px-5 py-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl hover:border-green-400 dark:hover:border-green-500 hover:shadow-md transition-all min-w-[110px] group"
                             >
-                                <span className="text-2xl">{getCategoryIcon(cat.name)}</span>
-                                <span className="text-xs font-medium text-gray-700 dark:text-gray-300 text-center whitespace-nowrap group-hover:text-green-600 dark:group-hover:text-green-400">{cat.name}</span>
+                                <div className="w-12 h-12 bg-gray-100 dark:bg-gray-700 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0">
+                                    {supplier.image && !supplier.image.includes("default") ? (
+                                        <img src={`/api/erp/proxy-image?url=${encodeURIComponent(supplier.image)}`} alt={supplier.name} className="w-full h-full object-cover" />
+                                    ) : (
+                                        <span className="text-xl font-bold text-green-600">{supplier.name?.charAt(0)}</span>
+                                    )}
+                                </div>
+                                <span className="text-xs font-medium text-gray-700 dark:text-gray-300 text-center whitespace-nowrap group-hover:text-green-600 dark:group-hover:text-green-400">{supplier.name}</span>
                             </Link>
                         )) : (
                             // Skeleton placeholders

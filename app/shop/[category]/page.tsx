@@ -66,7 +66,9 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
     const [loadingProducts, setLoadingProducts] = useState(true);
     const [searchQuery, setSearchQuery] = useState(searchParams.get("search") || "");
     const [selectedCategory, setSelectedCategory] = useState(category === "all" ? "" : category);
-    const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
+    const [selectedBrands, setSelectedBrands] = useState<string[]>(
+        searchParams.get("brand") ? searchParams.get("brand")!.split(",") : []
+    );
     const [priceRange, setPriceRange] = useState("");
     const [minPrice, setMinPrice] = useState("");
     const [maxPrice, setMaxPrice] = useState("");
