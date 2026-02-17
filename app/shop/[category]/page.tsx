@@ -545,7 +545,7 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
                         ) : (
                             <div className={viewMode === "grid" ? "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6" : "space-y-4"}>
                                 {filteredProducts.map((product) => (
-                                    <Card key={product.id} className="border-gray-200 dark:border-gray-700 overflow-hidden group hover:shadow-lg transition-all bg-white dark:bg-gray-800 cursor-pointer" onClick={() => setSelectedProduct(product)}>
+                                    <Card key={product.id} className="border-gray-200 dark:border-gray-700 overflow-hidden group hover:shadow-lg transition-all bg-white dark:bg-gray-800 cursor-pointer" onClick={() => router.push(`/shop/product/${product.id}`)}>
                                         <div className="relative h-52 bg-gray-100 dark:bg-gray-700 overflow-hidden">
                                             {product.image ? (
                                                 <img src={product.image} alt={product.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
@@ -566,7 +566,7 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
                                                 <button type="button" className="w-8 h-8 bg-white dark:bg-gray-800 rounded-full shadow flex items-center justify-center hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
                                                     <Heart className="w-4 h-4 text-gray-400 hover:text-red-500" />
                                                 </button>
-                                                <button type="button" className="w-8 h-8 bg-white dark:bg-gray-800 rounded-full shadow flex items-center justify-center hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors">
+                                                <button type="button" onClick={(e) => { e.stopPropagation(); setSelectedProduct(product); }} className="w-8 h-8 bg-white dark:bg-gray-800 rounded-full shadow flex items-center justify-center hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors">
                                                     <Eye className="w-4 h-4 text-gray-400 hover:text-blue-500" />
                                                 </button>
                                             </div>

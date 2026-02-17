@@ -3,6 +3,8 @@
 import { useEffect, useState, useCallback } from "react";
 import { X, Minus, Plus, Star, ShoppingCart, Truck, Calendar, ShieldCheck, ChevronLeft, ChevronRight } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 interface Product {
     id: string;
@@ -23,6 +25,7 @@ interface ProductDetailModalProps {
 }
 
 export default function ProductDetailModal({ product, onClose, initialQuantity = 1, onQuantityChange }: ProductDetailModalProps) {
+    const router = useRouter();
     const { t } = useLanguage();
     const [quantity, setQuantity] = useState(initialQuantity);
     const [selectedUnit, setSelectedUnit] = useState(product.uom || "Kg");
@@ -143,14 +146,25 @@ export default function ProductDetailModal({ product, onClose, initialQuantity =
                     {/* RIGHT: Details */}
                     <div className="md:w-[55%] p-6 md:pl-2">
                         {/* Title */}
-                        <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-1">
+                        <h2
+                            className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-1 cursor-pointer hover:text-green-600 transition-colors"
+                            onClick={() => { onClose(); router.push(`/shop/product/${product.id}`); }}
+                        >
                             {product.name}
                         </h2>
 
-                        {/* Subtitle / Grade + Brand */}
-                        <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">
-                            {mockSpecs.grade} - {product.brand || product.itemGroup}
-                        </p>
+                        <div className="flex items-center justify-between mb-3">
+                            <p className="text-sm text-gray-500 dark:text-gray-400">
+                                {mockSpecs.grade} - {product.brand || product.itemGroup}
+                            </p>
+                            <Link
+                                href={`/shop/product/${product.id}`}
+                                onClick={onClose}
+                                className="text-xs font-bold text-green-600 hover:underline"
+                            >
+                                View Full Details &rarr;
+                            </Link>
+                        </div>
 
                         {/* Rating + Reviews + Stock Badge */}
                         <div className="flex items-center gap-3 mb-4 flex-wrap">

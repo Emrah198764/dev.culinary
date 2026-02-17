@@ -319,7 +319,7 @@ export default function ShopPage() {
                     ) : (
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                             {featuredProducts.map((product) => (
-                                <Card key={product.id} className="border-gray-200 dark:border-gray-700 overflow-hidden group hover:shadow-lg transition-all bg-white dark:bg-gray-800">
+                                <Card key={product.id} className="border-gray-200 dark:border-gray-700 overflow-hidden group hover:shadow-lg transition-all bg-white dark:bg-gray-800 cursor-pointer" onClick={() => router.push(`/shop/product/${product.id}`)}>
                                     <div className="relative h-48 bg-gray-100 dark:bg-gray-700 overflow-hidden">
                                         {product.image ? (
                                             <img
