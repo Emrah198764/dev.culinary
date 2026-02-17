@@ -588,7 +588,8 @@
     "ratings": "Bewertungen",
     "dimensions": "Maße",
     "sku": "Artikelnummer",
-    "close": "Schließen"
+    "close": "Schließen",
+    "itemsPerPage": "Produkte pro Seite"
   },
   "brandProgressBar": {
     "brandSelection": "MARKENAUSWAHL",

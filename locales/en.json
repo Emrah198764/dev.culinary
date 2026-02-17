@@ -588,7 +588,8 @@
     "ratings": "Ratings & Reviews",
     "dimensions": "Dimensions",
     "sku": "Sku",
-    "close": "Close"
+    "close": "Close",
+    "itemsPerPage": "Items per page"
   },
   "brandProgressBar": {
     "brandSelection": "BRAND SELECTION",
