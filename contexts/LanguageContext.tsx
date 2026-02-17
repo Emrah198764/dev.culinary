@@ -11,7 +11,7 @@ type Translations = typeof en;
 interface LanguageContextType {
   language: Language;
   setLanguage: (lang: Language) => void;
-  t: (key: string) => string;
+  t: (key: string, replacements?: Record<string, string | number>) => string;
   translations: Translations;
 }
 
@@ -45,10 +45,10 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   // Get translation by dot notation key (e.g., "login.title")
-  const t = useCallback((key: string): string => {
+  const t = useCallback((key: string, replacements?: Record<string, string | number>): string => {
     const keys = key.split(".");
     let value: unknown = translations[language];
-    
+
     for (const k of keys) {
       if (value && typeof value === "object" && k in value) {
         value = (value as Record<string, unknown>)[k];
@@ -57,8 +57,17 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
         return key;
       }
     }
-    
-    return typeof value === "string" ? value : key;
+
+    if (typeof value !== "string") return key;
+
+    let result = value;
+    if (replacements) {
+      Object.entries(replacements).forEach(([k, v]) => {
+        result = result.replace(new RegExp(`{{${k}}}`, 'g'), String(v));
+      });
+    }
+
+    return result;
   }, [language]);
 
   // Prevent hydration mismatch by not rendering until hydrated
@@ -67,10 +76,10 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <LanguageContext.Provider 
-      value={{ 
-        language, 
-        setLanguage, 
+    <LanguageContext.Provider
+      value={{
+        language,
+        setLanguage,
         t,
         translations: translations[language]
       }}

@@ -162,7 +162,7 @@ export default function ProductDetailModal({ product, onClose, initialQuantity =
                                 onClick={onClose}
                                 className="text-xs font-bold text-green-600 hover:underline"
                             >
-                                View Full Details &rarr;
+                                {t("shop.viewFullDetails") || "View Full Details"} &rarr;
                             </Link>
                         </div>
 

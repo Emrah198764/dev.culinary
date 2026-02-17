@@ -248,7 +248,7 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
                                 <span className="text-sm text-gray-500">(124 reviews)</span>
                                 <div className="h-4 w-px bg-gray-200 dark:bg-gray-700 mx-1"></div>
                                 <span className="flex items-center gap-1 text-xs font-bold text-green-600 bg-green-50 px-2 py-1 rounded">
-                                    <CheckCircle2 className="w-3 h-3" /> IN STOCK
+                                    <CheckCircle2 className="w-3 h-3" /> {t("shop.inStockBadge") || "IN STOCK"}
                                 </span>
                             </div>
 
@@ -265,12 +265,12 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
                                     </span>
                                 </div>
                                 <p className="text-sm text-green-600 font-bold mb-6">
-                                    Save {(product.price * 0.2).toFixed(2)}€ today – Special offer for partners
+                                    {t("shop.partnerOffer", { amount: (product.price * 0.2).toFixed(2) }) || `Save ${(product.price * 0.2).toFixed(2)}€ today – Special offer for partners`}
                                 </p>
 
                                 <div className="flex items-center gap-6 mb-6">
                                     <div className="flex flex-col gap-2">
-                                        <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Quantity</label>
+                                        <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">{t("shop.quantity") || "Quantity"}</label>
                                         <div className="flex items-center border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 rounded-2xl p-1 shadow-sm">
                                             <button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="w-10 h-10 flex items-center justify-center hover:bg-gray-50 dark:hover:bg-gray-800 rounded-xl transition-colors">
                                                 <Minus className="w-4 h-4" />
@@ -283,7 +283,7 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
                                     </div>
 
                                     <div className="flex flex-col gap-2">
-                                        <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Unit</label>
+                                        <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">{t("shop.unitLabel") || "Unit"}</label>
                                         <select className="h-12 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 rounded-2xl px-6 font-bold text-sm shadow-sm focus:ring-2 focus:ring-green-500 outline-none transition-all">
                                             <option>{product.uom}</option>
                                             <option>Case (25{product.uom})</option>
@@ -293,7 +293,7 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
                                 </div>
 
                                 <Button className="w-full h-14 bg-green-600 hover:bg-green-700 text-white font-bold text-lg rounded-2xl shadow-lg shadow-green-600/20 hover:scale-[1.02] transition-all flex items-center justify-center gap-3">
-                                    Add to Cart
+                                    {t("shop.addToCart") || "Add to Cart"}
                                     <ChevronRight className="w-6 h-6" />
                                 </Button>
                             </div>
@@ -301,15 +301,15 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
                             <div className="space-y-4">
                                 <div className="flex items-center gap-4 text-sm font-medium text-gray-600 dark:text-gray-300">
                                     <Truck className="w-5 h-5 text-green-600" />
-                                    <span>Free Delivery on orders over 150€</span>
+                                    <span>{t("shop.freeDeliveryOffer", { amount: "150" }) || "Free Delivery on orders over 150€"}</span>
                                 </div>
                                 <div className="flex items-center gap-4 text-sm font-medium text-gray-600 dark:text-gray-300">
                                     <Calendar className="w-5 h-5 text-green-600" />
-                                    <span>Next Delivery: Tuesday, Jan 27</span>
+                                    <span>{t("shop.nextDeliveryInfo", { date: "Tuesday, Jan 27" }) || "Next Delivery: Tuesday, Jan 27"}</span>
                                 </div>
                                 <div className="flex items-center gap-4 text-sm font-medium text-gray-600 dark:text-gray-300">
                                     <ShieldCheck className="w-5 h-5 text-green-600" />
-                                    <span>100% Quality & Freshness Guaranteed</span>
+                                    <span>{t("shop.freshnessGuaranteed") || "100% Quality & Freshness Guaranteed"}</span>
                                 </div>
                             </div>
                         </div>
@@ -323,11 +323,11 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
                                     key={tab}
                                     onClick={() => setActiveTab(tab)}
                                     className={`py-4 px-8 text-sm font-bold uppercase tracking-wider transition-all border-b-2 whitespace-nowrap ${activeTab === tab
-                                            ? "border-green-600 text-green-600"
-                                            : "border-transparent text-gray-400 hover:text-gray-600"
+                                        ? "border-green-600 text-green-600"
+                                        : "border-transparent text-gray-400 hover:text-gray-600"
                                         }`}
                                 >
-                                    {tab}
+                                    {t(`shop.${tab}`) || tab.toUpperCase()}
                                 </button>
                             ))}
                         </div>
@@ -335,23 +335,23 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
                         <div className="max-w-4xl">
                             {activeTab === "description" && (
                                 <div className="prose dark:prose-invert max-w-none">
-                                    <h3 className="text-2xl font-bold mb-4">Premium {product.name}</h3>
+                                    <h3 className="text-2xl font-bold mb-4">{t("shop.premium") || "Premium"} {product.name}</h3>
                                     <div className="text-gray-600 dark:text-gray-400 leading-relaxed space-y-4" dangerouslySetInnerHTML={{ __html: product.description || "No description available." }} />
                                     <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mt-12 pt-12 border-t border-gray-100 dark:border-gray-800">
                                         <div>
-                                            <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Origin</p>
+                                            <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">{t("shop.origin") || "Origin"}</p>
                                             <p className="font-bold text-gray-900 dark:text-gray-100">{mockSpecs.origin}</p>
                                         </div>
                                         <div>
-                                            <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Variety</p>
+                                            <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">{t("shop.variety") || "Variety"}</p>
                                             <p className="font-bold text-gray-900 dark:text-gray-100">{mockSpecs.variety}</p>
                                         </div>
                                         <div>
-                                            <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Shelf Life</p>
+                                            <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">{t("shop.shelfLife") || "Shelf Life"}</p>
                                             <p className="font-bold text-gray-900 dark:text-gray-100">{mockSpecs.shelfLife}</p>
                                         </div>
                                         <div>
-                                            <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Storage</p>
+                                            <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">{t("shop.storage") || "Storage"}</p>
                                             <p className="font-bold text-gray-900 dark:text-gray-100">{mockSpecs.storage}</p>
                                         </div>
                                     </div>
@@ -359,7 +359,7 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
                             )}
                             {activeTab === "nutrition" && (
                                 <div className="bg-gray-50 dark:bg-gray-800 p-8 rounded-3xl border border-gray-100 dark:border-gray-700">
-                                    <h3 className="text-xl font-bold mb-6">Nutrition Facts (per 100g)</h3>
+                                    <h3 className="text-xl font-bold mb-6">{t("shop.nutritionFacts") || "Nutrition Facts"} (per 100g)</h3>
                                     <div className="space-y-4">
                                         {[
                                             { label: "Calories", value: "24 kcal" },
@@ -383,8 +383,8 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
                     {relatedProducts.length > 0 && (
                         <div>
                             <div className="flex items-center justify-between mb-8">
-                                <h2 className="text-3xl font-black text-gray-900 dark:text-gray-100">Related Products</h2>
-                                <Link href="/shop/all" className="text-green-600 font-bold hover:underline">View All</Link>
+                                <h2 className="text-3xl font-black text-gray-900 dark:text-gray-100">{t("shop.relatedProducts") || "Related Products"}</h2>
+                                <Link href="/shop/all" className="text-green-600 font-bold hover:underline">{t("shop.viewAll") || "View All"}</Link>
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
                                 {relatedProducts.map((p) => (
@@ -423,9 +423,9 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
                         </div>
                         <p className="text-sm text-gray-500 font-medium">© 2026 CC Culinary Collective. Premium Quality Supplies.</p>
                         <div className="flex gap-8">
-                            <span className="text-sm text-gray-400 hover:text-gray-900 cursor-pointer transition-colors font-bold uppercase tracking-wider">Privacy</span>
-                            <span className="text-sm text-gray-400 hover:text-gray-900 cursor-pointer transition-colors font-bold uppercase tracking-wider">Terms</span>
-                            <span className="text-sm text-gray-400 hover:text-gray-900 cursor-pointer transition-colors font-bold uppercase tracking-wider">Support</span>
+                            <span className="text-sm text-gray-400 hover:text-gray-900 dark:hover:text-white cursor-pointer transition-colors font-bold uppercase tracking-wider">{t("common.privacy") || "Privacy"}</span>
+                            <span className="text-sm text-gray-400 hover:text-gray-900 dark:hover:text-white cursor-pointer transition-colors font-bold uppercase tracking-wider">{t("common.terms") || "Terms"}</span>
+                            <span className="text-sm text-gray-400 hover:text-gray-900 dark:hover:text-white cursor-pointer transition-colors font-bold uppercase tracking-wider">{t("common.support") || "Support"}</span>
                         </div>
                     </div>
                 </footer>

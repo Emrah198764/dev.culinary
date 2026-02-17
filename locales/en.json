@@ -9,7 +9,10 @@
     "error": "Error",
     "success": "Success",
     "required": "Required",
-    "optional": "Optional"
+    "optional": "Optional",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "support": "Support"
   },
   "progressBar": {
     "services": "SERVICES",
@@ -590,7 +593,18 @@
     "dimensions": "Dimensions",
     "sku": "Sku",
     "close": "Close",
-    "itemsPerPage": "Items per page"
+    "itemsPerPage": "Items per page",
+    "viewFullDetails": "View Full Details",
+    "relatedProducts": "Related Products",
+    "viewAll": "View All",
+    "nutrition": "Nutrition",
+    "shipping": "Shipping",
+    "nutritionFacts": "Nutrition Facts",
+    "saveToday": "Save {{amount}}€ today",
+    "partnerOffer": "Save {{amount}}€ today – Special offer for partners",
+    "freeDeliveryOffer": "Free delivery on orders over {{amount}}€",
+    "nextDeliveryInfo": "Next Delivery: {{date}}",
+    "freshnessGuaranteed": "100% Quality & Freshness Guaranteed"
   },
   "brandProgressBar": {
     "brandSelection": "BRAND SELECTION",
