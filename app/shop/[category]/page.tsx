@@ -66,7 +66,9 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
     const [loadingProducts, setLoadingProducts] = useState(true);
     const [searchQuery, setSearchQuery] = useState(searchParams.get("search") || "");
     const [selectedCategory, setSelectedCategory] = useState(category === "all" ? "" : category);
-    const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
+    const [selectedBrands, setSelectedBrands] = useState<string[]>(
+        searchParams.get("brand") ? searchParams.get("brand")!.split(",") : []
+    );
     const [priceRange, setPriceRange] = useState("");
     const [minPrice, setMinPrice] = useState("");
     const [maxPrice, setMaxPrice] = useState("");
@@ -81,7 +83,7 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
     const [availability, setAvailability] = useState("in_stock");
     const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
-    const ITEMS_PER_PAGE = 6;
+    const [itemsPerPage, setItemsPerPage] = useState(10);
 
     useEffect(() => {
         if (typeof window !== "undefined") {
@@ -129,7 +131,7 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
         if (!loading && authorizedBrands !== null) {
             fetchProducts();
         }
-    }, [loading, authorizedBrands, selectedCategory, searchQuery, currentPage, sortBy, minPrice, maxPrice, selectedBrands]);
+    }, [loading, authorizedBrands, selectedCategory, searchQuery, currentPage, sortBy, minPrice, maxPrice, selectedBrands, itemsPerPage]);
 
     useEffect(() => {
         function handleClickOutside(event: MouseEvent) {
@@ -182,7 +184,7 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
             }
 
             params.set("page", currentPage.toString());
-            params.set("limit", ITEMS_PER_PAGE.toString());
+            params.set("limit", itemsPerPage.toString());
 
             const res = await fetch(`/api/erp/get-items?${params.toString()}`);
             const data = await res.json();
@@ -543,7 +545,7 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
                         ) : (
                             <div className={viewMode === "grid" ? "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6" : "space-y-4"}>
                                 {filteredProducts.map((product) => (
-                                    <Card key={product.id} className="border-gray-200 dark:border-gray-700 overflow-hidden group hover:shadow-lg transition-all bg-white dark:bg-gray-800 cursor-pointer" onClick={() => setSelectedProduct(product)}>
+                                    <Card key={product.id} className="border-gray-200 dark:border-gray-700 overflow-hidden group hover:shadow-lg transition-all bg-white dark:bg-gray-800 cursor-pointer" onClick={() => router.push(`/shop/product/${product.id}`)}>
                                         <div className="relative h-52 bg-gray-100 dark:bg-gray-700 overflow-hidden">
                                             {product.image ? (
                                                 <img src={product.image} alt={product.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
@@ -564,7 +566,7 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
                                                 <button type="button" className="w-8 h-8 bg-white dark:bg-gray-800 rounded-full shadow flex items-center justify-center hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
                                                     <Heart className="w-4 h-4 text-gray-400 hover:text-red-500" />
                                                 </button>
-                                                <button type="button" className="w-8 h-8 bg-white dark:bg-gray-800 rounded-full shadow flex items-center justify-center hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors">
+                                                <button type="button" onClick={(e) => { e.stopPropagation(); setSelectedProduct(product); }} className="w-8 h-8 bg-white dark:bg-gray-800 rounded-full shadow flex items-center justify-center hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors">
                                                     <Eye className="w-4 h-4 text-gray-400 hover:text-blue-500" />
                                                 </button>
                                             </div>
@@ -605,42 +607,61 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
                         )}
 
                         {/* Pagination */}
-                        {totalPages > 1 && (
+                        {totalProducts > 0 && (
                             <div className="flex items-center justify-between mt-8">
-                                <p className="text-sm text-gray-500 dark:text-gray-400">
-                                    {t("shop.showingPage")} {(currentPage - 1) * ITEMS_PER_PAGE + 1} to {Math.min(currentPage * ITEMS_PER_PAGE, totalProducts)} of {totalProducts} {t("shop.results")}
-                                </p>
-                                <div className="flex items-center gap-1">
-                                    <button
-                                        type="button"
-                                        onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                                        disabled={currentPage === 1}
-                                        className="p-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed text-gray-600 dark:text-gray-300"
-                                    >
-                                        <ChevronLeft className="w-4 h-4" />
-                                    </button>
-                                    {Array.from({ length: Math.min(totalPages, 5) }).map((_, i) => {
-                                        const pageNum = i + 1;
-                                        return (
-                                            <button
-                                                key={pageNum}
-                                                type="button"
-                                                onClick={() => setCurrentPage(pageNum)}
-                                                className={`w-9 h-9 rounded-lg text-sm font-medium ${currentPage === pageNum ? "bg-green-600 text-white" : "border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"}`}
-                                            >
-                                                {pageNum}
-                                            </button>
-                                        );
-                                    })}
-                                    <button
-                                        type="button"
-                                        onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                                        disabled={currentPage === totalPages}
-                                        className="p-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed text-gray-600 dark:text-gray-300"
-                                    >
-                                        <ChevronRight className="w-4 h-4" />
-                                    </button>
+                                <div className="flex items-center gap-4">
+                                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                                        {t("shop.showingPage")} {(currentPage - 1) * itemsPerPage + 1} to {Math.min(currentPage * itemsPerPage, totalProducts)} of {totalProducts} {t("shop.results")}
+                                    </p>
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">{t("shop.itemsPerPage") || "Items per page"}:</span>
+                                        <select
+                                            value={itemsPerPage}
+                                            onChange={(e) => {
+                                                setItemsPerPage(Number(e.target.value));
+                                                setCurrentPage(1);
+                                            }}
+                                            className="border border-gray-300 dark:border-gray-600 rounded px-2 py-1 text-xs bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+                                        >
+                                            {[5, 10, 20, 50, 100].map(val => (
+                                                <option key={val} value={val}>{val}</option>
+                                            ))}
+                                        </select>
+                                    </div>
                                 </div>
+                                {totalPages > 1 && (
+                                    <div className="flex items-center gap-1">
+                                        <button
+                                            type="button"
+                                            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                                            disabled={currentPage === 1}
+                                            className="p-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed text-gray-600 dark:text-gray-300"
+                                        >
+                                            <ChevronLeft className="w-4 h-4" />
+                                        </button>
+                                        {Array.from({ length: Math.min(totalPages, 5) }).map((_, i) => {
+                                            const pageNum = i + 1;
+                                            return (
+                                                <button
+                                                    key={pageNum}
+                                                    type="button"
+                                                    onClick={() => setCurrentPage(pageNum)}
+                                                    className={`w-9 h-9 rounded-lg text-sm font-medium ${currentPage === pageNum ? "bg-green-600 text-white" : "border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"}`}
+                                                >
+                                                    {pageNum}
+                                                </button>
+                                            );
+                                        })}
+                                        <button
+                                            type="button"
+                                            onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                                            disabled={currentPage === totalPages}
+                                            className="p-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed text-gray-600 dark:text-gray-300"
+                                        >
+                                            <ChevronRight className="w-4 h-4" />
+                                        </button>
+                                    </div>
+                                )}
                             </div>
                         )}
                     </div>

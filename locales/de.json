@@ -9,7 +9,10 @@
     "error": "Fehler",
     "success": "Erfolg",
     "required": "Erforderlich",
-    "optional": "Optional"
+    "optional": "Optional",
+    "privacy": "Datenschutz",
+    "terms": "Nutzungsbedingungen",
+    "support": "Support"
   },
   "progressBar": {
     "services": "DIENSTLEISTUNGEN",
@@ -80,7 +83,7 @@
     "passwordsDoNotMatch": "Passwörter stimmen nicht überein",
     "termOfUse": "Nutzungsbedingungen",
     "termsTitle": "Allgemeine Geschäftsbedingungen der CC Culinary Collective GmbH",
-    "termsA": "CC Culinary Collective GmbH ist eine Plattform, die Gastronomiebetriebe vernetzt. Ziel ist es, die Umsätze der Partner durch die Eröffnung von Shop-in-Shop- und Cloud-Kitchen-Konzeptfilialen in Geschäften zu steigern und die Kosten von Restaurants, die verschiedene Dienstleistungen anbieten, zu senken.",
+    "termsA": "CC Culinary Collective GmbH ist eine Plattform, die Gastronomiebetriebe vernetzt. Ziel ist es, die Umsätze der Partner durch die Eröffnung von In-shop- und Cloud-Kitchen-Konzeptfilialen in Geschäften zu steigern und die Kosten von Restaurants, die verschiedene Dienstleistungen anbieten, zu senken.",
     "termsB": "Für die Mitgliedschaft auf der CC-Plattform wird keine Anmelde- oder Mitgliedsgebühr erhoben.",
     "termsC": "Der Vertrag wird auf unbestimmte Zeit geschlossen.",
     "termsD": "Beide Parteien können den Vertrag mit einer Frist von vier (4) Wochen kündigen.",
@@ -529,6 +532,7 @@
     "heroSubtitle": "Premium-Zutaten für professionelle Küchen",
     "browseCatalog": "Katalog durchsuchen",
     "shopByCategory": "Nach Kategorie einkaufen",
+    "shopByBrands": "Nach Marken einkaufen",
     "featuredProducts": "Empfohlene Produkte",
     "addToCart": "In den Warenkorb",
     "viewAllProducts": "Alle Produkte anzeigen",
@@ -588,7 +592,19 @@
     "ratings": "Bewertungen",
     "dimensions": "Maße",
     "sku": "Artikelnummer",
-    "close": "Schließen"
+    "close": "Schließen",
+    "itemsPerPage": "Produkte pro Seite",
+    "viewFullDetails": "Vollständige Details anzeigen",
+    "relatedProducts": "Ähnliche Produkte",
+    "viewAll": "Alle ansehen",
+    "nutrition": "Nährwerte",
+    "shipping": "Versand",
+    "nutritionFacts": "Nährwertangaben",
+    "saveToday": "Sparen Sie heute {{amount}}€",
+    "partnerOffer": "Sparen Sie heute {{amount}}€ – Sonderangebot für Partner",
+    "freeDeliveryOffer": "Kostenlose Lieferung ab {{amount}}€",
+    "nextDeliveryInfo": "Nächste Lieferung: {{date}}",
+    "freshnessGuaranteed": "100% Qualitäts- & Frischegarantie"
   },
   "brandProgressBar": {
     "brandSelection": "MARKENAUSWAHL",

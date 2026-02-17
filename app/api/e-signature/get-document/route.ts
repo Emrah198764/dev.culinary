@@ -7,10 +7,10 @@ export const dynamic = 'force-dynamic';
 function fillDocumentTemplate(lead: any): string {
   // Bugünün tarihi
   const today = new Date();
-  const formattedDate = today.toLocaleDateString('de-DE', { 
-    day: '2-digit', 
-    month: '2-digit', 
-    year: 'numeric' 
+  const formattedDate = today.toLocaleDateString('de-DE', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric'
   });
 
   // Lead'den bilgileri al
@@ -19,25 +19,25 @@ function fillDocumentTemplate(lead: any): string {
   const city = lead.city || "";
   const pincode = lead.pincode || "";
   const country = lead.country || "Germany";
-  
+
   // Business/Contact bilgileri
   let ownerName = "";
   let ownerBirthdate = "";
   let ownerBirthplace = "";
   let ownerAddress = "";
   let hrbNumber = "";
-  
+
   // custom_businesses'dan bilgi çekmeye çalış
   if (lead.custom_businesses) {
     try {
-      const businesses = typeof lead.custom_businesses === 'string' 
-        ? JSON.parse(lead.custom_businesses) 
+      const businesses = typeof lead.custom_businesses === 'string'
+        ? JSON.parse(lead.custom_businesses)
         : lead.custom_businesses;
-      
+
       if (Array.isArray(businesses) && businesses.length > 0) {
         const firstBusiness = businesses[0];
         ownerName = firstBusiness.ownerDirector || "";
-        ownerAddress = firstBusiness.street ? 
+        ownerAddress = firstBusiness.street ?
           `${firstBusiness.street}, ${firstBusiness.postalCode || ""} ${firstBusiness.city || ""}` : "";
       }
     } catch (e) {
@@ -117,7 +117,7 @@ function fillDocumentTemplate(lead: any): string {
     <ol style="margin-top: 5px; margin-left: 20px; padding-left: 20px;" type="a">
       <li style="margin-bottom: 5px;">
         Die CC CULINARY COLLECTIVE GmbH ist eine Plattform, die Gastronomie-Marken mit Cafés, Restaurants und Einzelhandelsgeschäften zusammenbringt. 
-        Ziel ist es, die Umsätze der Partner durch die Eröffnung von Shop-in-Shop- und Cloud-Kitchen-Konzept-Filialen in Geschäften zu steigern 
+        Ziel ist es, die Umsätze der Partner durch die Eröffnung von In-shop- und Cloud-Kitchen-Konzept-Filialen in Geschäften zu steigern 
         und die Kosten von Restaurants mit verschiedenen Dienstleistungen zu reduzieren.
       </li>
       <li style="margin-bottom: 5px;">
@@ -137,10 +137,10 @@ function fillDocumentTemplate(lead: any): string {
         Die CC-Plattform überwacht und koordiniert die Geschäftsbeziehungen sowie Qualitätsstandards aller teilnehmenden Mitgliedsunternehmen.
       </li>
       <li style="margin-bottom: 5px;">
-        Nach Zustimmung der CC CULINARY COLLECTIVE GmbH und des Markeninhabers nimmt die Shop-in-Shop-Filiale ihren Betrieb auf.
+        Nach Zustimmung der CC CULINARY COLLECTIVE GmbH und des Markeninhabers nimmt die In-shop-Filiale ihren Betrieb auf.
       </li>
       <li style="margin-bottom: 5px;">
-        Aus Gründen des Konkurrenzschutzes darf in einem Umkreis von mindestens 2 km um die Shop-in-Shop-Filiale keine weitere Filiale der gleichen Marke eröffnet werden.
+        Aus Gründen des Konkurrenzschutzes darf in einem Umkreis von mindestens 2 km um die In-shop-Filiale keine weitere Filiale der gleichen Marke eröffnet werden.
       </li>
       <li style="margin-bottom: 5px;">
         Der Restaurantbesitzer verpflichtet sich, das vom Markeninhaber festgelegte Menü in der gleichen Weise wie der Markeninhaber zu produzieren 
@@ -389,9 +389,9 @@ export async function GET(req: NextRequest) {
 
     // Zaten imzalanmış mı kontrol et
     if (lead.custom_esignature_signed_at) {
-      return NextResponse.json({ 
+      return NextResponse.json({
         error: "Document already signed",
-        signedAt: lead.custom_esignature_signed_at 
+        signedAt: lead.custom_esignature_signed_at
       }, { status: 409 });
     }
 
@@ -412,9 +412,9 @@ export async function GET(req: NextRequest) {
 
   } catch (e: any) {
     console.error("❌ Get e-signature document failed:", e);
-    return NextResponse.json({ 
+    return NextResponse.json({
       error: e.message || "Server Error",
-      details: e?.response?.data 
+      details: e?.response?.data
     }, { status: 500 });
   }
 }

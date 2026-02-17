@@ -9,7 +9,10 @@
     "error": "Error",
     "success": "Success",
     "required": "Required",
-    "optional": "Optional"
+    "optional": "Optional",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "support": "Support"
   },
   "progressBar": {
     "services": "SERVICES",
@@ -80,7 +83,7 @@
     "passwordsDoNotMatch": "Passwords do not match",
     "termOfUse": "Term of Use",
     "termsTitle": "General Terms and Conditions of CC Culinary Collective GmbH",
-    "termsA": "CC Culinary Collective GmbH is a platform that connects food service establishments. The goal is to increase partner revenues by opening shop-in-shop and cloud kitchen concept branches within stores and to reduce the costs of restaurants offering various services.",
+    "termsA": "CC Culinary Collective GmbH is a platform that connects food service establishments. The goal is to increase partner revenues by opening In-shop and cloud kitchen concept branches within stores and to reduce the costs of restaurants offering various services.",
     "termsB": "No registration or membership fee is charged for membership on the CC platform.",
     "termsC": "The agreement is concluded for an indefinite period.",
     "termsD": "Both parties may terminate the agreement with four (4) weeks' notice.",
@@ -529,6 +532,7 @@
     "heroSubtitle": "Premium ingredients for Professional kitchens",
     "browseCatalog": "Browse Catalog",
     "shopByCategory": "Shop by Category",
+    "shopByBrands": "Shop by Brands",
     "featuredProducts": "Featured Products",
     "addToCart": "Add to Cart",
     "viewAllProducts": "View all Products",
@@ -588,7 +592,19 @@
     "ratings": "Ratings & Reviews",
     "dimensions": "Dimensions",
     "sku": "Sku",
-    "close": "Close"
+    "close": "Close",
+    "itemsPerPage": "Items per page",
+    "viewFullDetails": "View Full Details",
+    "relatedProducts": "Related Products",
+    "viewAll": "View All",
+    "nutrition": "Nutrition",
+    "shipping": "Shipping",
+    "nutritionFacts": "Nutrition Facts",
+    "saveToday": "Save {{amount}}€ today",
+    "partnerOffer": "Save {{amount}}€ today – Special offer for partners",
+    "freeDeliveryOffer": "Free delivery on orders over {{amount}}€",
+    "nextDeliveryInfo": "Next Delivery: {{date}}",
+    "freshnessGuaranteed": "100% Quality & Freshness Guaranteed"
   },
   "brandProgressBar": {
     "brandSelection": "BRAND SELECTION",

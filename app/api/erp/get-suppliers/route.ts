@@ -59,7 +59,7 @@ export async function GET(req: NextRequest) {
             { id: "lieferando", name: "Lieferando" },
             { id: "uber-eats", name: "Uber Eats" },
             { id: "wolt", name: "Wolt" },
-            { id: "shop-in-shop", name: "Shop-in-shop" }
+            { id: "shop-in-shop", name: "In-shop" }
         ];
 
         const brands = suppliers.map((supplier: any) => ({
