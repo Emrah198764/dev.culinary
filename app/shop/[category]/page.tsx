@@ -28,6 +28,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import ProductDetailModal from "@/components/ProductDetailModal";
 import { useCompare } from "@/contexts/CompareContext";
 import { ArrowLeftRight } from "lucide-react";
+import ProductCardSkeleton from "@/components/ProductCardSkeleton";
 
 interface ItemGroup {
     id: string;
@@ -524,16 +525,9 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
 
                         {/* Product Grid */}
                         {loadingProducts ? (
-                            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                                {Array.from({ length: 6 }).map((_, i) => (
-                                    <Card key={i} className="border-gray-200 dark:border-gray-700 overflow-hidden animate-pulse bg-white dark:bg-gray-800">
-                                        <div className="h-52 bg-gray-200 dark:bg-gray-700" />
-                                        <CardContent className="p-4">
-                                            <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-3/4 mb-2" />
-                                            <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded w-1/2 mb-4" />
-                                            <div className="h-10 bg-gray-200 dark:bg-gray-700 rounded" />
-                                        </CardContent>
-                                    </Card>
+                            <div className={viewMode === "grid" ? "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6" : "space-y-4"}>
+                                {Array.from({ length: itemsPerPage }).map((_, i) => (
+                                    <ProductCardSkeleton key={i} viewMode={viewMode} />
                                 ))}
                             </div>
                         ) : filteredProducts.length === 0 ? (
