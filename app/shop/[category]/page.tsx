@@ -29,6 +29,7 @@ import ProductDetailModal from "@/components/ProductDetailModal";
 import { useCompare } from "@/contexts/CompareContext";
 import { ArrowLeftRight } from "lucide-react";
 import ProductCardSkeleton from "@/components/ProductCardSkeleton";
+import Image from "next/image";
 
 interface ItemGroup {
     id: string;
@@ -542,7 +543,7 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
                                     <Card key={product.id} className="border-gray-200 dark:border-gray-700 overflow-hidden group hover:shadow-lg transition-all bg-white dark:bg-gray-800 cursor-pointer" onClick={() => router.push(`/shop/product/${product.id}`)}>
                                         <div className="relative h-52 bg-gray-100 dark:bg-gray-700 overflow-hidden">
                                             {product.image ? (
-                                                <img src={product.image} alt={product.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                                                <Image src={product.image} alt={product.name} fill className="object-cover group-hover:scale-105 transition-transform duration-300" unoptimized />
                                             ) : (
                                                 <div className="w-full h-full flex items-center justify-center">
                                                     <Package className="w-12 h-12 text-gray-300 dark:text-gray-500" />

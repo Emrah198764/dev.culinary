@@ -28,6 +28,7 @@ import Sidebar from "@/components/Sidebar";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import Image from "next/image";
 
 interface Product {
     id: string;
@@ -198,7 +199,7 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
                         <div className="space-y-4">
                             <div className="bg-gray-50 dark:bg-gray-800 rounded-3xl overflow-hidden aspect-square flex items-center justify-center border border-gray-100 dark:border-gray-700">
                                 {product.image ? (
-                                    <img src={product.image} alt={product.name} className="w-full h-full object-contain" />
+                                    <Image src={product.image} alt={product.name} fill className="object-contain" unoptimized />
                                 ) : (
                                     <Package className="w-32 h-32 text-gray-200" />
                                 )}
@@ -207,7 +208,7 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
                                 {[1, 2, 3, 4].map((i) => (
                                     <div key={i} className="bg-gray-50 dark:bg-gray-800 rounded-xl aspect-square overflow-hidden border border-gray-100 dark:border-gray-700 cursor-pointer hover:border-green-500 hover:ring-2 hover:ring-green-500/20 transition-all flex items-center justify-center">
                                         {product.image ? (
-                                            <img src={product.image} alt="" className="w-full h-full object-contain" />
+                                            <Image src={product.image} alt="" fill className="object-contain" unoptimized />
                                         ) : (
                                             <Package className="w-8 h-8 text-gray-200" />
                                         )}
@@ -391,7 +392,7 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
                                     <Card key={p.id} className="border-none shadow-sm hover:shadow-xl transition-all rounded-3xl overflow-hidden group cursor-pointer" onClick={() => router.push(`/shop/product/${p.id}`)}>
                                         <div className="relative aspect-square overflow-hidden bg-gray-50 dark:bg-gray-800">
                                             {p.image ? (
-                                                <img src={p.image} alt={p.name} className="w-full h-full object-contain group-hover:scale-110 transition-transform duration-500" />
+                                                <Image src={p.image} alt={p.name} fill className="object-contain group-hover:scale-110 transition-transform duration-500" unoptimized />
                                             ) : (
                                                 <Package className="w-12 h-12 text-gray-200 m-auto" />
                                             )}

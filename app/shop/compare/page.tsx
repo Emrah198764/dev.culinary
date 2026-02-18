@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ArrowLeft, X, RefreshCw, Package, Star } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 
 export default function ComparePage() {
     const { compareList, removeFromCompare, clearCompare } = useCompare();
@@ -87,7 +88,7 @@ export default function ComparePage() {
                                         </div>
                                         <div className="w-full aspect-square bg-gray-100 dark:bg-gray-700 rounded-xl overflow-hidden mb-4">
                                             {product.image ? (
-                                                <img src={product.image} alt={product.name} className="w-full h-full object-cover" />
+                                                <Image src={product.image} alt={product.name} fill className="object-cover" unoptimized />
                                             ) : (
                                                 <div className="w-full h-full flex items-center justify-center text-gray-300">
                                                     <Package className="w-12 h-12" />
