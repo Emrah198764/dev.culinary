@@ -13,8 +13,7 @@ export default function ProgressBar() {
   const steps = [
     { number: 1, label: t("progressBar.services") },
     { number: 2, label: t("progressBar.registrationDocuments") },
-    { number: 3, label: t("progressBar.paymentInformation") },
-    { number: 4, label: t("progressBar.companyInformation") },
+    { number: 3, label: t("progressBar.companyInformation") },
   ];
 
   return (
@@ -32,7 +31,7 @@ export default function ProgressBar() {
                 <div className="text-[10px] sm:text-xs font-bold text-gray-900 uppercase text-center mb-4 px-1 break-words leading-tight">
                   {step.label}
                 </div>
-                
+
                 {/* Circle or Checkmark */}
                 <div
                   className="rounded-full flex items-center justify-center transition-all relative z-10"
@@ -54,7 +53,7 @@ export default function ProgressBar() {
 
               {/* Connecting Line between circles - from right edge to left edge */}
               {index !== steps.length - 1 && (
-                <div 
+                <div
                   className="flex-auto border-t-2 transition-colors"
                   style={{
                     marginLeft: '-20px', // Start from previous circle's right edge

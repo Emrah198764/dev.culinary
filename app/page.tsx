@@ -110,12 +110,7 @@ export default function LoginPage() {
 
           // Step 2: Documents bilgileri var mı kontrol et
           if (hasServices && lead.custom_company_type) {
-            redirectPath = "/register/payment-information"; // Step 3
-
-            // Step 3: Payment bilgileri var mı kontrol et
-            if (lead.custom_account_holder) {
-              redirectPath = "/register/company-information"; // Step 4 (son sayfa)
-            }
+            redirectPath = "/register/company-information"; // Step 3 (son sayfa)
           } else if (hasServices) {
             // Services var ama documents yok
             redirectPath = "/register/registration-documents"; // Step 2

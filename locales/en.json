@@ -17,7 +17,6 @@
   "progressBar": {
     "services": "SERVICES",
     "registrationDocuments": "REGISTRATION DOCUMENTS",
-    "paymentInformation": "PAYMENT INFORMATION",
     "companyInformation": "COMPANY INFORMATION"
   },
   "login": {

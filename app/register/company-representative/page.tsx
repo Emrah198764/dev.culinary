@@ -97,7 +97,7 @@ export default function CompanyRepresentativePage() {
     // Save data and navigate to next step
     // TODO: Save to context or localStorage if needed
     goToStep(3);
-    router.push("/register/payment-information");
+    router.push("/register/company-information");
   };
 
   return (

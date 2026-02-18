@@ -74,7 +74,7 @@ export function RegistrationProvider({ children }: { children: ReactNode }) {
   };
 
   const goToStep = (step: number) => {
-    if (step >= 1 && step <= 4) {
+    if (step >= 1 && step <= 3) {
       updateFormData({ currentStep: step });
     }
   };
@@ -96,7 +96,7 @@ export function RegistrationProvider({ children }: { children: ReactNode }) {
         setFormData(defaultFormData);
         return;
       }
-      
+
       // Eski kullanıcı için localStorage'dan yükle
       const saved = localStorage.getItem("registrationData");
       if (saved) {
