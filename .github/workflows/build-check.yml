@@ -14,7 +14,6 @@ on:
       - develop
       - registration
 
-# Aynı branch için aynı anda tek job çalışsın; yeni push/PR öncekini iptal etmez, sıraya alır
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: false
@@ -35,13 +34,22 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --legacy-peer-deps
+
+      - name: Fix next-auth CSS (SWC parse fix)
+        run: |
+          node -e "
+          const fs = require('fs');
+          const path = './node_modules/next-auth/css/index.js';
+          if (fs.existsSync(path)) {
+            let content = fs.readFileSync(path, 'utf8');
+            content = content.replace(/\n\s+/g, ' ');
+            fs.writeFileSync(path, content);
+            console.log('next-auth CSS fix applied');
+          } else {
+            console.log('File not found, skipping');
+          }
+          "
 
       - name: Build project
         run: npm run build
-
-      - name: Build status
-        if: failure()
-        run: |
-          echo "❌ Build başarısız oldu! Lütfen hataları kontrol edin."
-          exit 1
