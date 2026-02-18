@@ -157,7 +157,9 @@
       "detectedDifferences": "Erkannte Unterschiede:",
       "comparedWithReference": "(Verglichen mit Referenzdokument)",
       "uploadCorrectDoc": "Bitte laden Sie das richtige Dokument hoch.",
-      "notExpectedType": "Dieses Dokument entspricht nicht dem erwarteten Dokumenttyp."
+      "notExpectedType": "Dieses Dokument entspricht nicht dem erwarteten Dokumenttyp.",
+      "analyzingDocument": "Dokument wird analysiert",
+      "waitExtract": "Bitte warten Sie, während wir die Firmendaten aus Ihrem Dokument extrahieren..."
     },
     "payment": {
       "title": "Zahlungsinformationen",

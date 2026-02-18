@@ -157,7 +157,9 @@
       "detectedDifferences": "Detected differences:",
       "comparedWithReference": "(Compared with reference document)",
       "uploadCorrectDoc": "Please upload the correct document.",
-      "notExpectedType": "This document is not the expected document type."
+      "notExpectedType": "This document is not the expected document type.",
+      "analyzingDocument": "Analyzing Document",
+      "waitExtract": "Please wait while we extract company details from your document..."
     },
     "payment": {
       "title": "Payment Information",

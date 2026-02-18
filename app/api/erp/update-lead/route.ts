@@ -160,7 +160,8 @@ export async function POST(req: NextRequest) {
                 const cleanedCompanyName = companyInfo.companyName.trim();
                 if (cleanedCompanyName) {
                     leadPayload.company_name = cleanedCompanyName;
-                    leadPayload.lead_name = cleanedCompanyName; // Lead name de company name olsun                }
+                    leadPayload.lead_name = cleanedCompanyName; // Lead name de company name olsun
+                }
             }
 
             // YENİ ALAN İSİMLERİ BURADA:
@@ -222,7 +223,8 @@ export async function POST(req: NextRequest) {
 
                 // brands_summary: Marka isimlerini virgülle ayır
                 const brandNames = brandData.selections.map((s: any) => s.brandName || s.brandId || "").filter(Boolean);
-                leadPayload.brands_summary = brandNames.join(", ");            }
+                leadPayload.brands_summary = brandNames.join(", ");
+            }
 
             // brand_agreement_signed: İmza atıldı mı?
             if (brandData.agreementSigned !== undefined) {
@@ -265,9 +267,11 @@ export async function POST(req: NextRequest) {
                 let serviceData: any[] = [];
                 const BASE_URL_SERVICES = process.env.NEXT_PUBLIC_ERP_BASE_URL;
 
-                try {                    // get-services endpoint'indeki gibi direkt fetch kullan - tüm field'ları getir
+                try {
+                    // get-services endpoint'indeki gibi direkt fetch kullan - tüm field'ları getir
                     const fields = encodeURIComponent(JSON.stringify(["*"]));
-                    const apiUrl = `/api/resource/Services?fields=${fields}`;
+                    const apiUrl = `/api/resource/Services?fields=${fields}`;
+
                     if (BASE_URL_SERVICES) {
                         const response = await fetch(`${BASE_URL_SERVICES}${apiUrl}`, {
                             method: "GET",
@@ -279,7 +283,8 @@ export async function POST(req: NextRequest) {
                         });
 
                         if (response.ok) {
-                            const res = await response.json();
+                            const res = await response.json();
+
                             // Response formatını kontrol et (get-services endpoint'indeki gibi)
                             if (res?.data && Array.isArray(res.data)) {
                                 serviceData = res.data;
@@ -323,7 +328,8 @@ export async function POST(req: NextRequest) {
                                     serviceData = serviceData.filter((s: any) => {
                                         const serviceId = s.name || s.id;
                                         return serviceIdSet.has(serviceId);
-                                    });                                }
+                                    });
+                                }
                             } catch (e2: any) {
                                 console.error("❌ Service (singular) also failed:", e2?.message || e2);
                             }
@@ -392,16 +398,19 @@ export async function POST(req: NextRequest) {
 
             // ÖNEMLI: isCompleted === true ise MUTLAKA "Completed" olarak set et
             if (documents.isCompleted === true) {
-                leadPayload.custom_registration_status = "Completed";            } else if (documents.typeOfCompany || documents.documentData) {
+                leadPayload.custom_registration_status = "Completed";
+            } else if (documents.typeOfCompany || documents.documentData) {
                 leadPayload.custom_registration_status = "In Progress";
             }
         }
 
         // BRAND DATA - Brand seçimlerini kaydet
-        if (brandData) {
+        if (brandData) {
+
             // Brand seçimlerini JSON olarak kaydet
             if (brandData.selections) {
-                leadPayload.custom_selected_brands2 = JSON.stringify(brandData.selections);            }
+                leadPayload.custom_selected_brands2 = JSON.stringify(brandData.selections);
+            }
 
             // Teslimat yöntemi
             if (brandData.deliveryMethod) {
@@ -436,7 +445,8 @@ export async function POST(req: NextRequest) {
             }
         }
 
-        // companyInfo ve businesses debug logları
+        // companyInfo ve businesses debug logları
+
         // KAYDETME İŞLEMİ
         let leadResult;
         const save = async (data: any) => {
@@ -488,8 +498,10 @@ export async function POST(req: NextRequest) {
                     }
                     if (companyInfo.phone) {
                         mainAddressPayload.phone = companyInfo.phone;
-                    }
-                    const mainAddressResult = await erpPost("/api/resource/Address", mainAddressPayload, token);
+                    }
+
+                    const mainAddressResult = await erpPost("/api/resource/Address", mainAddressPayload, token);
+
                     // ERPNext hata kontrolü
                     if (mainAddressResult?.exc_type || mainAddressResult?.exception || mainAddressResult?.error) {
                         console.error("❌ Address creation failed!");
@@ -506,24 +518,29 @@ export async function POST(req: NextRequest) {
                         throw new Error(`Address creation failed: ${mainAddressResult?.exception || mainAddressResult?.error || "Unknown error"}`);
                     }
 
-                    mainCompanyAddressName = mainAddressResult?.data?.name || mainAddressResult?.name || mainAddressResult?.message?.name || "";
+                    mainCompanyAddressName = mainAddressResult?.data?.name || mainAddressResult?.name || mainAddressResult?.message?.name || "";
+
                     if (!mainCompanyAddressName) {
                         console.error("❌ Address name is empty! Response structure:", Object.keys(mainAddressResult || {}));
                         console.error("  - Full response:", JSON.stringify(mainAddressResult, null, 2));
                     }
-                } else {                }
+                } else {
+                }
             } catch (e: any) {
                 console.error("❌ Error creating main company address:", e);
                 console.error("Error details:", e?.response?.data || e?.message);
                 console.error("Full error:", JSON.stringify(e, null, 2));
             }
-        } else {        }
+        } else {
+        }
 
         // 2. Business Address'leri ve Contact'ları Oluştur
-        if (businesses && Array.isArray(businesses) && businesses.length > 0) {
+        if (businesses && Array.isArray(businesses) && businesses.length > 0) {
+
             for (let i = 0; i < businesses.length; i++) {
                 const business = businesses[i];
-                let businessAddressName = "";
+                let businessAddressName = "";
+
                 // Business Address oluştur
                 try {
                     const addressLine1 = (business.street && business.street.trim()) || "";
@@ -546,8 +563,10 @@ export async function POST(req: NextRequest) {
                                 link_title: companyInfo?.companyName || leadName
                             }
                         ]
-                    };
-                    const businessAddressResult = await erpPost("/api/resource/Address", businessAddressPayload, token);
+                    };
+
+                    const businessAddressResult = await erpPost("/api/resource/Address", businessAddressPayload, token);
+
                     // ERPNext hata kontrolü
                     if (businessAddressResult?.exc_type || businessAddressResult?.exception || businessAddressResult?.error) {
                         console.error(`❌ Business ${i + 1} address creation failed!`);
@@ -564,7 +583,8 @@ export async function POST(req: NextRequest) {
                         throw new Error(`Business ${i + 1} address creation failed: ${businessAddressResult?.exception || businessAddressResult?.error || "Unknown error"}`);
                     }
 
-                    businessAddressName = businessAddressResult?.data?.name || businessAddressResult?.name || businessAddressResult?.message?.name || "";
+                    businessAddressName = businessAddressResult?.data?.name || businessAddressResult?.name || businessAddressResult?.message?.name || "";
+
                     if (!businessAddressName) {
                         console.error(`❌ Business ${i + 1} address name is empty! Response structure:`, Object.keys(businessAddressResult || {}));
                         console.error("  - Full response:", JSON.stringify(businessAddressResult, null, 2));
@@ -601,11 +621,14 @@ export async function POST(req: NextRequest) {
                             });
                             // Default address olarak ayarla
                             ownerContactPayload.address = businessAddressName;
-                        }                        await erpPost("/api/resource/Contact", ownerContactPayload, token);                    } catch (e: any) {
+                        }
+                        await erpPost("/api/resource/Contact", ownerContactPayload, token);
+                    } catch (e: any) {
                         console.error(`❌ Error creating business ${i + 1} owner contact:`, e);
                         console.error("Error details:", e?.response?.data || e?.message);
                     }
-                } else {                }
+                } else {
+                }
 
                 // Contact Person Oluştur (Contact bilgisi varsa - Address'e bağlı)
                 if (business.contactPerson || business.contactEmail || business.contactTelephone) {
@@ -633,13 +656,17 @@ export async function POST(req: NextRequest) {
                             });
                             // Default address olarak ayarla
                             contactPersonPayload.address = businessAddressName;
-                        }                        await erpPost("/api/resource/Contact", contactPersonPayload, token);                    } catch (e: any) {
+                        }
+                        await erpPost("/api/resource/Contact", contactPersonPayload, token);
+                    } catch (e: any) {
                         console.error(`❌ Error creating business ${i + 1} contact person:`, e);
                         console.error("Error details:", e?.response?.data || e?.message);
                     }
-                } else {                }
+                } else {
+                }
             }
-        } else {        }
+        } else {
+        }
 
         // DOSYA YÜKLEME VE URL'LERİNİ KAYDETME
 
@@ -684,10 +711,50 @@ export async function POST(req: NextRequest) {
 
                 for (const file of files) {
                     try {
+                        // Dosya adını sanitize et ve yapılandır
+                        const sanitizeName = (str: string) => str.replace(/[^a-zA-Z0-9_\-]/g, "_");
+
+                        // Klasör adı: Seçilen firmanın ismi (Company Name)
+                        const folderTargetName = trimmedCompanyName || (existingLead?.company_name) || leadName || email || "Unknown_Company";
+                        const folderName = `Home/Attachments/${sanitizeName(folderTargetName)}`;
+
+                        // Dosya adı: Belge Tipi İsmi (File Name according to Document Type)
+                        let docNamePrefix = docId;
+                        if (documents?.requiredDocuments && Array.isArray(documents.requiredDocuments)) {
+                            const reqDoc = documents.requiredDocuments.find((rd: any) => rd.id === docId || rd.documentType === docId);
+                            if (reqDoc) {
+                                // Öncelik documentName (örn: "Gewerbeanmeldung"), yoksa name, yoksa id
+                                docNamePrefix = sanitizeName(reqDoc.documentName || reqDoc.name || docId);
+                            }
+                        }
+
+                        // Dosya uzantısını koru
+                        const parts = file.name.split('.');
+                        const ext = parts.length > 1 ? parts.pop() : '';
+
+                        // Dosya adı oluşturma: [Belge Tipi İsmi]_[Index].[uzantı]
+                        // Birden fazla dosya varsa index ekle, yoksa ekleme (veya her zaman ekle - güvenli olması için)
+                        // User isteği: "busines registration belgesini o adla ıd için yükeleneni de ıd ismiyle kaydedlim"
+                        // Bu yüzden orijinal dosya adını (.nameWithoutExt) çıkarıyoruz.
+
+                        let fileIndexSuffix = "";
+                        if (files.length > 1) {
+                            // Dosya listesindeki sırasını bulmamız lazım ama 'for..of' kullanıyoruz.
+                            // files array'indeki indexi bulmaya çalışalım
+                            const fileIdx = files.indexOf(file);
+                            if (fileIdx >= 0) {
+                                fileIndexSuffix = `_${fileIdx + 1}`;
+                            }
+                        }
+
+                        const newFileName = `${docNamePrefix}${fileIndexSuffix}.${ext}`;
+
                         const uploadResult = await erpUploadFile(file, token, {
                             doctype: "Lead",
                             docname: leadName,
-                            is_private: 0
+                            is_private: 0,
+                            filename: newFileName, // Yeni dosya adı
+                            folder: folderName     // Yeni klasör yolu
                         });
 
                         let fileUrl = "";
@@ -768,12 +835,14 @@ export async function POST(req: NextRequest) {
                 try {
                     const existingDocData = typeof existingLead.custom_document_data === 'string'
                         ? JSON.parse(existingLead.custom_document_data)
-                        : existingLead.custom_document_data;
+                        : existingLead.custom_document_data;
+
                     // Mevcut documents'ları birleştir (yeni olanlar öncelikli)
                     if (existingDocData && typeof existingDocData === 'object') {
                         for (const [docId, docInfo] of Object.entries(existingDocData)) {
                             if (!allDocumentData[docId]) {
-                                allDocumentData[docId] = docInfo as any;                            } else {
+                                allDocumentData[docId] = docInfo as any;
+                            } else {
                                 // Mevcut document'ı güncelle (yeni URL'leri ekle)
                                 const existing = allDocumentData[docId] as any;
                                 const existingInfo = docInfo as any;
@@ -892,7 +961,8 @@ export async function POST(req: NextRequest) {
 
                         // Eğer documents.isCompleted === true ise, status'u "Completed" olarak set et
                         if (documents?.isCompleted === true) {
-                            finalStatusPayload.custom_registration_status = "Completed";                        }
+                            finalStatusPayload.custom_registration_status = "Completed";
+                        }
 
 
                         try {
@@ -912,13 +982,17 @@ export async function POST(req: NextRequest) {
                                 `/api/resource/Lead/${encodeURIComponent(currentLeadName)}`,
                                 documentUpdatePayload,
                                 token
-                            );
+                            );
+
                             // Response'da field'ları kontrol et
                             const responseData = documentUpdateResult?.data || documentUpdateResult;
                             if (responseData) {
                                 const uploadedDocsInResponse = responseData.custom_uploaded_documents;
-                                const documentDataInResponse = responseData.custom_document_data;
-                                if (uploadedDocsInResponse) {                                } else {                                }
+                                const documentDataInResponse = responseData.custom_document_data;
+
+                                if (uploadedDocsInResponse) {
+                                } else {
+                                }
                             }
 
 
@@ -954,7 +1028,8 @@ export async function POST(req: NextRequest) {
 
                                 // Her bir document field'ını kontrol et
                                 documentFields.forEach(fieldName => {
-                                    const fieldValue = verifyData?.[fieldName];                                });
+                                    const fieldValue = verifyData?.[fieldName];
+                                });
 
                                 // Önce custom_uploaded_documents'ı kontrol et, yoksa alternatifleri dene
                                 let uploadedDocsValue = verifyData?.custom_uploaded_documents;
@@ -965,14 +1040,17 @@ export async function POST(req: NextRequest) {
                                     for (const altField of alternativeFields) {
                                         if (verifyData?.[altField]) {
                                             uploadedDocsValue = verifyData[altField];
-                                            verifiedFieldName = altField;                                            break;
+                                            verifiedFieldName = altField;
+                                            break;
                                         }
                                     }
-                                }
+                                }
+
                                 // Alternatif field adlarını kontrol et
                                 let foundField = "";
                                 alternativeFields.forEach(altField => {
-                                    if (verifyData?.[altField]) {                                        if (!foundField) foundField = altField;
+                                    if (verifyData?.[altField]) {
+                                        if (!foundField) foundField = altField;
                                     }
                                 });
 
@@ -988,7 +1066,9 @@ export async function POST(req: NextRequest) {
                                     console.error("     - Field Type: HTML");
                                     console.error("     - Read Only: ✅ (API ile güncellenebilir olmalı)");
                                     console.error("     - Hidden: ❌ (görünür olmalı)");
-                                } else if (foundField) {                                } else if (uploadedDocsValue) {                                }
+                                } else if (foundField) {
+                                } else if (uploadedDocsValue) {
+                                }
                             } catch (verifyError) {
                                 console.error("⚠️ Could not verify field update:", verifyError);
                             }
@@ -1023,14 +1103,16 @@ export async function POST(req: NextRequest) {
                     if (trimmed.startsWith('[')) {
                         try {
                             existingServices = JSON.parse(trimmed);
-                        } catch (e) {                            existingServices = trimmed.split(',').map((s: string) => s.trim()).filter(Boolean);
+                        } catch (e) {
+                            existingServices = trimmed.split(',').map((s: string) => s.trim()).filter(Boolean);
                         }
                     } else {
                         existingServices = trimmed.split(',').map((s: string) => s.trim()).filter(Boolean);
                     }
                 } else if (Array.isArray(existingServicesRaw)) {
                     existingServices = existingServicesRaw;
-                }
+                }
+
                 if (existingServices.length > 0) {
                     // selectedServicesJson'ı da set et (eğer set edilmemişse)
                     if (!selectedServicesJson) {
@@ -1040,15 +1122,18 @@ export async function POST(req: NextRequest) {
                     // Servis isimlerini fetch et
                     const idsJson = JSON.stringify(existingServices);
                     const filters = `[["name", "in", ${idsJson}]]`;
-                    const fields = `["name", "service_name", "title"]`;
+                    const fields = `["name", "service_name", "title"]`;
+
                     let serviceData: any[] = [];
                     const BASE_URL = process.env.NEXT_PUBLIC_ERP_BASE_URL;
 
                     // get-services endpoint'indeki gibi direkt fetch kullan
-                    try {
+                    try {
+
                         // Önce tüm servisleri getir (filter yerine) - get-services endpoint'indeki gibi tüm field'ları getir
                         const fields = encodeURIComponent(JSON.stringify(["*"]));
-                        const apiUrl = `/api/resource/Services?fields=${fields}`;
+                        const apiUrl = `/api/resource/Services?fields=${fields}`;
+
                         if (BASE_URL) {
                             const response = await fetch(`${BASE_URL}${apiUrl}`, {
                                 method: "GET",
@@ -1060,7 +1145,8 @@ export async function POST(req: NextRequest) {
                             });
 
                             if (response.ok) {
-                                const res = await response.json();
+                                const res = await response.json();
+
                                 // Response formatını kontrol et (get-services endpoint'indeki gibi)
                                 if (res?.data && Array.isArray(res.data)) {
                                     serviceData = res.data;
@@ -1068,13 +1154,16 @@ export async function POST(req: NextRequest) {
                                     serviceData = res;
                                 } else if (res?.message && Array.isArray(res.message)) {
                                     serviceData = res.message;
-                                }
+                                }
+
                                 // Şimdi ID'lere göre filtrele
                                 const serviceIdSet = new Set(existingServices);
                                 serviceData = serviceData.filter((s: any) => {
                                     const serviceId = s.name || s.id;
                                     return serviceIdSet.has(serviceId);
-                                });                                if (serviceData.length > 0) {                                }
+                                });
+                                if (serviceData.length > 0) {
+                                }
                             } else {
                                 const errorText = await response.text();
                                 console.error("❌ Services API failed:", response.status, errorText.substring(0, 200));
@@ -1103,7 +1192,8 @@ export async function POST(req: NextRequest) {
                                         serviceData = serviceData.filter((s: any) => {
                                             const serviceId = s.name || s.id;
                                             return serviceIdSet.has(serviceId);
-                                        });                                    }
+                                        });
+                                    }
                                 } catch (e2: any) {
                                     console.error("❌ Service (singular) also failed:", e2?.message || e2);
                                 }
@@ -1119,7 +1209,8 @@ export async function POST(req: NextRequest) {
                         const idToNameMap = new Map<string, string>();
                         serviceData.forEach((s: any) => {
                             const serviceName = s.service_name || s.title || s.name;
-                            idToNameMap.set(s.name, serviceName);                        });
+                            idToNameMap.set(s.name, serviceName);
+                        });
 
                         // Servis isimlerini sırayla al
                         const namesList = existingServices.map(id => {
@@ -1129,24 +1220,32 @@ export async function POST(req: NextRequest) {
                             }
                             return name || id;
                         });
-                        selectedServiceNamesText = namesList.join(", ");                    } else {                    }
+                        selectedServiceNamesText = namesList.join(", ");
+                    } else {
+                    }
                 }
             } catch (e: any) {
                 console.error("❌ Error updating existing service names:", e?.message || e);
             }
         } else if (selectedServicesJson && (!selectedServiceNamesText || selectedServiceNamesText.trim() === "" || selectedServiceNamesText.split(", ").some(name => name.startsWith("0") || name.length < 3))) {
-            // Services gönderildi ama isimler fetch edilemedi veya ID'ler gelmiş - tekrar dene            try {
+            // Services gönderildi ama isimler fetch edilemedi veya ID'ler gelmiş - tekrar dene
+            try {
                 const servicesArray = JSON.parse(selectedServicesJson);
                 const idsJson = JSON.stringify(servicesArray);
                 const filters = `[["name", "in", ${idsJson}]]`;
                 const fields = `["name", "service_name", "title"]`;
 
                 let serviceData: any[] = [];
-                try {                    const res = await erpGet(`/api/resource/Services?filters=${encodeURIComponent(filters)}&fields=${encodeURIComponent(fields)}`, token);
-                    serviceData = res?.data || (Array.isArray(res) ? res : []);                    if (serviceData.length > 0) {                    }
-                } catch (e: any) {                    try {
+                try {
+                    const res = await erpGet(`/api/resource/Services?filters=${encodeURIComponent(filters)}&fields=${encodeURIComponent(fields)}`, token);
+                    serviceData = res?.data || (Array.isArray(res) ? res : []);
+                    if (serviceData.length > 0) {
+                    }
+                } catch (e: any) {
+                    try {
                         const res = await erpGet(`/api/resource/Service?filters=${encodeURIComponent(filters)}&fields=${encodeURIComponent(fields)}`, token);
-                        serviceData = res?.data || (Array.isArray(res) ? res : []);                    } catch (e2: any) {
+                        serviceData = res?.data || (Array.isArray(res) ? res : []);
+                    } catch (e2: any) {
                         console.error("❌ Retry - Both Service DocTypes failed:", e2?.message || e2);
                     }
                 }
@@ -1155,7 +1254,8 @@ export async function POST(req: NextRequest) {
                     const idToNameMap = new Map<string, string>();
                     serviceData.forEach((s: any) => {
                         const serviceName = s.service_name || s.title || s.name;
-                        idToNameMap.set(s.name, serviceName);                    });
+                        idToNameMap.set(s.name, serviceName);
+                    });
                     const namesList = servicesArray.map((id: string) => {
                         const name = idToNameMap.get(id);
                         if (!name) {
@@ -1163,7 +1263,8 @@ export async function POST(req: NextRequest) {
                         }
                         return name || id;
                     });
-                    selectedServiceNamesText = namesList.join(", ");                }
+                    selectedServiceNamesText = namesList.join(", ");
+                }
             } catch (e: any) {
                 console.error("❌ Retry - Error updating service names:", e?.message || e);
             }
@@ -1176,7 +1277,8 @@ export async function POST(req: NextRequest) {
 
             // Services gönderildiyse veya mevcut Lead'de varsa, servis isimlerini güncelle
             if (selectedServicesJson) {
-                safePayload.custom_selected_services = selectedServicesJson;            }
+                safePayload.custom_selected_services = selectedServicesJson;
+            }
 
             // Servis isimlerini MUTLAKA güncelle
             // Eğer selectedServiceNamesText varsa ve düzgün görünüyorsa (ID değilse), kullan
@@ -1185,18 +1287,21 @@ export async function POST(req: NextRequest) {
                 const namesArray = selectedServiceNamesText.split(", ");
                 const looksLikeIds = namesArray.some(name => name.length < 3 || /^[0-9a-z]{8,}$/i.test(name));
 
-                if (looksLikeIds && selectedServicesJson) {                    try {
+                if (looksLikeIds && selectedServicesJson) {
+                    try {
                         const servicesArray = JSON.parse(selectedServicesJson);
                         const idsJson = JSON.stringify(servicesArray);
                         const filters = `[["name", "in", ${idsJson}]]`;
-                        const fields = `["name", "service_name", "title"]`;
+                        const fields = `["name", "service_name", "title"]`;
+
                         let serviceData: any[] = [];
                         const BASE_URL_SAFE = process.env.NEXT_PUBLIC_ERP_BASE_URL;
 
                         try {
                             // get-services endpoint'indeki gibi direkt fetch kullan - tüm field'ları getir
                             const fields = encodeURIComponent(JSON.stringify(["*"]));
-                            const apiUrl = `/api/resource/Services?fields=${fields}`;
+                            const apiUrl = `/api/resource/Services?fields=${fields}`;
+
                             if (BASE_URL_SAFE) {
                                 const response = await fetch(`${BASE_URL_SAFE}${apiUrl}`, {
                                     method: "GET",
@@ -1208,7 +1313,8 @@ export async function POST(req: NextRequest) {
                                 });
 
                                 if (response.ok) {
-                                    const res = await response.json();
+                                    const res = await response.json();
+
                                     // Response formatını kontrol et
                                     if (res?.data && Array.isArray(res.data)) {
                                         serviceData = res.data;
@@ -1223,7 +1329,8 @@ export async function POST(req: NextRequest) {
                                     serviceData = serviceData.filter((s: any) => {
                                         const serviceId = s.name || s.id;
                                         return serviceIdSet.has(serviceId);
-                                    });                                } else {
+                                    });
+                                } else {
                                     const errorText = await response.text();
                                     console.error("    - Services API failed:", response.status, errorText.substring(0, 200));
 
@@ -1251,7 +1358,8 @@ export async function POST(req: NextRequest) {
                                             serviceData = serviceData.filter((s: any) => {
                                                 const serviceId = s.name || s.id;
                                                 return serviceIdSet.has(serviceId);
-                                            });                                        }
+                                            });
+                                        }
                                     } catch (e2: any) {
                                         console.error("    - Service (singular) also failed:", e2?.message || e2);
                                     }
@@ -1265,16 +1373,20 @@ export async function POST(req: NextRequest) {
                             const idToNameMap = new Map<string, string>();
                             serviceData.forEach((s: any) => {
                                 const serviceName = s.service_name || s.title || s.name;
-                                idToNameMap.set(s.name, serviceName);                            });
+                                idToNameMap.set(s.name, serviceName);
+                            });
                             const namesList = servicesArray.map((id: string) => idToNameMap.get(id) || id);
                             const finalNamesText = namesList.join(", ");
                             if (finalNamesText && finalNamesText.trim() && !finalNamesText.split(", ").some((n: string) => /^[0-9a-z]{8,}$/i.test(n))) {
-                                safePayload.custom_selected_services_name = finalNamesText.trim();                            } else {
+                                safePayload.custom_selected_services_name = finalNamesText.trim();
+                            } else {
                                 // Hala ID'ler geliyorsa, mevcut değeri kullan
-                                safePayload.custom_selected_services_name = selectedServiceNamesText.trim();                            }
+                                safePayload.custom_selected_services_name = selectedServiceNamesText.trim();
+                            }
                         } else {
                             // API'den veri gelmedi, mevcut değeri kullan
-                            safePayload.custom_selected_services_name = selectedServiceNamesText.trim();                        }
+                            safePayload.custom_selected_services_name = selectedServiceNamesText.trim();
+                        }
                     } catch (e) {
                         console.error("❌ Safe update - Retry service name lookup failed:", e);
                         // Hata durumunda da mevcut değeri kullan
@@ -1282,9 +1394,11 @@ export async function POST(req: NextRequest) {
                     }
                 } else {
                     // İsimler düzgün görünüyor, direkt kullan
-                    safePayload.custom_selected_services_name = selectedServiceNamesText.trim(); // TEKİL!                }
+                    safePayload.custom_selected_services_name = selectedServiceNamesText.trim(); // TEKİL!
+                }
             } else if (selectedServicesJson) {
-                // Services gönderildi ama isimler hiç fetch edilemedi - tekrar dene                try {
+                // Services gönderildi ama isimler hiç fetch edilemedi - tekrar dene
+                try {
                     const servicesArray = JSON.parse(selectedServicesJson);
                     const idsJson = JSON.stringify(servicesArray);
                     const filters = `[["name", "in", ${idsJson}]]`;
@@ -1310,7 +1424,8 @@ export async function POST(req: NextRequest) {
                         const namesList = servicesArray.map((id: string) => idToNameMap.get(id) || id);
                         const finalNamesText = namesList.join(", ");
                         if (finalNamesText && finalNamesText.trim()) {
-                            safePayload.custom_selected_services_name = finalNamesText.trim();                        }
+                            safePayload.custom_selected_services_name = finalNamesText.trim();
+                        }
                     }
                 } catch (e) {
                     console.error("❌ Final retry service name lookup failed:", e);
@@ -1324,13 +1439,17 @@ export async function POST(req: NextRequest) {
                 safePayload.tax_id = companyInfo.taxIdNumber.trim();
             }
 
-            if (Object.keys(safePayload).length > 0) {                await erpPut(`/api/resource/Lead/${encodeURIComponent(leadName)}`, safePayload, token);            } else {            }
+            if (Object.keys(safePayload).length > 0) {
+                await erpPut(`/api/resource/Lead/${encodeURIComponent(leadName)}`, safePayload, token);
+            } else {
+            }
         } catch (e: any) {
             console.error("⚠️ Safe update failed (optional fields):", e?.message || e);
             console.error("Error details:", e?.response?.data || "No additional details");
         }
 
-        // User oluşturma artık email doğrulama akışında yapılıyor (complete-signup)
+        // User oluşturma artık email doğrulama akışında yapılıyor (complete-signup)
+
         return NextResponse.json({
             success: true,
             lead: leadResult?.data || leadResult,

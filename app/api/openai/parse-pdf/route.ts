@@ -8,14 +8,16 @@ export const runtime = "nodejs";
 export const maxDuration = 180;
 
 // OpenAI Assistants API ile PDF'den metin çıkar (Code Interpreter kullanarak - ChatGPT gibi)
-async function extractTextFromPdfWithAssistant(pdfBuffer: Buffer, apiKey: string): Promise<string> {  
+async function extractTextFromPdfWithAssistant(pdfBuffer: Buffer, apiKey: string): Promise<string> {
+
   // 1. Upload PDF file to OpenAI
   const formData = new FormData();
   // Convert Buffer to ArrayBuffer and create Blob
   const arrayBuffer = pdfBuffer.buffer.slice(pdfBuffer.byteOffset, pdfBuffer.byteOffset + pdfBuffer.byteLength) as ArrayBuffer;
   const blob = new Blob([arrayBuffer], { type: "application/pdf" });
   formData.append("file", blob, "document.pdf");
-  formData.append("purpose", "assistants");  
+  formData.append("purpose", "assistants");
+
   const uploadResponse = await fetch("https://api.openai.com/v1/files", {
     method: "POST",
     headers: {
@@ -23,17 +25,19 @@ async function extractTextFromPdfWithAssistant(pdfBuffer: Buffer, apiKey: string
     },
     body: formData,
   });
-  
+
   if (!uploadResponse.ok) {
     const error = await uploadResponse.json().catch(() => ({}));
     console.error("File upload error:", error);
     throw new Error(`Failed to upload file: ${JSON.stringify(error)}`);
   }
-  
+
   const fileData = await uploadResponse.json();
-  const fileId = fileData.id;  
+  const fileId = fileData.id;
+
   try {
-    // 2. Create Assistant - Use CODE INTERPRETER (can read PDFs like ChatGPT)    
+    // 2. Create Assistant - Use CODE INTERPRETER (can read PDFs like ChatGPT)
+
     const assistantResponse = await fetch("https://api.openai.com/v1/assistants", {
       method: "POST",
       headers: {
@@ -51,22 +55,24 @@ WICHTIG – Ausgaberegeln:
 - Wenn deutsche Sprache nicht verfügbar ist, verwende lang='deu+eng' oder nach Installation von tesseract-ocr-deu nur lang='deu'.
 - Antworte niemals mit "Soll ich mit Englisch fortfahren?" oder ähnlichem – führe OCR aus und gib nur den extrahierten Text zurück.
 
-Typische Dokumente: Gewerbeanmeldung. Relevante Felder: Firma, Geschäftsbezeichnung, Straße, PLZ, Ort, Inhaber/Geschäftsführer, Telefon, E-Mail, Steuernummer, USt-IdNr, HRB.`,
+Typische Dokumente: Gewerbeanmeldung (GewA 1), Gewerbeummeldung (GewA 2), Gewerbeabmeldung (GewA 3). Die Header wie "Gewerbe-Ummeldung" können schlecht lesbar sein. Achte besonders auf Felder wie "Im Handelsregister eingetragener Name" (Feld 1) und "Anschrift der Wohnung" (Feld 11).`,
         model: "gpt-4o",
         tools: [{ type: "code_interpreter" }], // Code Interpreter - PDF okuyabilir!
       }),
     });
-    
+
     if (!assistantResponse.ok) {
       const error = await assistantResponse.json().catch(() => ({}));
       console.error("Assistant creation error:", error);
       throw new Error(`Failed to create assistant: ${JSON.stringify(error)}`);
     }
-    
+
     const assistant = await assistantResponse.json();
-    const assistantId = assistant.id;    
+    const assistantId = assistant.id;
+
     try {
-      // 3. Create thread and send message      
+      // 3. Create thread and send message
+
       const threadResponse = await fetch("https://api.openai.com/v1/threads", {
         method: "POST",
         headers: {
@@ -91,16 +97,18 @@ Wenn du OCR nutzt: Tesseract mit DEUTSCHER Sprache verwenden (lang='deu'). Falls
           ],
         }),
       });
-      
+
       if (!threadResponse.ok) {
         const error = await threadResponse.json().catch(() => ({}));
         console.error("Thread creation error:", error);
         throw new Error(`Failed to create thread: ${JSON.stringify(error)}`);
       }
-      
+
       const thread = await threadResponse.json();
-      const threadId = thread.id;      
-      // 4. Start run      
+      const threadId = thread.id;
+
+      // 4. Start run
+
       const runResponse = await fetch(`https://api.openai.com/v1/threads/${threadId}/runs`, {
         method: "POST",
         headers: {
@@ -112,24 +120,26 @@ Wenn du OCR nutzt: Tesseract mit DEUTSCHER Sprache verwenden (lang='deu'). Falls
           assistant_id: assistantId,
         }),
       });
-      
+
       if (!runResponse.ok) {
         const error = await runResponse.json().catch(() => ({}));
         console.error("Run start error:", error);
         throw new Error(`Failed to start run: ${JSON.stringify(error)}`);
       }
-      
+
       const run = await runResponse.json();
-      const runId = run.id;      
+      const runId = run.id;
+
       // 5. Wait for run completion (Code Interpreter may take longer)
       const pdfTimeoutMs = process.env.PDF_READ_TIMEOUT_MS
         ? parseInt(process.env.PDF_READ_TIMEOUT_MS, 10)
         : process.env.VERCEL
           ? 50000
-          : 120000;      let runStatus = run.status;
+          : 120000;
+      let runStatus = run.status;
       let attempts = 0;
       const startTime = Date.now();
-      
+
       while (runStatus !== "completed" && runStatus !== "failed" && runStatus !== "expired") {
         const elapsed = Date.now() - startTime;
         if (elapsed > pdfTimeoutMs) {
@@ -140,37 +150,39 @@ Wenn du OCR nutzt: Tesseract mit DEUTSCHER Sprache verwenden (lang='deu'). Falls
               : "PDF reading timeout. Try a smaller PDF or increase PDF_READ_TIMEOUT_MS (current: " + (pdfTimeoutMs / 1000) + "s)."
           );
         }
-        
+
         await new Promise(resolve => setTimeout(resolve, 1000));
-        
+
         const statusResponse = await fetch(`https://api.openai.com/v1/threads/${threadId}/runs/${runId}`, {
           headers: {
             Authorization: `Bearer ${apiKey}`,
             "OpenAI-Beta": "assistants=v2",
           },
         });
-        
+
         if (!statusResponse.ok) {
           const errorData = await statusResponse.json().catch(() => ({}));
           throw new Error(`Failed to check run status: ${JSON.stringify(errorData)}`);
         }
-        
+
         const statusData = await statusResponse.json();
         runStatus = statusData.status;
         attempts++;
-        
-        if (attempts % 10 === 0) {        }
-        
+
+        if (attempts % 10 === 0) {
+        }
+
         // Eğer run failed veya expired olduysa hata fırlat
         if (runStatus === "failed" || runStatus === "expired") {
           const errorMsg = statusData.last_error?.message || `Run ${runStatus}`;
           throw new Error(`PDF reading failed: ${errorMsg}`);
         }
       }
-      
+
       if (runStatus !== "completed") {
         throw new Error(`Run failed to complete: ${runStatus}. Timeout after ${attempts} seconds.`);
-      }      
+      }
+
       // 6. Mesajları al
       const messagesResponse = await fetch(`https://api.openai.com/v1/threads/${threadId}/messages`, {
         headers: {
@@ -178,21 +190,22 @@ Wenn du OCR nutzt: Tesseract mit DEUTSCHER Sprache verwenden (lang='deu'). Falls
           "OpenAI-Beta": "assistants=v2",
         },
       });
-      
+
       const messagesData = await messagesResponse.json();
       const assistantMessage = messagesData.data?.find((m: any) => m.role === "assistant");
-      
+
       if (!assistantMessage) {
         throw new Error("Assistant response not found");
       }
-      
+
       // Extract text content
       let extractedText = "";
       for (const content of assistantMessage.content) {
         if (content.type === "text") {
           extractedText += content.text.value + "\n";
         }
-      }
+      }
+
       // Asistan bazen OCR'da Almanca yokken "devam edeyim mi?" diye soruyor; bu yanıt belge metni değil.
       // Sadece net soru cümlesi varsa ve metin kısaysa reddet (gerçek belge metninde bu soru olmaz).
       const hasAssistantQuestion = /devam edeyim mi\?|Shall I continue\?/i.test(extractedText);
@@ -202,7 +215,7 @@ Wenn du OCR nutzt: Tesseract mit DEUTSCHER Sprache verwenden (lang='deu'). Falls
           "PDF metni çıkarılamadı: OCR ortamında Almanca dil desteği yok. Lütfen bilgileri elle girin veya metin tabanlı (taranmamış) bir PDF kullanın."
         );
       }
-      
+
       // Thread'i temizle
       await fetch(`https://api.openai.com/v1/threads/${threadId}`, {
         method: "DELETE",
@@ -210,10 +223,10 @@ Wenn du OCR nutzt: Tesseract mit DEUTSCHER Sprache verwenden (lang='deu'). Falls
           Authorization: `Bearer ${apiKey}`,
           "OpenAI-Beta": "assistants=v2",
         },
-      }).catch(() => {});
-      
+      }).catch(() => { });
+
       return extractedText.trim();
-      
+
     } finally {
       // Assistant'ı sil
       await fetch(`https://api.openai.com/v1/assistants/${assistantId}`, {
@@ -222,8 +235,9 @@ Wenn du OCR nutzt: Tesseract mit DEUTSCHER Sprache verwenden (lang='deu'). Falls
           Authorization: `Bearer ${apiKey}`,
           "OpenAI-Beta": "assistants=v2",
         },
-      }).catch(() => {});    }
-    
+      }).catch(() => { });
+    }
+
   } finally {
     // Dosyayı sil
     await fetch(`https://api.openai.com/v1/files/${fileId}`, {
@@ -231,7 +245,8 @@ Wenn du OCR nutzt: Tesseract mit DEUTSCHER Sprache verwenden (lang='deu'). Falls
       headers: {
         Authorization: `Bearer ${apiKey}`,
       },
-    }).catch(() => {});  }
+    }).catch(() => { });
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -256,7 +271,8 @@ export async function POST(req: NextRequest) {
 
     const openaiApiKey = process.env.OPENAI_API_KEY;
     const hasKey = !!openaiApiKey?.trim();
-    const keyPreview = openaiApiKey ? `${openaiApiKey.substring(0, 7)}...${openaiApiKey.slice(-4)}` : "MISSING";
+    const keyPreview = openaiApiKey ? `${openaiApiKey.substring(0, 7)}...${openaiApiKey.slice(-4)}` : "MISSING";
+
     if (!hasKey || !openaiApiKey) {
       return NextResponse.json(
         {
@@ -269,14 +285,15 @@ export async function POST(req: NextRequest) {
     }
 
     const arrayBuffer = await file.arrayBuffer();
-    const pdfBuffer = Buffer.from(arrayBuffer);    let pdfText: string;
-    
+    const pdfBuffer = Buffer.from(arrayBuffer);
+    let pdfText: string;
+
     try {
       pdfText = await extractTextFromPdfWithAssistant(pdfBuffer, openaiApiKey);
-      
+
       if (!pdfText || pdfText.trim().length === 0) {
         return NextResponse.json(
-          { 
+          {
             error: "Could not extract text from PDF.",
             suggestion: "You can enter the information manually."
           },
@@ -357,9 +374,10 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
-    
+
     // İlk 8000 karakteri al
-    const textToSend = pdfText.substring(0, 8000);
+    const textToSend = pdfText.substring(0, 8000);
+
     // OpenAI ile şirket bilgilerini çıkar
     try {
       const response = await fetch("https://api.openai.com/v1/chat/completions", {
@@ -373,7 +391,7 @@ export async function POST(req: NextRequest) {
           messages: [
             {
               role: "system",
-              content: `You are an expert in German Gewerbeanmeldung (business registration documents). Extract company information from the given text.
+              content: `You are an expert in German Gewerbemeldungen (business registration/notification documents), including Gewerbeanmeldung (GewA 1), Gewerbeummeldung (GewA 2), and Gewerbeabmeldung (GewA 3). Extract company information from the given text.
 
 Return ONLY in this JSON format:
 {
@@ -393,10 +411,11 @@ Return ONLY in this JSON format:
 }
 
 IMPORTANT:
-- companyName: Official company name registered with HRB (e.g.: "GENE Europe GmbH")
-- businessName: Trade name from Geschäftsbezeichnung field (e.g.: "Komagene")
-- street: Only street and house number from address
-- ownerDirector: Name from Gesetzlicher Vertreter or Inhaber section
+- companyName: Official company name registered with HRB (e.g.: "Nirvana Restaurant GmbH") or owner's name if sole proprietorship. Look for "Im Handelsregister eingetragener Name" or Field 1.
+- businessName: Trade name from "Geschäftsbezeichnung" or Field 3 (e.g.: "Komagene").
+- street: Only street and house number. Look for "Betriebsstätte" address or "Anschrift" (Field 11 or similar).
+- city/postalCode: Extract from address fields.
+- ownerDirector: Name from "Gesetzlicher Vertreter", "Geschäftsführer", or "Angaben zur Person" (Fields 4, 5).
 - Use empty string "" for fields not found
 - Return ONLY JSON, no explanations`,
             },
@@ -420,7 +439,7 @@ IMPORTANT:
       }
 
       const data = await response.json();
-      
+
       let parsedInfo;
       try {
         const content = data.choices[0].message.content;
@@ -446,7 +465,8 @@ IMPORTANT:
         ownerDirector: parsedInfo.ownerDirector || "",
         ownerEmail: parsedInfo.ownerEmail || "",
         ownerTelephone: parsedInfo.ownerTelephone || "",
-      };
+      };
+
       return NextResponse.json({
         success: true,
         companyInfo: companyInfo,
