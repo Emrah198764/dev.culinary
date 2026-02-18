@@ -16,14 +16,14 @@ function getPublicPath() {
 function getDocumentNameAliases(documentName: string): string[] {
   const nameLower = documentName.toLowerCase().trim();
   const aliases: string[] = [documentName]; // Orijinal adı da dahil et
-  
+
   // Belge adı eşleştirmeleri
   const mappings: Record<string, string[]> = {
     "business registration": ["gewerbeanmeldung", "gewerbe-anmeldung", "business-registration", "business_registration"],
     "id document": ["ausweis", "personalausweis", "id-document", "id_document"],
     "tax certificate": ["steuerbescheid", "tax-certificate", "tax_certificate"],
   };
-  
+
   // Mapping'de varsa alias'ları ekle
   for (const [key, values] of Object.entries(mappings)) {
     if (nameLower.includes(key) || key.includes(nameLower)) {
@@ -31,7 +31,7 @@ function getDocumentNameAliases(documentName: string): string[] {
       break;
     }
   }
-  
+
   return aliases;
 }
 
@@ -69,15 +69,15 @@ async function getReferenceDocumentFromERP(documentName: string): Promise<{ buff
 
         if (result?.data && Array.isArray(result.data) && result.data.length > 0) {
           const refDoc = result.data[0];
-          
+
           // File attachment'ı bul
           // ERPNext'te file field'ı genellikle file_url veya attachment field'ında olur
           const fileUrl = refDoc.file_url || refDoc.attachment || refDoc.file;
-          
+
           if (fileUrl) {
             // URL'i tam URL'e çevir
-            const fullUrl = fileUrl.startsWith("http") 
-              ? fileUrl 
+            const fullUrl = fileUrl.startsWith("http")
+              ? fileUrl
               : `${BASE_URL}${fileUrl.startsWith("/") ? "" : "/"}${fileUrl}`;
 
             // Dosyayı indir
@@ -113,18 +113,18 @@ async function getReferenceDocumentFromERP(documentName: string): Promise<{ buff
 async function extractTextFromPdf(buffer: Buffer): Promise<string> {
   const tempDir = tmpdir();
   const tempFile = path.join(tempDir, `pdf_${Date.now()}.pdf`);
-  
+
   try {
     await fs.writeFile(tempFile, buffer);
     const PDFParser = (await import("pdf2json")).default;
-    
+
     return new Promise((resolve, reject) => {
       const pdfParser = new PDFParser();
-      
+
       pdfParser.on("pdfParser_dataError", (errData: any) => {
         reject(new Error(errData.parserError || "PDF parsing failed"));
       });
-      
+
       pdfParser.on("pdfParser_dataReady", (pdfData: any) => {
         try {
           let text = "";
@@ -149,7 +149,7 @@ async function extractTextFromPdf(buffer: Buffer): Promise<string> {
           reject(err);
         }
       });
-      
+
       pdfParser.loadPDF(tempFile);
     });
   } finally {
@@ -166,41 +166,41 @@ async function convertPdfToImage(pdfBuffer: Buffer): Promise<Buffer> {
   try {
     // pdfjs-dist'i dynamic import ile yükle
     const pdfjsLib = await import("pdfjs-dist");
-    
+
     // Worker'ı devre dışı bırak (Node.js'de gerekli değil)
     if (pdfjsLib.GlobalWorkerOptions) {
       pdfjsLib.GlobalWorkerOptions.workerSrc = "";
     }
-    
+
     // PDF'i yükle
-    const loadingTask = pdfjsLib.getDocument({ 
+    const loadingTask = pdfjsLib.getDocument({
       data: new Uint8Array(pdfBuffer),
       useSystemFonts: true,
       verbosity: 0, // Hata mesajlarını azalt
     });
-    
+
     const pdf = await loadingTask.promise;
-    
+
     // İlk sayfayı al
     const page = await pdf.getPage(1);
     const viewport = page.getViewport({ scale: 2.0 });
-    
+
     // Canvas oluştur
     const { createCanvas } = await import("canvas");
     const canvas = createCanvas(Math.floor(viewport.width), Math.floor(viewport.height));
     const context = canvas.getContext("2d");
-    
+
     // PDF sayfasını canvas'a render et
     const renderContext = {
       canvasContext: context as any,
       viewport: viewport,
     };
-    
+
     await page.render(renderContext).promise;
-    
+
     // Canvas'ı PNG buffer'a çevir
     const imageBuffer = canvas.toBuffer("image/png");
-    
+
     // Buffer tip uyumluluğu için Buffer.from kullan
     return Buffer.from(imageBuffer);
   } catch (error) {
@@ -219,11 +219,13 @@ async function extractTextWithOCR(buffer: Buffer, mimeType: string): Promise<str
 
   let imageBuffer = buffer;
   let finalMimeType = mimeType;
-  
+
   // Eğer PDF ise, önce görsele çevir
   if (mimeType === "application/pdf") {
-    try {      imageBuffer = await convertPdfToImage(buffer);
-      finalMimeType = "image/png";    } catch (conversionError) {
+    try {
+      imageBuffer = await convertPdfToImage(buffer);
+      finalMimeType = "image/png";
+    } catch (conversionError) {
       console.error("❌ PDF to image conversion failed:", conversionError);
       throw new Error("Failed to convert PDF to image: " + (conversionError as Error).message);
     }
@@ -320,15 +322,17 @@ export async function POST(req: NextRequest) {
       try {
         // Önce normal PDF metin çıkarma dene
         documentText = await extractTextFromPdf(fileBuffer);
-        
+
         // Eğer metin çıkarılamazsa OCR kullan (image-based PDF)
-        if (!documentText || documentText.trim().length === 0) {          try {
+        if (!documentText || documentText.trim().length === 0) {
+          try {
             documentText = await extractTextWithOCR(fileBuffer, "application/pdf");
             if (!documentText || documentText.trim().length === 0) {
               console.warn("Could not extract text with OCR either - image-based PDF, document will be accepted");
               // Boş metinle devam et, belge yine de kabul edilecek
               documentText = "";
-            } else {            }
+            } else {
+            }
           } catch (ocrError: any) {
             console.error("OCR extraction error:", ocrError);
             // OCR hatası olsa bile devam et, belge kabul edilecek
@@ -338,11 +342,13 @@ export async function POST(req: NextRequest) {
       } catch (pdfError: any) {
         console.error("PDF text extraction error:", pdfError);
         // PDF parsing hatası olsa bile OCR dene
-        try {          documentText = await extractTextWithOCR(fileBuffer, "application/pdf");
+        try {
+          documentText = await extractTextWithOCR(fileBuffer, "application/pdf");
           if (!documentText || documentText.trim().length === 0) {
             console.warn("OCR ile de metin çıkarılamadı - görsel tabanlı PDF, belge kabul edilecek");
             documentText = "";
-          } else {          }
+          } else {
+          }
         } catch (ocrError: any) {
           console.error("OCR extraction error:", ocrError);
           // Her iki yöntem de başarısız olsa bile devam et, belge kabul edilecek
@@ -372,23 +378,25 @@ export async function POST(req: NextRequest) {
     let referenceText = "";
     let hasReference = false;
     let referenceSource = ""; // "erp" veya "public"
-    
+
     try {
       // 1. ÖNCE ERP'DEN REFERANS BELGEYİ ÇEK
       const erpReference = await getReferenceDocumentFromERP(documentName);
-      
+
       if (erpReference) {
         try {
           // Önce normal PDF metin çıkarma dene
           referenceText = await extractTextFromPdf(erpReference.buffer);
-          
+
           // Eğer metin çıkarılamazsa, boş metinle devam et
-          if (!referenceText || referenceText.trim().length === 0) {            // Boş metinle devam et
+          if (!referenceText || referenceText.trim().length === 0) {
+            // Boş metinle devam et
           }
-          
+
           if (referenceText && referenceText.trim().length > 0) {
             hasReference = true;
-            referenceSource = "erp";          }
+            referenceSource = "erp";
+          }
         } catch (readError) {
           console.error("Failed to read reference document from ERP:", readError);
           // Hata olsa bile OCR dene
@@ -396,7 +404,8 @@ export async function POST(req: NextRequest) {
             referenceText = await extractTextWithOCR(erpReference.buffer, "application/pdf");
             if (referenceText && referenceText.trim().length > 0) {
               hasReference = true;
-              referenceSource = "erp";            }
+              referenceSource = "erp";
+            }
           } catch (ocrError) {
             console.error("Reference document OCR error:", ocrError);
           }
@@ -408,11 +417,11 @@ export async function POST(req: NextRequest) {
         try {
           const publicPath = getPublicPath();
           const referenceDir = path.join(publicPath, "reference-documents");
-          
+
           // Belge adına göre referans belgeyi bul (dosya adı belge adıyla eşleşmeli)
           const aliases = getDocumentNameAliases(documentName);
           const possibleNames: string[] = [];
-          
+
           // Her alias için olası dosya adlarını oluştur
           aliases.forEach(alias => {
             possibleNames.push(
@@ -422,7 +431,7 @@ export async function POST(req: NextRequest) {
               "reference_" + alias.toLowerCase().replace(/\s+/g, "_") + ".pdf",
             );
           });
-          
+
           let referenceFile = null;
           try {
             const files = await fs.readdir(referenceDir);
@@ -430,39 +439,43 @@ export async function POST(req: NextRequest) {
               const fileNameLower = fileName.toLowerCase();
               if (fileNameLower.endsWith(".pdf")) {
                 const fileNameWithoutExt = fileNameLower.replace(".pdf", "");
-                
+
                 // Olası dosya adlarıyla eşleşme kontrolü
                 const exactMatch = possibleNames.some(name => fileNameLower === name);
-                
+
                 // Alias'larla kısmi eşleşme kontrolü
                 const partialMatch = aliases.some(alias => {
                   const aliasClean = alias.toLowerCase().replace(/[^a-z0-9]/g, "");
                   const fileNameClean = fileNameWithoutExt.replace(/[^a-z0-9]/g, "");
                   return fileNameClean.includes(aliasClean) || aliasClean.includes(fileNameClean);
                 });
-                
+
                 if (exactMatch || partialMatch) {
-                  referenceFile = path.join(referenceDir, fileName);                  break;
+                  referenceFile = path.join(referenceDir, fileName);
+                  break;
                 }
               }
             }
           } catch (dirError) {
-            // Klasör yoksa veya okunamazsa devam et          }
-          
+            // Klasör yoksa veya okunamazsa devam et
+          }
+
           // Referans belgeyi oku
           if (referenceFile) {
             try {
               const referenceBuffer = await fs.readFile(referenceFile);
               // Önce normal PDF metin çıkarma dene
               referenceText = await extractTextFromPdf(referenceBuffer);
-              
+
               // Eğer metin çıkarılamazsa, boş metinle devam et
-              if (!referenceText || referenceText.trim().length === 0) {                // Boş metinle devam et
+              if (!referenceText || referenceText.trim().length === 0) {
+                // Boş metinle devam et
               }
-              
+
               if (referenceText && referenceText.trim().length > 0) {
                 hasReference = true;
-                referenceSource = "public";              }
+                referenceSource = "public";
+              }
             } catch (readError) {
               console.error("Failed to read reference document from public folder:", readError);
               // Hata olsa bile OCR dene
@@ -471,22 +484,26 @@ export async function POST(req: NextRequest) {
                 referenceText = await extractTextWithOCR(referenceBuffer, "application/pdf");
                 if (referenceText && referenceText.trim().length > 0) {
                   hasReference = true;
-                  referenceSource = "public";                }
+                  referenceSource = "public";
+                }
               } catch (ocrError) {
                 console.error("Public reference document OCR error:", ocrError);
               }
             }
           }
-        } catch (error) {        }
+        } catch (error) {
+        }
       }
-    } catch (error) {    }
+    } catch (error) {
+    }
 
     // İlk 8000 karakteri al (hem yüklenen hem referans için)
     const uploadedText = documentText.substring(0, 8000);
     const referenceTextToSend = referenceText.substring(0, 8000);
 
     // Eğer metin çıkarılamadıysa ama dosya yüklendiyse, belgeyi direkt kabul et
-    if (!uploadedText || uploadedText.trim().length === 0) {      return NextResponse.json({
+    if (!uploadedText || uploadedText.trim().length === 0) {
+      return NextResponse.json({
         isValid: true,
         message: "Document uploaded. Could not extract text as it appears to be an image-based document, but document was accepted.",
         reason: "Document is image-based, text extraction not possible but document is accepted",
@@ -523,12 +540,14 @@ Respond ONLY in JSON format:
   "differences": ["Difference 1", "Difference 2", ...] // If invalid
 }
 
+
 IMPORTANT RULES:
 - Document name/title is NOT important - only STRUCTURE and FORMAT matter
 - Content can be completely different but structure must be similar
 - If the document has similar structure, fields, and format as reference, mark as VALID
 - Be lenient - if documents are similar in structure, accept them
-- Only reject if the document is clearly a different type (e.g., ID card vs business registration)`
+- Only reject if the document is clearly a different type (e.g., ID card vs business registration)
+- FOR ID DOCUMENTS: Accept ALL types of identification (Passport, ID Card, Residence Permit, Driver's License) even if they look different from the reference. As long as it looks like an official ID with a photo and personal details, VALIDATE IT AS TRUE.`
         : `You are a document validation expert. Check if the uploaded document matches the expected document type.
 
 Expected document type: "${documentName}"
@@ -551,12 +570,13 @@ IMPORTANT:
 - Document name/title is NOT important - only structure, format, and content type matter
 - Be lenient - if the document structure and format match the expected type, accept it
 - Only reject if the document is clearly a different document type
-- If the document is image-based and text cannot be extracted, try to analyze the visual structure`;
+- If the document is image-based and text cannot be extracted, try to analyze the visual structure
+- FOR ID DOCUMENTS: Accept ALL types of identification (Passport, ID Card, Residence Permit, Driver's License). These vary significantly by country and type. If it contains a photo, name, and date of birth, VALIDATE IT AS TRUE.`;
 
       // Eğer metin çıkarılamazsa, dosyayı görsel olarak da gönder
-      const useVision = (!uploadedText || uploadedText.trim().length === 0) || 
-                        (!hasReference && (!referenceText || referenceText.trim().length === 0));
-      
+      const useVision = (!uploadedText || uploadedText.trim().length === 0) ||
+        (!hasReference && (!referenceText || referenceText.trim().length === 0));
+
       let messages: any[] = [
         {
           role: "system",
@@ -571,20 +591,22 @@ IMPORTANT:
         // Eğer PDF ise, önce görsele çevir
         let imageBuffer: Buffer = fileBuffer;
         let finalMimeType = file.type || "application/pdf";
-        
+
         if (finalMimeType === "application/pdf") {
-          try {            imageBuffer = await convertPdfToImage(fileBuffer);
-            finalMimeType = "image/png";          } catch (conversionError) {
+          try {
+            imageBuffer = await convertPdfToImage(fileBuffer);
+            finalMimeType = "image/png";
+          } catch (conversionError) {
             console.error("❌ PDF to image conversion failed for Vision API:", conversionError);
             // Hata olsa bile devam et, belki metin tabanlı analiz yapılabilir
           }
         }
-        
+
         const base64Image = imageBuffer.toString("base64");
         const dataUrl = `data:${finalMimeType};base64,${base64Image}`;
-        
+
         let visionContent: any[] = [];
-        
+
         if (hasReference && referenceText && referenceText.trim().length > 0) {
           visionContent.push({
             type: "text",
@@ -612,14 +634,14 @@ Is this document a "${documentName}" type document?
 - If the document structure matches the expected type, mark as VALID`,
           });
         }
-        
+
         visionContent.push({
           type: "image_url",
           image_url: {
             url: dataUrl,
           },
         });
-        
+
         messages.push({
           role: "user",
           content: visionContent,
@@ -681,11 +703,11 @@ Is this document a "${documentName}" type document?
             errorData = { error: errorText };
           }
           console.error("OpenAI API error:", errorData);
-          
+
           // Hata durumunda bile belgeyi kabul et (daha esnek yaklaşım)
           // Çünkü API hatası belgenin yanlış olduğu anlamına gelmez
           return NextResponse.json(
-            { 
+            {
               isValid: true, // Hata durumunda kabul et
               message: "Document uploaded. (Validation skipped due to API error)",
               warning: "Validation API error: " + (errorData.error?.message || JSON.stringify(errorData))
@@ -695,7 +717,7 @@ Is this document a "${documentName}" type document?
         }
 
         const data = await response.json();
-        
+
         if (!data.choices || !data.choices[0] || !data.choices[0].message) {
           console.error("Unexpected OpenAI response format:", data);
           // Hata durumunda kabul et
@@ -720,15 +742,16 @@ Is this document a "${documentName}" type document?
 
         // Daha esnek kontrol: isValid true ise kabul et, yoksa false
         let isValid = validationResult.isValid === true;
-        
+
         // Eğer metin çıkarılamadıysa ama belge yüklendiyse, belgeyi kabul et
-        if (!uploadedText || uploadedText.trim().length === 0) {          isValid = true;
+        if (!uploadedText || uploadedText.trim().length === 0) {
+          isValid = true;
         }
 
         let message = validationResult.message || "";
         if (!message) {
-          message = isValid 
-            ? "Document appears to be in the correct format." 
+          message = isValid
+            ? "Document appears to be in the correct format."
             : "Document structure appears similar to reference document.";
         }
 
@@ -737,7 +760,7 @@ Is this document a "${documentName}" type document?
           // Mesajı daha yumuşak yap
           message = "Document structure appears similar to reference document. Content may differ.";
         }
-        
+
         // Eğer metin çıkarılamadıysa, mesajı güncelle
         if (!uploadedText || uploadedText.trim().length === 0) {
           message = "Document uploaded. Could not extract text as it appears to be an image-based PDF, but document was accepted.";
@@ -760,28 +783,28 @@ Is this document a "${documentName}" type document?
           warning: "Validation API error: " + (apiError.message || "Unknown error"),
         });
       }
-      } catch (error: any) {
-        console.error("General error:", error);
-        // Genel hata durumunda da belgeyi kabul et
-        return NextResponse.json(
-          { 
-            isValid: true,
-            message: "Document uploaded. (Validation skipped due to error)",
-            warning: "Validation error: " + (error.message || "Unknown error"),
-          },
-          { status: 200 }
-        );
-      }
     } catch (error: any) {
-      console.error("Outer error:", error);
-      // En dış hata durumunda da belgeyi kabul et
+      console.error("General error:", error);
+      // Genel hata durumunda da belgeyi kabul et
       return NextResponse.json(
-        { 
+        {
           isValid: true,
-          message: "Belge yüklendi. (Doğrulama hatası nedeniyle atlandı)",
-          warning: "Outer validation error: " + (error.message || "Unknown error"),
+          message: "Document uploaded. (Validation skipped due to error)",
+          warning: "Validation error: " + (error.message || "Unknown error"),
         },
         { status: 200 }
       );
     }
+  } catch (error: any) {
+    console.error("Outer error:", error);
+    // En dış hata durumunda da belgeyi kabul et
+    return NextResponse.json(
+      {
+        isValid: true,
+        message: "Belge yüklendi. (Doğrulama hatası nedeniyle atlandı)",
+        warning: "Outer validation error: " + (error.message || "Unknown error"),
+      },
+      { status: 200 }
+    );
+  }
 }

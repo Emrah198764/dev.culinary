@@ -6,22 +6,22 @@ const BASE_URL = process.env.NEXT_PUBLIC_ERP_BASE_URL;
  */
 export function formatToken(token: string): string {
   if (!token) return token;
-  
+
   // Eğer zaten "token " ile başlıyorsa, olduğu gibi döndür
   if (token.startsWith("token ") || token.startsWith("Token ")) {
     return token;
   }
-  
+
   // Eğer "Bearer " ile başlıyorsa, "token " ile değiştir (ERPNext için)
   if (token.startsWith("Bearer ") || token.startsWith("bearer ")) {
     return token.replace(/^Bearer /i, "token ");
   }
-  
+
   // Eğer sadece api_key:api_secret formatındaysa, "token " ekle
   if (token.includes(":")) {
     return `token ${token}`;
   }
-  
+
   // Diğer durumlarda olduğu gibi döndür
   return token;
 }
@@ -31,7 +31,7 @@ export function formatToken(token: string): string {
  */
 export async function erpGet(endpoint: string, token?: string) {
   if (!BASE_URL) throw new Error("NEXT_PUBLIC_ERP_BASE_URL tanımlı değil.");
-  
+
   const headers: any = { "Content-Type": "application/json" };
   if (token) headers["Authorization"] = formatToken(token);
 
@@ -98,12 +98,12 @@ export async function erpLogin(data: { usr: string; pwd: string }) {
   });
 
   if (!res.ok) {
-      let msg = "Giriş başarısız.";
-      try {
-          const json = await res.json();
-          msg = json.message || msg;
-      } catch {}
-      throw new Error(msg);
+    let msg = "Giriş başarısız.";
+    try {
+      const json = await res.json();
+      msg = json.message || msg;
+    } catch { }
+    throw new Error(msg);
   }
 
   return res.json();
@@ -113,25 +113,28 @@ export async function erpLogin(data: { usr: string; pwd: string }) {
  * ERPNext'e Dosya Yükler.
  */
 export async function erpUploadFile(
-  file: File, 
-  token: string, 
-  options: { 
-    doctype?: string; 
-    docname?: string; 
-    is_private?: number; 
-    folder?: string 
+  file: File,
+  token: string,
+  options: {
+    doctype?: string;
+    docname?: string;
+    is_private?: number;
+    folder?: string;
+    filename?: string;
   } = {}
 ) {
-  if (!BASE_URL) throw new Error("NEXT_PUBLIC_ERP_BASE_URL tanımlı değil.");
+  if (!BASE_URL) throw new Error("NEXT_PUBLIC_ERP_BASE_URL: Undefined URL.");
 
   const formData = new FormData();
-  formData.append("file", file, file.name);
+  // Use provided filename or original file name
+  const fileNameToUse = options.filename || file.name;
+  formData.append("file", file, fileNameToUse);
   formData.append("is_private", options.is_private ? "1" : "0");
-  
+
   if (options.folder) formData.append("folder", options.folder);
   if (options.doctype && options.docname) {
-      formData.append("doctype", options.doctype);
-      formData.append("docname", options.docname);
+    formData.append("doctype", options.doctype);
+    formData.append("docname", options.docname);
   }
 
   const res = await fetch(`${BASE_URL}/api/method/upload_file`, {
@@ -143,8 +146,8 @@ export async function erpUploadFile(
   });
 
   if (!res.ok) {
-     const errorText = await res.text();
-     throw new Error(`File upload failed: ${errorText}`);
+    const errorText = await res.text();
+    throw new Error(`File upload failed: ${errorText}`);
   }
 
   return res.json();
