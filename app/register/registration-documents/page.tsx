@@ -63,10 +63,10 @@ export default function RegistrationDocumentsPage() {
   // Company type'ları ERPNext'ten çek
   const fetchCompanyTypes = useCallback(async () => {
     if (hasLoadedCompanyTypes.current) return;
-    
+
     setLoadingCompanyTypes(true);
     setError("");
-    
+
     try {
       const res = await fetch("/api/erp/get-company-types");
       const data = await res.json();
@@ -111,7 +111,7 @@ export default function RegistrationDocumentsPage() {
 
       if (data.success && data.requiredDocuments) {
         setRequiredDocuments(data.requiredDocuments);
-        
+
         // Her belge için boş state oluştur
         const initialDocumentData: Record<string, DocumentData> = {};
         data.requiredDocuments.forEach((doc: RequiredDocument) => {
@@ -122,7 +122,7 @@ export default function RegistrationDocumentsPage() {
           }
         });
         setDocumentData(initialDocumentData);
-        
+
       } else {
         setError(data.error || "Failed to load required documents");
         setRequiredDocuments([]);
@@ -187,7 +187,7 @@ export default function RegistrationDocumentsPage() {
 
       if (data.success && data.lead) {
         const lead = data.lead;
-        
+
         // Type of Company
         if (lead.custom_company_type) {
           setSelectedCompanyType(lead.custom_company_type);
@@ -205,7 +205,7 @@ export default function RegistrationDocumentsPage() {
 
     // Company type'ları yükle
     fetchCompanyTypes();
-    
+
     // Mevcut Lead'den bilgileri yükle
     loadDocumentsInfo();
   }, [formData.currentStep, goToStep, fetchCompanyTypes, loadDocumentsInfo]);
@@ -263,18 +263,18 @@ export default function RegistrationDocumentsPage() {
         if (!data.isValid) {
           // Belge doğru değilse uyarı göster
           let errorMessage = data.message || t("register.documents.notExpectedType");
-          
+
           // Farkları ekle
           if (data.differences && Array.isArray(data.differences) && data.differences.length > 0) {
             errorMessage += "\n\n" + t("register.documents.detectedDifferences") + "\n" + data.differences.map((diff: string, idx: number) => `${idx + 1}. ${diff}`).join("\n");
           } else if (data.reason) {
             errorMessage += `\n\nDetails: ${data.reason}`;
           }
-          
+
           if (data.hasReference) {
             errorMessage += "\n\n" + t("register.documents.comparedWithReference");
           }
-          
+
           setDocumentValidationErrors((prev) => ({
             ...prev,
             [`${documentId}_${file.name}`]: errorMessage,
@@ -387,24 +387,24 @@ export default function RegistrationDocumentsPage() {
       // Bu sayfalar Registration Documents'tan SONRA geliyor (3. ve 4. sayfalar)
       // Bu yüzden bu alanları kontrol etmiyoruz
       // PDF'den okunan bilgiler Company Information sayfasına yüklenecek
-      
+
       // Sadece önceki sayfalardaki (Services - 1. sayfa) alanları kontrol et
 
       // Step 1: Services kontrolü (1. sayfa - Registration Documents'tan ÖNCE)
       let hasServices = false;
-      
+
       // Yöntem 1: Child table kontrolü
       if (lead.services && Array.isArray(lead.services) && lead.services.length > 0) {
         hasServices = true;
       }
-      
+
       // Yöntem 2: custom_selected_services field'ı kontrolü (JSON array)
       if (!hasServices && lead.custom_selected_services) {
         try {
-          const services = typeof lead.custom_selected_services === 'string' 
+          const services = typeof lead.custom_selected_services === 'string'
             ? JSON.parse(lead.custom_selected_services)
             : lead.custom_selected_services;
-          
+
           if (Array.isArray(services) && services.length > 0) {
             hasServices = true;
           }
@@ -419,7 +419,7 @@ export default function RegistrationDocumentsPage() {
           }
         }
       }
-      
+
       // Eğer Lead'de yoksa, localStorage'dan kontrol et
       if (!hasServices) {
         try {
@@ -435,7 +435,7 @@ export default function RegistrationDocumentsPage() {
           console.error("Error parsing localStorage services:", e);
         }
       }
-      
+
       // Servis seçimi OPSIYONEL - zorunlu değil
       if (!hasServices) {
         console.warn("⚠️ No services selected - this is optional");
@@ -520,10 +520,10 @@ export default function RegistrationDocumentsPage() {
     const businessRegistrationDoc = requiredDocuments.find(
       (doc) => doc.documentName.toLowerCase().includes("business registration")
     );
-    
+
     if (businessRegistrationDoc && documentData[businessRegistrationDoc.id]?.files && documentData[businessRegistrationDoc.id].files!.length > 0) {
       const pdfFile = documentData[businessRegistrationDoc.id].files![0];
-      
+
       // PDF dosyası mı kontrol et
       if (pdfFile.type === "application/pdf" || pdfFile.name.toLowerCase().endsWith(".pdf")) {
         setParsingPdf(true);
@@ -538,7 +538,7 @@ export default function RegistrationDocumentsPage() {
           });
 
           const parseData = await parseRes.json();
-          
+
           console.log("📄 PDF Parse Response:", parseData);
 
           if (parseData.success && parseData.companyInfo) {
@@ -546,19 +546,19 @@ export default function RegistrationDocumentsPage() {
             if (typeof window !== "undefined") {
               localStorage.setItem("parsedCompanyInfo", JSON.stringify(parseData.companyInfo));
               console.log("✅ Parsed company info saved to localStorage:", parseData.companyInfo);
-              
+
               // Kullanıcıya bilgi ver
               const extractedFields = [];
               if (parseData.companyInfo.companyName) extractedFields.push("Company Name");
               if (parseData.companyInfo.vatIdentificationNumber) extractedFields.push("VAT Number");
               if (parseData.companyInfo.taxIdNumber) extractedFields.push("Tax ID");
               if (parseData.companyInfo.street || parseData.companyInfo.city) extractedFields.push("Address");
-              
+
               if (extractedFields.length > 0) {
                 alert(`✅ ${t("register.documents.pdfReadSuccess")}\n\n${t("register.documents.pdfReadSuccessInfo")}\n${extractedFields.join(", ")}`);
               }
             }
-            
+
             // NOT: PDF'den okunan bilgiler sadece localStorage'a kaydedilir
             // Lead'e kaydetme işlemi Company Information sayfasında submit'e basınca yapılır
             // Bu sayede adres ve contact'lar erken oluşturulmaz
@@ -567,18 +567,18 @@ export default function RegistrationDocumentsPage() {
             console.error("❌ PDF parse failed or no company info:", parseData);
             if (parseData.error) {
               console.error("Parse error details:", parseData.error);
-              
+
               // User-friendly error message
               let errorMessage = "⚠️ " + t("register.documents.pdfReadError") + "\n\n";
-              
+
               if (parseData.suggestion) {
                 errorMessage += parseData.suggestion + "\n\n";
               } else {
                 errorMessage += t("register.documents.pdfImageBased") + "\n\n";
               }
-              
+
               errorMessage += t("register.documents.pdfReadErrorManual");
-              
+
               alert(errorMessage);
             } else {
               alert("⚠️ " + t("register.documents.pdfExtractError") + "\n\n" + t("register.documents.pdfReadErrorManual"));
@@ -601,7 +601,7 @@ export default function RegistrationDocumentsPage() {
       // File'ları FormData ile göndermek için hazırla
       const formDataToSend = new FormData();
       formDataToSend.append("email", userEmail);
-      
+
       // documentData'dan File objelerini çıkar, sadece metadata'yı gönder
       const serializableDocumentData: Record<string, { files?: { name: string }[]; date?: string }> = {};
       Object.keys(documentData).forEach((docId) => {
@@ -617,7 +617,7 @@ export default function RegistrationDocumentsPage() {
           };
         }
       });
-      
+
       const selectedCompany = companyTypes.find(ct => ct.id === selectedCompanyType);
       formDataToSend.append("documents", JSON.stringify({
         typeOfCompany: selectedCompanyType,
@@ -652,10 +652,10 @@ export default function RegistrationDocumentsPage() {
       const data = await res.json();
 
       if (data.success) {
-        // Belgeler kaydedildi, payment-information sayfasına git
+        // Belgeler kaydedildi, company-information sayfasına git
         setError(""); // Clear any previous errors
-        goToStep(3); // Üçüncü sayfa: Payment Information
-        router.push("/register/payment-information");
+        goToStep(3); // Üçüncü sayfa: Company Information
+        router.push("/register/company-information");
       } else {
         console.error("Update lead error:", data);
         const errorMsg = data.error || t("register.documents.failedToSave");
@@ -679,7 +679,7 @@ export default function RegistrationDocumentsPage() {
       <div className="absolute top-4 right-4">
         <LanguageSwitcher />
       </div>
-      
+
       <div className="max-w-4xl mx-auto">
         <Card className="border-gray-200 shadow-lg">
           <CardContent className="p-8">
@@ -833,15 +833,14 @@ export default function RegistrationDocumentsPage() {
                                   const validationKey = `${doc.id}_${file.name}`;
                                   const isValidating = validatingDocuments[validationKey];
                                   const validationError = documentValidationErrors[validationKey];
-                                  
+
                                   return (
                                     <div key={index} className="space-y-1">
                                       <div
-                                        className={`w-full flex items-center justify-between gap-2 p-2 rounded border ${
-                                          validationError 
-                                            ? "bg-red-50 border-red-300" 
+                                        className={`w-full flex items-center justify-between gap-2 p-2 rounded border ${validationError
+                                            ? "bg-red-50 border-red-300"
                                             : "bg-gray-50 border-gray-200"
-                                        }`}
+                                          }`}
                                       >
                                         <div className="flex items-center gap-2 flex-1 min-w-0">
                                           {isValidating && (
