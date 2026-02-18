@@ -148,7 +148,8 @@ function RegisterPageContent() {
     if (providerParam && !callbackSuccess) {
       handleSocialAction(providerParam);
     }
-  }, [providerParam]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [providerParam, searchParams]);
 
   // Reference canlı doğrulama
   useEffect(() => {
