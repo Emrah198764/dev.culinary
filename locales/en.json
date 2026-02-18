@@ -21,7 +21,7 @@
     "companyInformation": "COMPANY INFORMATION"
   },
   "login": {
-    "title": "Login",
+    "title": "Please Login to your account.",
     "cardTitle": "Restaurant Registration",
     "email": "Email",
     "password": "Password",
@@ -58,6 +58,9 @@
   },
   "registerPage": {
     "title": "Restaurant Registration",
+    "selectionTitle": "Restaurant Registration",
+    "selectionSubtitle": "Please select your registration options.",
+    "startRegistration": "Start Registration",
     "reference": "Reference",
     "enter": "Enter",
     "referenceNotFound": "No reference found",

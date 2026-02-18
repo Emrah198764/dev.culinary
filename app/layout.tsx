@@ -4,6 +4,7 @@ import "./globals.css";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { CompareProvider } from "@/contexts/CompareContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
+import AuthProvider from "@/components/AuthProvider";
 
 export const metadata: Metadata = {
   title: "Restaurant Registration",
@@ -36,13 +37,15 @@ export default function RootLayout({
             strategy="beforeInteractive"
           />
         ) : null}
-        <ThemeProvider>
-          <LanguageProvider>
-            <CompareProvider>
-              {children}
-            </CompareProvider>
-          </LanguageProvider>
-        </ThemeProvider>
+        <AuthProvider>
+          <ThemeProvider>
+            <LanguageProvider>
+              <CompareProvider>
+                {children}
+              </CompareProvider>
+            </LanguageProvider>
+          </ThemeProvider>
+        </AuthProvider>
       </body>
     </html>
   );
