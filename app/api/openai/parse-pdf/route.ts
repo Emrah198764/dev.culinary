@@ -55,7 +55,7 @@ WICHTIG – Ausgaberegeln:
 - Wenn deutsche Sprache nicht verfügbar ist, verwende lang='deu+eng' oder nach Installation von tesseract-ocr-deu nur lang='deu'.
 - Antworte niemals mit "Soll ich mit Englisch fortfahren?" oder ähnlichem – führe OCR aus und gib nur den extrahierten Text zurück.
 
-Typische Dokumente: Gewerbeanmeldung (GewA 1), Gewerbeummeldung (GewA 2), Gewerbeabmeldung (GewA 3). Relevante Felder: Firma, Geschäftsbezeichnung, Straße, PLZ, Ort, Inhaber/Geschäftsführer, Telefon, E-Mail, Steuernummer, USt-IdNr, HRB.`,
+Typische Dokumente: Gewerbeanmeldung (GewA 1), Gewerbeummeldung (GewA 2), Gewerbeabmeldung (GewA 3). Die Header wie "Gewerbe-Ummeldung" können schlecht lesbar sein. Achte besonders auf Felder wie "Im Handelsregister eingetragener Name" (Feld 1) und "Anschrift der Wohnung" (Feld 11).`,
         model: "gpt-4o",
         tools: [{ type: "code_interpreter" }], // Code Interpreter - PDF okuyabilir!
       }),

@@ -11,6 +11,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { useLanguage } from "@/contexts/LanguageContext";
+import DocumentScanningLoader from "@/components/DocumentScanningLoader";
 
 interface FileWithPreview extends File {
   preview?: string;
@@ -702,12 +703,7 @@ export default function RegistrationDocumentsPage() {
             )}
 
             {/* PDF Parsing Loading */}
-            {parsingPdf && (
-              <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg text-blue-700 text-sm flex items-center gap-2">
-                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-700"></div>
-                <span>{t("register.documents.readingPdf")}</span>
-              </div>
-            )}
+            {parsingPdf && <DocumentScanningLoader />}
 
             <form className="space-y-8" onSubmit={(e) => e.preventDefault()}>
               {/* Type of Company */}
@@ -838,8 +834,8 @@ export default function RegistrationDocumentsPage() {
                                     <div key={index} className="space-y-1">
                                       <div
                                         className={`w-full flex items-center justify-between gap-2 p-2 rounded border ${validationError
-                                            ? "bg-red-50 border-red-300"
-                                            : "bg-gray-50 border-gray-200"
+                                          ? "bg-red-50 border-red-300"
+                                          : "bg-gray-50 border-gray-200"
                                           }`}
                                       >
                                         <div className="flex items-center gap-2 flex-1 min-w-0">
