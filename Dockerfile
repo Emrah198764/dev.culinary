@@ -13,9 +13,19 @@ RUN apk add --no-cache \
     pixman-dev
 WORKDIR /app
 
-# Copy package files
-COPY package.json package-lock.json* ./
+# Copy package files (including .npmrc for legacy-peer-deps)
+COPY package.json package-lock.json* .npmrc* ./
 RUN npm ci
+
+# Fix next-auth CSS file (multi-line string causes SWC parse error with Next.js 14)
+RUN node -e "\
+const fs = require('fs');\
+const path = './node_modules/next-auth/css/index.js';\
+let content = fs.readFileSync(path, 'utf8');\
+content = content.replace(/\n\s+/g, ' ');\
+fs.writeFileSync(path, content);\
+console.log('next-auth CSS fix applied');\
+"
 
 # Stage 2: Builder
 FROM node:20-alpine AS builder

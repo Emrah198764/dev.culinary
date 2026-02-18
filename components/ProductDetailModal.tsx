@@ -5,6 +5,7 @@ import { X, Minus, Plus, Star, ShoppingCart, Truck, Calendar, ShieldCheck, Chevr
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 
 interface Product {
     id: string;
@@ -113,10 +114,12 @@ export default function ProductDetailModal({ product, onClose, initialQuantity =
                         {/* Main Image */}
                         <div className="relative bg-gray-50 dark:bg-gray-700 rounded-xl overflow-hidden aspect-square mb-4 flex items-center justify-center">
                             {product.image ? (
-                                <img
+                                <Image
                                     src={product.image}
                                     alt={product.name}
-                                    className="w-full h-full object-cover"
+                                    fill
+                                    className="object-cover"
+                                    unoptimized
                                 />
                             ) : (
                                 <div className="text-gray-300 dark:text-gray-500 text-6xl">📦</div>
@@ -136,7 +139,7 @@ export default function ProductDetailModal({ product, onClose, initialQuantity =
                                             : "border-gray-200 dark:border-gray-600 hover:border-green-300"
                                             }`}
                                     >
-                                        <img src={img} alt={`${product.name} ${idx + 1}`} className="w-full h-full object-cover" />
+                                        <Image src={img} alt={`${product.name} ${idx + 1}`} fill className="object-cover" unoptimized />
                                     </button>
                                 ))}
                             </div>

@@ -21,7 +21,7 @@
     "companyInformation": "UNTERNEHMENSINFORMATIONEN"
   },
   "login": {
-    "title": "Anmelden",
+    "title": "Bitte melden Sie sich an.",
     "cardTitle": "Restaurant-Registrierung",
     "email": "E-Mail",
     "password": "Passwort",
@@ -58,6 +58,9 @@
   },
   "registerPage": {
     "title": "Restaurant-Registrierung",
+    "selectionTitle": "Restaurant-Registrierung",
+    "selectionSubtitle": "Bitte wählen Sie Ihre Registrierungsoptionen aus.",
+    "startRegistration": "Registrierung starten",
     "reference": "Referenz",
     "enter": "Eingeben",
     "referenceNotFound": "Keine Referenz gefunden",

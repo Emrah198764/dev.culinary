@@ -38,7 +38,7 @@ const nextConfig = {
       },
     ],
   },
-  // pdfjs-dist için webpack config
+
   webpack: (config, { isServer }) => {
     if (isServer) {
       // Server-side için canvas'ı external olarak işaretle
@@ -46,7 +46,7 @@ const nextConfig = {
       config.externals.push({
         'canvas': 'commonjs canvas',
       });
-      
+
       // pdfjs-dist için resolve fallback
       config.resolve.fallback = {
         ...config.resolve.fallback,

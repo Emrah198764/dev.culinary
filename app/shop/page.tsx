@@ -22,6 +22,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 import Sidebar from "@/components/Sidebar";
 import { useLanguage } from "@/contexts/LanguageContext";
 import ProductCardSkeleton from "@/components/ProductCardSkeleton";
+import Image from "next/image";
 
 interface ItemGroup {
     id: string;
@@ -282,7 +283,7 @@ export default function ShopPage() {
                             >
                                 <div className="w-12 h-12 bg-gray-100 dark:bg-gray-700 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0">
                                     {supplier.image && !supplier.image.includes("default") ? (
-                                        <img src={`/api/erp/proxy-image?url=${encodeURIComponent(supplier.image)}`} alt={supplier.name} className="w-full h-full object-cover" />
+                                        <Image src={`/api/erp/proxy-image?url=${encodeURIComponent(supplier.image)}`} alt={supplier.name} width={48} height={48} className="w-full h-full object-cover" unoptimized />
                                     ) : (
                                         <span className="text-xl font-bold text-green-600">{supplier.name?.charAt(0)}</span>
                                     )}
@@ -316,10 +317,12 @@ export default function ShopPage() {
                                 <Card key={product.id} className="border-gray-200 dark:border-gray-700 overflow-hidden group hover:shadow-lg transition-all bg-white dark:bg-gray-800 cursor-pointer" onClick={() => router.push(`/shop/product/${product.id}`)}>
                                     <div className="relative h-48 bg-gray-100 dark:bg-gray-700 overflow-hidden">
                                         {product.image ? (
-                                            <img
+                                            <Image
                                                 src={product.image}
                                                 alt={product.name}
-                                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                                fill
+                                                className="object-cover group-hover:scale-105 transition-transform duration-300"
+                                                unoptimized
                                             />
                                         ) : (
                                             <div className="w-full h-full flex items-center justify-center">
@@ -371,7 +374,7 @@ export default function ShopPage() {
                                     <CardContent className="p-4 flex items-center gap-4">
                                         <div className="w-12 h-12 bg-gray-100 dark:bg-gray-700 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0">
                                             {supplier.image && !supplier.image.includes("default") ? (
-                                                <img src={`/api/erp/proxy-image?url=${encodeURIComponent(supplier.image)}`} alt={supplier.name} className="w-full h-full object-cover" />
+                                                <Image src={`/api/erp/proxy-image?url=${encodeURIComponent(supplier.image)}`} alt={supplier.name} width={48} height={48} className="w-full h-full object-cover" unoptimized />
                                             ) : (
                                                 <span className="text-lg font-bold text-green-600">{supplier.name?.charAt(0)}</span>
                                             )}
