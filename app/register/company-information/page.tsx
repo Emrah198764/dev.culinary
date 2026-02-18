@@ -432,7 +432,10 @@ export default function CompanyInformationPage() {
     // Boş zorunlu alanları topla ve isimleriyle bildir
     const companyMissing: string[] = [];
     if (!(formData.companyInfo.companyName || "").trim()) companyMissing.push(t("register.company.companyName"));
-    if (!(formData.companyInfo.vatIdentificationNumber || "").trim()) companyMissing.push(t("register.company.vatNumber"));
+
+    // VAT ve Tax ID artık zorunlu değil
+    // if (!(formData.companyInfo.vatIdentificationNumber || "").trim()) companyMissing.push(t("register.company.vatNumber"));
+
     if (companyMissing.length > 0) {
       alert(`${t("register.company.fillRequiredFieldsPrefix")} ${companyMissing.join(", ")}`);
       return;
@@ -663,7 +666,7 @@ export default function CompanyInformationPage() {
 
                   <div className="space-y-2">
                     <Label htmlFor="vatId" className="text-sm font-semibold text-gray-700">
-                      {t("register.company.vatNumber")} <span className="text-red-500">*</span>
+                      {t("register.company.vatNumber")}
                     </Label>
                     <Input
                       id="vatId"
@@ -678,7 +681,7 @@ export default function CompanyInformationPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="taxIdNumber" className="text-sm font-semibold text-gray-700">
-                      {t("register.company.taxId")} <span className="text-red-500">*</span>
+                      {t("register.company.taxId")}
                     </Label>
                     <Input
                       id="taxIdNumber"
