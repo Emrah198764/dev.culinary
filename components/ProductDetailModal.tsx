@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { X, Minus, Plus, Star, ShoppingCart, Truck, Calendar, ShieldCheck, ChevronLeft, ChevronRight } from "lucide-react";
+import { X, Minus, Plus, Star, ShoppingCart, Truck, Calendar, ShieldCheck, ChevronLeft, ChevronRight, Heart } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useWishlist } from "@/contexts/WishlistContext";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -28,6 +29,7 @@ interface ProductDetailModalProps {
 export default function ProductDetailModal({ product, onClose, initialQuantity = 1, onQuantityChange }: ProductDetailModalProps) {
     const router = useRouter();
     const { t } = useLanguage();
+    const { toggleWishlist, isInWishlist } = useWishlist();
     const [quantity, setQuantity] = useState(initialQuantity);
     const [selectedUnit, setSelectedUnit] = useState(product.uom || "Kg");
     const [selectedImageIndex, setSelectedImageIndex] = useState(0);
@@ -112,14 +114,13 @@ export default function ProductDetailModal({ product, onClose, initialQuantity =
                     {/* LEFT: Images */}
                     <div className="md:w-[45%] p-6">
                         {/* Main Image */}
-                        <div className="relative bg-gray-50 dark:bg-gray-700 rounded-xl overflow-hidden aspect-square mb-4 flex items-center justify-center">
+                        <div className="w-full h-64 sm:h-80 md:h-96 bg-gray-50 dark:bg-gray-700 rounded-xl overflow-hidden mb-4 flex-shrink-0 flex items-center justify-center border border-gray-100 dark:border-gray-600 p-4">
                             {product.image ? (
-                                <Image
+                                /* eslint-disable-next-line @next/next/no-img-element */
+                                <img
                                     src={product.image}
                                     alt={product.name}
-                                    fill
-                                    className="object-cover"
-                                    unoptimized
+                                    className="w-full h-full object-contain"
                                 />
                             ) : (
                                 <div className="text-gray-300 dark:text-gray-500 text-6xl">📦</div>
@@ -139,7 +140,8 @@ export default function ProductDetailModal({ product, onClose, initialQuantity =
                                             : "border-gray-200 dark:border-gray-600 hover:border-green-300"
                                             }`}
                                     >
-                                        <Image src={img} alt={`${product.name} ${idx + 1}`} fill className="object-cover" unoptimized />
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img src={img} alt={`${product.name} ${idx + 1}`} className="w-full h-full object-cover" />
                                     </button>
                                 ))}
                             </div>
@@ -149,12 +151,23 @@ export default function ProductDetailModal({ product, onClose, initialQuantity =
                     {/* RIGHT: Details */}
                     <div className="md:w-[55%] p-6 md:pl-2">
                         {/* Title */}
-                        <h2
-                            className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-1 cursor-pointer hover:text-green-600 transition-colors"
-                            onClick={() => { onClose(); router.push(`/shop/product/${product.id}`); }}
-                        >
-                            {product.name}
-                        </h2>
+                        <div className="flex justify-between items-start gap-4">
+                            <h2
+                                className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-1 cursor-pointer hover:text-green-600 transition-colors flex-1"
+                                onClick={() => { onClose(); router.push(`/shop/product/${product.id}`); }}
+                            >
+                                {product.name}
+                            </h2>
+                            <button
+                                onClick={(e) => { e.stopPropagation(); toggleWishlist(product.id); }}
+                                className={`p-2 rounded-full border transition-all flex-shrink-0 ${isInWishlist(product.id)
+                                    ? "bg-red-50 border-red-200 text-red-500"
+                                    : "border-gray-200 dark:border-gray-700 hover:bg-red-50 hover:text-red-500 hover:border-red-200"
+                                    }`}
+                            >
+                                <Heart className={`w-5 h-5 ${isInWishlist(product.id) ? "fill-current" : ""}`} />
+                            </button>
+                        </div>
 
                         <div className="flex items-center justify-between mb-3">
                             <p className="text-sm text-gray-500 dark:text-gray-400">

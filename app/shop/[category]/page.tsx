@@ -25,6 +25,7 @@ import LanguageSwitcher from "@/components/LanguageSwitcher";
 import ThemeToggle from "@/components/ThemeToggle";
 import Sidebar from "@/components/Sidebar";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useWishlist } from "@/contexts/WishlistContext";
 import ProductDetailModal from "@/components/ProductDetailModal";
 import { useCompare } from "@/contexts/CompareContext";
 import { ArrowLeftRight } from "lucide-react";
@@ -55,6 +56,7 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
     const searchParams = useSearchParams();
     const { t } = useLanguage();
     const { addToCompare, removeFromCompare, isInCompare, compareList } = useCompare();
+    const { toggleWishlist, isInWishlist } = useWishlist();
     const category = decodeURIComponent(params.category);
 
     const [user, setUser] = useState<any | null>(null);
@@ -558,8 +560,15 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
                                                 <button type="button" onClick={(e) => { e.stopPropagation(); isInCompare(product.id) ? removeFromCompare(product.id) : addToCompare(product as any); }} className={`w-8 h-8 rounded-full shadow flex items-center justify-center transition-colors ${isInCompare(product.id) ? "bg-blue-600 text-white hover:bg-blue-700" : "bg-white dark:bg-gray-800 text-gray-400 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20"}`}>
                                                     <ArrowLeftRight className="w-4 h-4" />
                                                 </button>
-                                                <button type="button" className="w-8 h-8 bg-white dark:bg-gray-800 rounded-full shadow flex items-center justify-center hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
-                                                    <Heart className="w-4 h-4 text-gray-400 hover:text-red-500" />
+                                                <button
+                                                    type="button"
+                                                    onClick={(e) => { e.stopPropagation(); toggleWishlist(product.id); }}
+                                                    className={`w-8 h-8 rounded-full shadow flex items-center justify-center transition-colors ${isInWishlist(product.id)
+                                                            ? "bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400"
+                                                            : "bg-white dark:bg-gray-800 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"
+                                                        }`}
+                                                >
+                                                    <Heart className={`w-4 h-4 ${isInWishlist(product.id) ? "fill-current" : ""}`} />
                                                 </button>
                                                 <button type="button" onClick={(e) => { e.stopPropagation(); setSelectedProduct(product); }} className="w-8 h-8 bg-white dark:bg-gray-800 rounded-full shadow flex items-center justify-center hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors">
                                                     <Eye className="w-4 h-4 text-gray-400 hover:text-blue-500" />

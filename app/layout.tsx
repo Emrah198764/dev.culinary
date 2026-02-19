@@ -4,6 +4,7 @@ import "./globals.css";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { CompareProvider } from "@/contexts/CompareContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
+import { WishlistProvider } from "@/contexts/WishlistContext";
 import AuthProvider from "@/components/AuthProvider";
 
 export const metadata: Metadata = {
@@ -41,7 +42,9 @@ export default function RootLayout({
           <ThemeProvider>
             <LanguageProvider>
               <CompareProvider>
-                {children}
+                <WishlistProvider>
+                  {children}
+                </WishlistProvider>
               </CompareProvider>
             </LanguageProvider>
           </ThemeProvider>
