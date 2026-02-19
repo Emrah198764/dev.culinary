@@ -26,6 +26,7 @@ import LanguageSwitcher from "@/components/LanguageSwitcher";
 import ThemeToggle from "@/components/ThemeToggle";
 import Sidebar from "@/components/Sidebar";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useWishlist } from "@/contexts/WishlistContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import Image from "next/image";
@@ -44,6 +45,7 @@ interface Product {
 export default function ProductDetailPage({ params }: { params: { id: string } }) {
     const router = useRouter();
     const { t } = useLanguage();
+    const { toggleWishlist, isInWishlist } = useWishlist();
     const [userEmail, setUserEmail] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
     const [product, setProduct] = useState<Product | null>(null);
@@ -230,8 +232,14 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
                                     {product.brand || product.itemGroup}
                                 </span>
                                 <div className="flex gap-2">
-                                    <button className="p-2 rounded-full border border-gray-200 dark:border-gray-700 hover:bg-red-50 hover:text-red-500 hover:border-red-200 transition-all">
-                                        <Heart className="w-5 h-5" />
+                                    <button
+                                        onClick={() => toggleWishlist(product.id)}
+                                        className={`p-2 rounded-full border transition-all ${isInWishlist(product.id)
+                                                ? "bg-red-50 border-red-200 text-red-500"
+                                                : "border-gray-200 dark:border-gray-700 hover:bg-red-50 hover:text-red-500 hover:border-red-200"
+                                            }`}
+                                    >
+                                        <Heart className={`w-5 h-5 ${isInWishlist(product.id) ? "fill-current" : ""}`} />
                                     </button>
                                     <button className="p-2 rounded-full border border-gray-200 dark:border-gray-700 hover:bg-blue-50 hover:text-blue-500 hover:border-blue-200 transition-all">
                                         <Share2 className="w-5 h-5" />

@@ -16,11 +16,13 @@ import {
     Star,
     Plus,
     Package,
+    Heart,
 } from "lucide-react";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import ThemeToggle from "@/components/ThemeToggle";
 import Sidebar from "@/components/Sidebar";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useWishlist } from "@/contexts/WishlistContext";
 import ProductCardSkeleton from "@/components/ProductCardSkeleton";
 import Image from "next/image";
 
@@ -54,6 +56,7 @@ interface Supplier {
 export default function ShopPage() {
     const router = useRouter();
     const { t } = useLanguage();
+    const { toggleWishlist, isInWishlist } = useWishlist();
     const [user, setUser] = useState<any | null>(null);
     const [userEmail, setUserEmail] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
@@ -334,6 +337,17 @@ export default function ShopPage() {
                                                 {product.itemGroup}
                                             </span>
                                         )}
+                                        <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                                            <button
+                                                onClick={(e) => { e.stopPropagation(); toggleWishlist(product.id); }}
+                                                className={`w-8 h-8 rounded-full shadow flex items-center justify-center transition-colors ${isInWishlist(product.id)
+                                                    ? "bg-red-50 text-red-600"
+                                                    : "bg-white text-gray-400 hover:text-red-500 hover:bg-red-50"
+                                                    }`}
+                                            >
+                                                <Heart className={`w-4 h-4 ${isInWishlist(product.id) ? "fill-current" : ""}`} />
+                                            </button>
+                                        </div>
                                     </div>
                                     <CardContent className="p-4">
                                         <h4 className="font-semibold text-gray-900 dark:text-gray-100 text-sm mb-1 line-clamp-1">{product.name}</h4>
