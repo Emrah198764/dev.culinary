@@ -197,18 +197,24 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-12">
                         {/* Left: Product Images */}
                         <div className="space-y-4">
-                            <div className="bg-gray-50 dark:bg-gray-800 rounded-3xl overflow-hidden aspect-square flex items-center justify-center border border-gray-100 dark:border-gray-700">
+                            <div className="w-full h-96 bg-gray-50 dark:bg-gray-800 rounded-3xl overflow-hidden border border-gray-100 dark:border-gray-700 flex items-center justify-center p-4">
                                 {product.image ? (
-                                    <Image src={product.image} alt={product.name} fill className="object-contain" unoptimized />
+                                    /* eslint-disable-next-line @next/next/no-img-element */
+                                    <img
+                                        src={product.image}
+                                        alt={product.name}
+                                        className="w-full h-full object-contain"
+                                    />
                                 ) : (
                                     <Package className="w-32 h-32 text-gray-200" />
                                 )}
                             </div>
                             <div className="grid grid-cols-4 gap-4">
                                 {[1, 2, 3, 4].map((i) => (
-                                    <div key={i} className="bg-gray-50 dark:bg-gray-800 rounded-xl aspect-square overflow-hidden border border-gray-100 dark:border-gray-700 cursor-pointer hover:border-green-500 hover:ring-2 hover:ring-green-500/20 transition-all flex items-center justify-center">
+                                    <div key={i} className="bg-gray-50 dark:bg-gray-800 rounded-xl aspect-square overflow-hidden border border-gray-100 dark:border-gray-700 cursor-pointer hover:border-green-500 hover:ring-2 hover:ring-green-500/20 transition-all flex items-center justify-center p-2">
                                         {product.image ? (
-                                            <Image src={product.image} alt="" fill className="object-contain" unoptimized />
+                                            /* eslint-disable-next-line @next/next/no-img-element */
+                                            <img src={product.image} alt="" className="w-full h-full object-contain" />
                                         ) : (
                                             <Package className="w-8 h-8 text-gray-200" />
                                         )}

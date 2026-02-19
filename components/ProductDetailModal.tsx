@@ -112,14 +112,13 @@ export default function ProductDetailModal({ product, onClose, initialQuantity =
                     {/* LEFT: Images */}
                     <div className="md:w-[45%] p-6">
                         {/* Main Image */}
-                        <div className="relative bg-gray-50 dark:bg-gray-700 rounded-xl overflow-hidden aspect-square mb-4 flex items-center justify-center">
+                        <div className="w-full h-64 sm:h-80 md:h-96 bg-gray-50 dark:bg-gray-700 rounded-xl overflow-hidden mb-4 flex-shrink-0 flex items-center justify-center border border-gray-100 dark:border-gray-600 p-4">
                             {product.image ? (
-                                <Image
+                                /* eslint-disable-next-line @next/next/no-img-element */
+                                <img
                                     src={product.image}
                                     alt={product.name}
-                                    fill
-                                    className="object-cover"
-                                    unoptimized
+                                    className="w-full h-full object-contain"
                                 />
                             ) : (
                                 <div className="text-gray-300 dark:text-gray-500 text-6xl">📦</div>
@@ -139,7 +138,8 @@ export default function ProductDetailModal({ product, onClose, initialQuantity =
                                             : "border-gray-200 dark:border-gray-600 hover:border-green-300"
                                             }`}
                                     >
-                                        <Image src={img} alt={`${product.name} ${idx + 1}`} fill className="object-cover" unoptimized />
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img src={img} alt={`${product.name} ${idx + 1}`} className="w-full h-full object-cover" />
                                     </button>
                                 ))}
                             </div>
