@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { useSession, signOut } from "next-auth/react";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -36,12 +37,31 @@ export default function DashboardPage() {
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const profileDropdownRef = useRef<HTMLDivElement>(null);
 
+  const { data: session, status } = useSession();
+
   useEffect(() => {
+    // Session yükleniyorsa bekle
+    if (status === "loading") return;
+
     if (typeof window !== "undefined") {
+      // Önce session storage kontrol et
       const storedUser = sessionStorage.getItem("user");
       const storedEmail = sessionStorage.getItem("userEmail");
 
+      // Eğer session storage boşsa ama NextAuth session doluysa (OAuth girişi), bilgileri oradan al
+      if ((!storedUser || !storedEmail) && session?.user) {
+        setUser({
+          email: session.user.email,
+          name: session.user.name,
+          // Diğer gerekli alanları mock veya boş geçebiliriz, esas olan email
+        });
+        setUserEmail(session.user.email || "");
+        setLoading(false);
+        return;
+      }
+
       if (!storedUser || !storedEmail) {
+        // Hem storage hem session boşsa login'e at
         router.push("/");
         return;
       }
@@ -55,7 +75,7 @@ export default function DashboardPage() {
         router.push("/");
       }
     }
-  }, [router]);
+  }, [router, status, session]);
 
   // Close profile dropdown when clicking outside
   useEffect(() => {
@@ -68,14 +88,14 @@ export default function DashboardPage() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     if (typeof window !== "undefined") {
-      sessionStorage.removeItem("user");
-      sessionStorage.removeItem("userEmail");
+      sessionStorage.clear();
       localStorage.removeItem("rememberMe");
       localStorage.removeItem("userEmail");
     }
-    router.push("/");
+    // NextAuth session'ı kapat ve ana sayfaya yönlendir
+    await signOut({ callbackUrl: "/" });
   };
 
   if (loading) {

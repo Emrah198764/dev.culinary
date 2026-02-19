@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { signIn } from "next-auth/react";
+import { signIn, useSession } from "next-auth/react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +23,83 @@ export default function LoginPage() {
   const errorText =
     typeof error === "string" ? error : (error as any)?.message || JSON.stringify(error);
 
+  const { data: session, status } = useSession();
+
+  // Handle OAuth Callback / Session Check
+  useEffect(() => {
+    // If authenticated via OAuth (e.g. Google), check lead status
+    if (status === "authenticated" && session?.user?.email) {
+      // Only check if we are not already loading (e.g. manual login in progress)
+      // and checking if we haven't already verified this user in this session
+      if (!loading) {
+        // We use a small timeout or check to avoid conflict on initial load
+        handleLeadCheck(session.user.email);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, session]);
+
+  const handleLeadCheck = async (email: string) => {
+    // Note: We don't check 'loading' here to allow handleSubmit to call this.
+    // The caller is responsible for setting loading=true if needed, or we set it here.
+    setLoading(true);
+
+    try {
+      sessionStorage.setItem("userEmail", email);
+
+      const leadCheckResponse = await fetch("/api/erp/check-lead", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+
+      const leadCheckData = await leadCheckResponse.json();
+
+      if (!leadCheckData.hasLead) {
+        router.push("/register/services");
+        return;
+      }
+
+      const lead = leadCheckData.lead;
+      if (!leadCheckData.isRegistrationCompleted) {
+        if (lead.custom_registration_status === "Completed" || lead.custom_registration_status === "E-Signature Signed") {
+          router.push("/dashboard");
+          return;
+        }
+
+        if (lead.custom_registration_status === "In Progress" || lead.custom_registration_status === "Not Started") {
+          router.push("/register/services");
+          return;
+        }
+
+        let redirectPath = "/register/services";
+        let hasServices = false;
+        if (lead.custom_selected_services) {
+          try {
+            const services = JSON.parse(lead.custom_selected_services);
+            if (Array.isArray(services) && services.length > 0) hasServices = true;
+          } catch (e) { }
+        }
+
+        if (hasServices && lead.custom_company_type) {
+          redirectPath = "/register/company-information";
+        } else if (hasServices) {
+          redirectPath = "/register/registration-documents";
+        }
+        router.push(redirectPath);
+        return;
+      }
+
+      router.push("/dashboard");
+
+    } catch (error) {
+      console.error("Error checking lead:", error);
+      setError(t("login.errorOccurred"));
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
@@ -31,9 +108,7 @@ export default function LoginPage() {
     try {
       const response = await fetch("/api/auth/login", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
 
@@ -43,9 +118,7 @@ export default function LoginPage() {
         throw new Error(data.error || t("login.errorInvalidCredentials"));
       }
 
-      // Başarılı giriş
       if (rememberMe) {
-        // Remember me seçildiyse localStorage'a kaydet
         localStorage.setItem("rememberMe", "true");
         localStorage.setItem("userEmail", email);
       } else {
@@ -53,84 +126,13 @@ export default function LoginPage() {
         localStorage.removeItem("userEmail");
       }
 
-      // Session storage'a kullanıcı bilgisini kaydet
       sessionStorage.setItem("user", JSON.stringify(data.user));
-      // API response email dönmüyor, input email'i kullan
-      sessionStorage.setItem("userEmail", email);
 
-      // Başarılı giriş sonrası Lead kontrolü yap
-      try {
-        const leadCheckResponse = await fetch("/api/erp/check-lead", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ email }),
-        });
+      // Lead control
+      await handleLeadCheck(email);
 
-        const leadCheckData = await leadCheckResponse.json();
-
-        // Eğer Lead yoksa, services sayfasına yönlendir (ilk sayfa)
-        if (!leadCheckData.hasLead) {
-          router.push("/register/services");
-          return;
-        }
-
-        // Lead varsa ama registration tamamlanmamışsa, registration sayfalarına yönlendir
-        if (!leadCheckData.isRegistrationCompleted) {
-          // Hangi adımda kaldığını belirle (yeni sıralama)
-          const lead = leadCheckData.lead;
-
-          // Eğer registration status "Completed" veya "E-Signature Signed" ise, dashboard'a git
-          if (lead.custom_registration_status === "Completed" || lead.custom_registration_status === "E-Signature Signed") {
-            router.push("/dashboard");
-            return;
-          }
-
-          // Eğer registration status "In Progress" veya "Not Started" ise, ilk sayfaya (services) yönlendir
-          if (lead.custom_registration_status === "In Progress" || lead.custom_registration_status === "Not Started") {
-            router.push("/register/services");
-            return;
-          }
-
-          let redirectPath = "/register/services"; // Default: step 1 (Services)
-
-          // Step 1: Services seçilmiş mi kontrol et
-          let hasServices = false;
-          if (lead.custom_selected_services) {
-            try {
-              const services = JSON.parse(lead.custom_selected_services);
-              if (Array.isArray(services) && services.length > 0) {
-                hasServices = true;
-              }
-            } catch (e) {
-              // JSON parse hatası, services yok demektir
-            }
-          }
-
-          // Step 2: Documents bilgileri var mı kontrol et
-          if (hasServices && lead.custom_company_type) {
-            redirectPath = "/register/company-information"; // Step 3 (son sayfa)
-          } else if (hasServices) {
-            // Services var ama documents yok
-            redirectPath = "/register/registration-documents"; // Step 2
-          }
-          // else: Services yok, zaten default olarak "/register/services"
-
-          router.push(redirectPath);
-          return;
-        }
-
-        // Registration tamamlanmışsa dashboard'a yönlendir
-        router.push("/dashboard");
-      } catch (leadCheckError) {
-        console.error("Error checking lead:", leadCheckError);
-        // Lead kontrolü başarısız olursa, güvenli tarafta kalıp ilk sayfaya (services) yönlendir
-        router.push("/register/services");
-      }
     } catch (err: any) {
       setError(err.message || t("login.errorOccurred"));
-    } finally {
       setLoading(false);
     }
   };
@@ -250,22 +252,12 @@ export default function LoginPage() {
                   <span className="font-semibold text-gray-700">Continue with Apple</span>
                 </Button>
 
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => signIn('facebook', { callbackUrl: '/register?callbackSuccess=true&provider=facebook' })}
-                  className="w-full flex items-center justify-center gap-3 border-gray-300 h-11 rounded-full hover:bg-gray-50 transition-colors"
-                >
-                  <svg className="w-5 h-5" viewBox="0 0 24 24" fill="#1877F2">
-                    <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
-                  </svg>
-                  <span className="font-semibold text-gray-700">Continue with Facebook</span>
-                </Button>
+
 
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => signIn('google', { callbackUrl: '/register?callbackSuccess=true&provider=google' })}
+                  onClick={() => signIn('google', { callbackUrl: '/' })}
                   className="w-full flex items-center justify-center gap-3 border-gray-300 h-11 rounded-full hover:bg-gray-50 transition-colors"
                 >
                   <svg className="w-5 h-5" viewBox="0 0 24 24">
