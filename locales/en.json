@@ -31,7 +31,9 @@
     "noAccount": "Don't have an account?",
     "signUp": "Sign Up",
     "errorInvalidCredentials": "Login failed. Please check your credentials.",
-    "errorOccurred": "An error occurred while logging in"
+    "errorOccurred": "An error occurred while logging in",
+    "alreadyLoggedIn": "You are already logged in as",
+    "goToDashboard": "Go to Dashboard"
   },
   "signup": {
     "title": "Sign Up",
