@@ -74,7 +74,7 @@ export function RegistrationProvider({ children }: { children: ReactNode }) {
   };
 
   const goToStep = (step: number) => {
-    if (step >= 1 && step <= 3) {
+    if (step >= 1 && step <= 2) {
       updateFormData({ currentStep: step });
     }
   };

@@ -31,7 +31,9 @@
     "noAccount": "Don't have an account?",
     "signUp": "Sign Up",
     "errorInvalidCredentials": "Login failed. Please check your credentials.",
-    "errorOccurred": "An error occurred while logging in"
+    "errorOccurred": "An error occurred while logging in",
+    "alreadyLoggedIn": "You are already logged in as",
+    "goToDashboard": "Go to Dashboard"
   },
   "signup": {
     "title": "Sign Up",
@@ -209,6 +211,7 @@
       "enterEmail": "Enter Email",
       "enterPhone": "Enter Phone Number",
       "differentContact": "Different contact details of the contact person",
+      "differentBusinessAddress": "Different business address",
       "contactPerson": "Contact Person",
       "enterContactPerson": "Enter Contact Person Name",
       "fillRequiredFields": "Please fill in required fields",
@@ -611,6 +614,7 @@
     "freshnessGuaranteed": "100% Quality & Freshness Guaranteed"
   },
   "brandProgressBar": {
+    "services": "SERVICES",
     "brandSelection": "BRAND SELECTION",
     "deliveryMethod": "DELIVERY METHOD",
     "agreements": "AGREEMENTS"
@@ -670,7 +674,12 @@
     "thursday": "Thursday",
     "friday": "Friday",
     "saturday": "Saturday",
-    "sunday": "Sunday"
+    "sunday": "Sunday",
+    "postcodeLabel": "Postcode",
+    "kmLabel": "Km",
+    "deliveryPriceLabel": "Delivery Price",
+    "minimumOrderLabel": "Minimum Order",
+    "deletePostcode": "Delete"
   },
   "agreements": {
     "title": "Agreements",
@@ -717,6 +726,39 @@
     "toastSaveBrandError": "Error saving brand data. Please try again.",
     "toastRegistrationComplete": "Brand registration completed! Redirecting to dashboard...",
     "toastGeneralError": "An error occurred. Please try again.",
-    "toastDownloading": "Downloading {name} PDF..."
+    "toastDownloading": "Downloading {name} PDF...",
+    "paymentTitle": "Payment Information",
+    "commonInfoNote": "common information will be added",
+    "paymentSubtitle": "Please provide your company payment information details",
+    "cardLabel": "CARD",
+    "cardUploadHint": "You can upload multiple files. If your ID card does not contain both the front and back in one file, please upload both sides separately.",
+    "dragDropHint": "Drag and drop files here",
+    "orHint": "or",
+    "upload": "Upload",
+    "takePhoto": "Take Photo",
+    "fileSizeFormatHint": "Maximum file size: 5MB. Accepted formats: PDF, JPG, PNG",
+    "accountHolder": "Account Holder",
+    "accountHolderPlaceholder": "Enter",
+    "iban": "IBAN",
+    "ibanPlaceholder": "Enter",
+    "ibanInvalidError": "Please enter a valid IBAN",
+    "bic": "BIC",
+    "bicPlaceholder": "Enter",
+    "verify": "Verify",
+    "verifying": "Verifying...",
+    "verified": "Verified",
+    "submit": "Submit",
+    "toastPaymentInfoMissing": "Please enter Account Holder and IBAN",
+    "toastPaymentVerified": "Payment information verified successfully",
+    "toastPhotoCaptured": "Photo captured successfully",
+    "toastFileUploaded": "File uploaded successfully",
+    "toastVerifyPaymentFirst": "Please verify your payment information before submitting",
+    "yzOkumaNote": "AI Scanning must be active",
+    "dogrulamaOlmalı": "Validation required",
+    "verifySubmitNote": "Verify to enable submit",
+    "mailKontrolNote": "Check your email warning",
+    "businessListNote": "Will business adding continue list",
+    "pdfViewerArea": "pdf viewer area",
+    "termsText3": "By proceeding, you agree to our privacy policy and data handling practices."
   }
 }

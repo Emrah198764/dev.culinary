@@ -31,7 +31,9 @@
     "noAccount": "Noch kein Konto?",
     "signUp": "Registrieren",
     "errorInvalidCredentials": "Anmeldung fehlgeschlagen. Bitte überprüfen Sie Ihre Anmeldedaten.",
-    "errorOccurred": "Beim Anmelden ist ein Fehler aufgetreten"
+    "errorOccurred": "Beim Anmelden ist ein Fehler aufgetreten",
+    "alreadyLoggedIn": "Sie sind bereits eingeloggt als",
+    "goToDashboard": "Zum Dashboard"
   },
   "signup": {
     "title": "Registrieren",
@@ -209,6 +211,7 @@
       "enterEmail": "E-Mail eingeben",
       "enterPhone": "Telefonnummer eingeben",
       "differentContact": "Abweichende Kontaktdaten der Kontaktperson",
+      "differentBusinessAddress": "Abweichende Betriebsadresse",
       "contactPerson": "Kontaktperson",
       "enterContactPerson": "Name der Kontaktperson eingeben",
       "fillRequiredFields": "Bitte füllen Sie alle Pflichtfelder aus",
@@ -611,6 +614,7 @@
     "freshnessGuaranteed": "100% Qualitäts- & Frischegarantie"
   },
   "brandProgressBar": {
+    "services": "DIENSTLEISTUNGEN",
     "brandSelection": "MARKENAUSWAHL",
     "deliveryMethod": "LIEFERMETHODE",
     "agreements": "VEREINBARUNGEN"
@@ -670,7 +674,12 @@
     "thursday": "Donnerstag",
     "friday": "Freitag",
     "saturday": "Samstag",
-    "sunday": "Sonntag"
+    "sunday": "Sonntag",
+    "postcodeLabel": "Postleitzahl",
+    "kmLabel": "Km",
+    "deliveryPriceLabel": "Lieferpreis",
+    "minimumOrderLabel": "Mindestbestellung",
+    "deletePostcode": "Löschen"
   },
   "agreements": {
     "title": "Vereinbarungen",
@@ -717,6 +726,39 @@
     "toastSaveBrandError": "Fehler beim Speichern der Markendaten. Bitte versuchen Sie es erneut.",
     "toastRegistrationComplete": "Markenregistrierung abgeschlossen! Weiterleitung zum Dashboard...",
     "toastGeneralError": "Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",
-    "toastDownloading": "{name} PDF wird heruntergeladen..."
+    "toastDownloading": "{name} PDF wird heruntergeladen...",
+    "paymentTitle": "Zahlungsinformationen",
+    "commonInfoNote": "gemeinsame Informationen werden hinzugefügt",
+    "paymentSubtitle": "Bitte geben Sie die Zahlungsinformationen Ihres Unternehmens an",
+    "cardLabel": "KARTE",
+    "cardUploadHint": "Sie können mehrere Dateien hochladen. Wenn Ihr Ausweis nicht beide Seiten in einer Datei enthält, laden Sie bitte beide Seiten separat hoch.",
+    "dragDropHint": "Dateien hierher ziehen",
+    "orHint": "oder",
+    "upload": "Hochladen",
+    "takePhoto": "Foto machen",
+    "fileSizeFormatHint": "Maximale Dateigröße: 5MB. Akzeptierte Formate: PDF, JPG, PNG",
+    "accountHolder": "Kontoinhaber",
+    "accountHolderPlaceholder": "Eingeben",
+    "iban": "IBAN",
+    "ibanPlaceholder": "Eingeben",
+    "ibanInvalidError": "Bitte geben Sie eine gültige IBAN ein",
+    "bic": "BIC",
+    "bicPlaceholder": "Eingeben",
+    "verify": "Verifizieren",
+    "verifying": "Verifizierung...",
+    "verified": "Verifiziert",
+    "submit": "Absenden",
+    "toastPaymentInfoMissing": "Bitte Kontoinhaber und IBAN eingeben",
+    "toastPaymentVerified": "Zahlungsinformationen erfolgreich verifiziert",
+    "toastPhotoCaptured": "Foto erfolgreich aufgenommen",
+    "toastFileUploaded": "Datei erfolgreich hochgeladen",
+    "toastVerifyPaymentFirst": "Bitte verifizieren Sie Ihre Zahlungsinformationen vor dem Absenden",
+    "yzOkumaNote": "KI-Scanning muss aktiv sein",
+    "dogrulamaOlmalı": "Validierung erforderlich",
+    "verifySubmitNote": "Verifizieren um Senden zu aktivieren",
+    "mailKontrolNote": "E-Mail-Warnung prüfen",
+    "businessListNote": "Wird das Hinzufügen von Geschäften fortgesetzt Liste",
+    "pdfViewerArea": "PDF-Anzeigebereich",
+    "termsText3": "Indem Sie fortfahren, stimmen Sie unserer Datenschutzrichtlinie und unseren Datenverarbeitungspraktiken zu."
   }
 }

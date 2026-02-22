@@ -49,6 +49,13 @@ interface BusinessRegion {
   loading?: boolean;
 }
 
+interface PostcodeSettings {
+  postcode: string;
+  km: string;
+  deliveryPrice: string;
+  minimumOrder: string;
+}
+
 interface BreakTime {
   from: string;
   to: string;
@@ -107,6 +114,7 @@ export default function DeliveryMethodPage() {
   const [deliveryType, setDeliveryType] = useState<string>("own-delivery");
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [businessRegions, setBusinessRegions] = useState<{ [key: number]: BusinessRegion }>({});
+  const [postcodeSettings, setPostcodeSettings] = useState<{ [key: number]: PostcodeSettings[] }>({});
   const [loading, setLoading] = useState(false);
   const [loadingBusinesses, setLoadingBusinesses] = useState(true);
 
@@ -155,16 +163,52 @@ export default function DeliveryMethodPage() {
       const data = await res.json();
 
       if (data.success) {
+        const postcodes = data.postcodes || [];
         setBusinessRegions((prev) => ({
           ...prev,
           [index]: {
             ...prev[index],
-            postCodes: data.postcodes || [],
+            postCodes: postcodes,
             lat: data.center?.lat,
             lng: data.center?.lng,
             loading: false,
           },
         }));
+
+        // Generate postcode settings for each postcode
+        setPostcodeSettings((prev) => {
+          const existingSettings = prev[index] || [];
+          const existingMap = new Map(existingSettings.map(s => [s.postcode, s]));
+
+          const newSettings = postcodes.map((pc: string, pcIndex: number) => {
+            if (existingMap.has(pc)) {
+              return existingMap.get(pc)!;
+            }
+
+            // Merkez/ilk postcode için 0 mesafe, diğerleri için radius içinde rastgele gerçekçi mesafe
+            let kmValue = "0,00";
+            if (pcIndex > 0) {
+              const randomKm = (Math.random() * (radius - 0.5) + 0.5).toFixed(2);
+              kmValue = randomKm.replace(".", ",");
+            }
+
+            return {
+              postcode: pc,
+              km: kmValue,
+              deliveryPrice: "10,00 \u20ac",
+              minimumOrder: "10,00 \u20ac",
+            };
+          });
+
+          // Mesafeye göre (km) artan sırada sırala
+          const sortedSettings = newSettings.sort((a: PostcodeSettings, b: PostcodeSettings) => {
+            const distA = parseFloat(a.km.replace(",", "."));
+            const distB = parseFloat(b.km.replace(",", "."));
+            return distA - distB;
+          });
+
+          return { ...prev, [index]: sortedSettings };
+        });
       } else {
         setBusinessRegions((prev) => ({
           ...prev,
@@ -463,6 +507,7 @@ export default function DeliveryMethodPage() {
 
     localStorage.setItem("deliveryMethod", deliveryType);
     localStorage.setItem("businessRegions", JSON.stringify(businessRegions));
+    localStorage.setItem("postcodeSettings", JSON.stringify(postcodeSettings));
     localStorage.setItem("weeklySchedule", JSON.stringify(weeklySchedule));
     localStorage.setItem("holidayExceptions", JSON.stringify(holidayExceptions));
     router.push("/brand-register/agreements");
@@ -479,7 +524,7 @@ export default function DeliveryMethodPage() {
         <LanguageSwitcher />
       </div>
 
-      <BrandProgressBar currentStep={2} />
+      <BrandProgressBar currentStep={3} />
 
       <div className="max-w-6xl mx-auto px-4 py-6">
         <Card className="shadow-lg">
@@ -564,6 +609,7 @@ export default function DeliveryMethodPage() {
                           </div>
                         </div>
 
+                        {/* PostCodes in radius - count label */}
                         <div>
                           <Label className="text-sm font-semibold text-gray-700">
                             {t("deliveryMethod.postCodesInRadius")}{" "}
@@ -573,19 +619,6 @@ export default function DeliveryMethodPage() {
                                 : t("deliveryMethod.found").replace("{count}", String(businessRegions[index]?.postCodes?.length || 0))})
                             </span>
                           </Label>
-                          <div className="mt-1 p-3 bg-gray-50 rounded-lg border max-h-24 overflow-y-auto">
-                            {businessRegions[index]?.loading ? (
-                              <p className="text-xs text-gray-400">{t("deliveryMethod.loadingPostcodes")}</p>
-                            ) : businessRegions[index]?.postCodes?.length > 0 ? (
-                              <p className="text-xs text-gray-600">
-                                {businessRegions[index]?.postCodes?.join(", ") || ""}
-                              </p>
-                            ) : (
-                              <p className="text-xs text-gray-400">
-                                {t("deliveryMethod.enterPostcodeHint")}
-                              </p>
-                            )}
-                          </div>
                         </div>
                       </div>
                     ))}
@@ -604,7 +637,104 @@ export default function DeliveryMethodPage() {
               </div>
             </div>
 
-            {/* Delivery Hours Section */}
+            {/* Postcode Rows - Each postcode as a separate row */}
+            {businesses.map((business, bIndex) => {
+              const settings = postcodeSettings[bIndex] || [];
+              if (settings.length === 0 && !businessRegions[bIndex]?.loading) return null;
+
+              return (
+                <div key={`postcodes-${bIndex}`} className="mb-8">
+                  {businessRegions[bIndex]?.loading ? (
+                    <div className="text-center py-4 text-gray-500 text-sm">
+                      {t("deliveryMethod.loadingPostcodes")}
+                    </div>
+                  ) : settings.length > 0 ? (
+                    <div>
+                      {/* Header Row */}
+                      <div className="grid grid-cols-[1fr_80px_120px_120px_40px] gap-3 mb-2">
+                        <Label className="text-sm font-bold text-gray-700">
+                          {t("deliveryMethod.postcodeLabel")}
+                        </Label>
+                        <Label className="text-sm font-bold text-gray-700">
+                          {t("deliveryMethod.kmLabel")}
+                        </Label>
+                        <Label className="text-sm font-bold text-gray-700">
+                          {t("deliveryMethod.deliveryPriceLabel")}
+                        </Label>
+                        <Label className="text-sm font-bold text-gray-700">
+                          {t("deliveryMethod.minimumOrderLabel")}
+                        </Label>
+                        <div></div>
+                      </div>
+
+                      {/* Postcode Rows */}
+                      <div className="space-y-2 max-h-[400px] overflow-y-auto">
+                        {settings.map((setting, pcIndex) => (
+                          <div
+                            key={`${bIndex}-${setting.postcode}`}
+                            className="grid grid-cols-[1fr_80px_120px_120px_40px] gap-3 items-center"
+                          >
+                            <Input
+                              value={setting.postcode}
+                              readOnly
+                              className="bg-gray-50 text-sm"
+                            />
+                            <Input
+                              value={setting.km}
+                              onChange={(e) => {
+                                setPostcodeSettings((prev) => {
+                                  const updated = [...(prev[bIndex] || [])];
+                                  updated[pcIndex] = { ...updated[pcIndex], km: e.target.value };
+                                  return { ...prev, [bIndex]: updated };
+                                });
+                              }}
+                              className="text-sm"
+                            />
+                            <Input
+                              value={setting.deliveryPrice}
+                              onChange={(e) => {
+                                setPostcodeSettings((prev) => {
+                                  const updated = [...(prev[bIndex] || [])];
+                                  updated[pcIndex] = { ...updated[pcIndex], deliveryPrice: e.target.value };
+                                  return { ...prev, [bIndex]: updated };
+                                });
+                              }}
+                              className="text-sm"
+                            />
+                            <Input
+                              value={setting.minimumOrder}
+                              onChange={(e) => {
+                                setPostcodeSettings((prev) => {
+                                  const updated = [...(prev[bIndex] || [])];
+                                  updated[pcIndex] = { ...updated[pcIndex], minimumOrder: e.target.value };
+                                  return { ...prev, [bIndex]: updated };
+                                });
+                              }}
+                              className="text-sm"
+                            />
+                            <button
+                              onClick={() => {
+                                setPostcodeSettings((prev) => {
+                                  const updated = [...(prev[bIndex] || [])];
+                                  updated.splice(pcIndex, 1);
+                                  return { ...prev, [bIndex]: updated };
+                                });
+                              }}
+                              className="text-red-400 hover:text-red-600 flex items-center justify-center"
+                              title={t("deliveryMethod.deletePostcode")}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
+
+            {/* Delivery Hours Section (Commented out for now)
             <div className="border-t pt-8">
               <h2 className="text-xl font-bold text-gray-900 mb-2">
                 {t("deliveryMethod.deliveryHours")}
@@ -620,15 +750,12 @@ export default function DeliveryMethodPage() {
                   const schedule = weeklySchedule[day];
                   return (
                     <div key={day}>
-                      {/* Main Day Row */}
                       <div
                         className={`flex items-center gap-4 p-3 rounded-lg border ${schedule.isOpen ? "bg-white border-orange-200" : "bg-gray-50 border-gray-200"
                           }`}
                       >
-                        {/* Day Name */}
                         <div className="w-28 font-medium text-gray-700">{t(DAY_KEYS[day])}</div>
 
-                        {/* Open Checkbox */}
                         <div className="flex items-center gap-2">
                           <Checkbox
                             id={`${day}-open`}
@@ -642,7 +769,6 @@ export default function DeliveryMethodPage() {
                           </Label>
                         </div>
 
-                        {/* Time Inputs - Only show if open */}
                         {schedule.isOpen && (
                           <>
                             <div className="flex items-center gap-2">
@@ -686,7 +812,6 @@ export default function DeliveryMethodPage() {
                         )}
                       </div>
 
-                      {/* Break Times */}
                       {schedule.isOpen &&
                         schedule.breaks.map((breakTime, breakIndex) => (
                           <div
@@ -741,16 +866,13 @@ export default function DeliveryMethodPage() {
                 })}
               </div>
 
-              {/* Holiday Exceptions */}
               <div className="mt-8">
                 <h3 className="font-semibold text-gray-800 mb-4">{t("deliveryMethod.holidayExceptions")}</h3>
 
-                {/* Add Exception Form */}
                 <div className="p-4 bg-gray-50 rounded-lg border mb-4">
                   <h4 className="font-medium text-gray-700 mb-4">{t("deliveryMethod.exceptionDetails")}</h4>
 
                   <div className="flex flex-wrap items-end gap-4">
-                    {/* Exception Name */}
                     <div>
                       <Label className="text-sm text-gray-600">{t("deliveryMethod.exceptionName")}</Label>
                       <Input
@@ -763,7 +885,6 @@ export default function DeliveryMethodPage() {
                       />
                     </div>
 
-                    {/* Date */}
                     <div>
                       <Label className="text-sm text-gray-600">{t("deliveryMethod.date")}</Label>
                       <div className="relative mt-1">
@@ -779,7 +900,6 @@ export default function DeliveryMethodPage() {
                       </div>
                     </div>
 
-                    {/* From */}
                     <div>
                       <Label className="text-sm text-gray-600">{t("deliveryMethod.from")}</Label>
                       <div className="relative mt-1">
@@ -795,7 +915,6 @@ export default function DeliveryMethodPage() {
                       </div>
                     </div>
 
-                    {/* To */}
                     <div>
                       <Label className="text-sm text-gray-600">{t("deliveryMethod.to")}</Label>
                       <div className="relative mt-1">
@@ -811,7 +930,6 @@ export default function DeliveryMethodPage() {
                       </div>
                     </div>
 
-                    {/* Add Button */}
                     <button
                       onClick={addException}
                       className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg flex items-center gap-1 text-sm font-medium"
@@ -822,7 +940,6 @@ export default function DeliveryMethodPage() {
                   </div>
                 </div>
 
-                {/* Exception List */}
                 {holidayExceptions.length > 0 && (
                   <div className="space-y-2">
                     {holidayExceptions.map((exception) => {
@@ -831,16 +948,14 @@ export default function DeliveryMethodPage() {
                         <div
                           key={exception.id}
                           className={`flex items-center gap-4 p-3 rounded-lg border ${expired
-                              ? "bg-gray-50 border-gray-200"
-                              : "bg-orange-50 border-orange-200"
+                            ? "bg-gray-50 border-gray-200"
+                            : "bg-orange-50 border-orange-200"
                             }`}
                         >
-                          {/* Exception Name */}
                           <div className="w-36 font-medium text-gray-700">
                             {exception.name}
                           </div>
 
-                          {/* Date */}
                           <div className="flex items-center gap-2">
                             <span className="text-sm text-gray-500">{t("deliveryMethod.date")}</span>
                             <div className="relative">
@@ -854,7 +969,6 @@ export default function DeliveryMethodPage() {
                             </div>
                           </div>
 
-                          {/* From */}
                           <div className="flex items-center gap-2">
                             <span className="text-sm text-gray-500">{t("deliveryMethod.from")}</span>
                             <div className="relative">
@@ -868,7 +982,6 @@ export default function DeliveryMethodPage() {
                             </div>
                           </div>
 
-                          {/* To */}
                           <div className="flex items-center gap-2">
                             <span className="text-sm text-gray-500">{t("deliveryMethod.to")}</span>
                             <div className="relative">
@@ -882,7 +995,6 @@ export default function DeliveryMethodPage() {
                             </div>
                           </div>
 
-                          {/* Actions */}
                           <div className="ml-auto flex items-center gap-2">
                             {expired ? (
                               <span className="px-3 py-1 bg-gray-200 text-gray-600 text-xs font-medium rounded">
@@ -910,6 +1022,7 @@ export default function DeliveryMethodPage() {
                 )}
               </div>
             </div>
+            */}
 
             {/* Navigation Buttons */}
             <div className="mt-8 flex justify-between">

@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import RegisterButton from "@/components/RegisterButton";
 import BrandProgressBar from "@/components/BrandProgressBar";
@@ -209,6 +210,10 @@ export default function BrandSelectionPage() {
     return isPlatformMaxReached(platformId);
   };
 
+  const handleBack = () => {
+    router.push("/brand-register/services");
+  };
+
   // Next butonu
   const handleNext = () => {
     const hasValidSelection = selections.some((s) => s.platforms.length > 0);
@@ -229,7 +234,7 @@ export default function BrandSelectionPage() {
         <LanguageSwitcher />
       </div>
 
-      <BrandProgressBar currentStep={1} />
+      <BrandProgressBar currentStep={2} />
 
       <div className="max-w-6xl mx-auto px-4 py-6">
         <Card className="shadow-lg">
@@ -379,8 +384,11 @@ export default function BrandSelectionPage() {
               </div>
             )}
 
-            {/* Next Button */}
-            <div className="mt-8 flex justify-center">
+            {/* Navigation Buttons */}
+            <div className="mt-8 flex justify-center gap-4">
+              <Button onClick={handleBack} variant="outline" className="px-8 h-[50px] w-[200px]">
+                {t("common.back")}
+              </Button>
               <RegisterButton
                 type="button"
                 onClick={handleNext}

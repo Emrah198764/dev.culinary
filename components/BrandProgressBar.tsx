@@ -17,9 +17,10 @@ export default function BrandProgressBar({ currentStep, steps }: BrandProgressBa
   const { t } = useLanguage();
 
   const defaultSteps: Step[] = [
-    { number: 1, title: t("brandProgressBar.brandSelection") },
-    { number: 2, title: t("brandProgressBar.deliveryMethod") },
-    { number: 3, title: t("brandProgressBar.agreements") },
+    { number: 1, title: t("brandProgressBar.services") },
+    { number: 2, title: t("brandProgressBar.brandSelection") },
+    { number: 3, title: t("brandProgressBar.deliveryMethod") },
+    { number: 4, title: t("brandProgressBar.agreements") },
   ];
 
   const resolvedSteps = steps || defaultSteps;
@@ -59,7 +60,7 @@ export default function BrandProgressBar({ currentStep, steps }: BrandProgressBa
               {/* Connector Line */}
               {index < resolvedSteps.length - 1 && (
                 <div
-                  className={`w-24 h-0.5 mx-2 mt-6 ${isCompleted ? "bg-green-500" : "bg-gray-200"
+                  className={`w-16 h-0.5 mx-2 mt-6 ${isCompleted ? "bg-green-500" : "bg-gray-200"
                     }`}
                 />
               )}

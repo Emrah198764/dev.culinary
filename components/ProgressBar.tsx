@@ -11,9 +11,8 @@ export default function ProgressBar() {
   const currentStep = formData.currentStep;
 
   const steps = [
-    { number: 1, label: t("progressBar.services") },
-    { number: 2, label: t("progressBar.registrationDocuments") },
-    { number: 3, label: t("progressBar.companyInformation") },
+    { number: 1, label: t("progressBar.registrationDocuments") },
+    { number: 2, label: t("progressBar.companyInformation") },
   ];
 
   return (

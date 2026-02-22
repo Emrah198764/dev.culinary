@@ -7,8 +7,8 @@ export default function BrandRegisterPage() {
   const router = useRouter();
 
   useEffect(() => {
-    // Ana sayfa brand-selection'a yönlendir
-    router.replace("/brand-register/brand-selection");
+    // Ana sayfa services'a yönlendir (ilk adım)
+    router.replace("/brand-register/services");
   }, [router]);
 
   return (
