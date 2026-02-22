@@ -63,6 +63,7 @@ export default function CompanyInformationPage() {
       postalCode: "",
       federalState: "",
       country: "",
+      differentAddress: false,
     },
   ]);
 
@@ -83,6 +84,7 @@ export default function CompanyInformationPage() {
         postalCode: "",
         federalState: "",
         country: "",
+        differentAddress: false,
       },
     ]);
   };
@@ -139,6 +141,34 @@ export default function CompanyInformationPage() {
     // Sonsuz döngüyü önlemek için formData.restaurants dependency array'e eklenmemeli
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [restaurantCount, formData.currentStep, goToStep, updateFormData]);
+
+  // Şirket adresi değiştiğinde "Aynı adres" olan (farklı adres seçilmemiş) işletmeleri güncelle
+  useEffect(() => {
+    setBusinesses(prev => {
+      const needsUpdate = prev.some(b => !b.differentAddress);
+      if (!needsUpdate) return prev;
+
+      return prev.map(b => {
+        if (!b.differentAddress) {
+          return {
+            ...b,
+            street: formData.companyInfo.street || "",
+            city: formData.companyInfo.city || "",
+            postalCode: formData.companyInfo.zipCode || "",
+            federalState: formData.companyInfo.federalState || "",
+            country: formData.companyInfo.country || "",
+          };
+        }
+        return b;
+      });
+    });
+  }, [
+    formData.companyInfo.street,
+    formData.companyInfo.city,
+    formData.companyInfo.zipCode,
+    formData.companyInfo.federalState,
+    formData.companyInfo.country
+  ]);
 
   useEffect(() => {
     if (hasCompletedSignup.current) return;
@@ -789,7 +819,7 @@ export default function CompanyInformationPage() {
                         </button>
                         <div className="space-y-6">
                           <h2 className="text-lg font-semibold text-gray-800">{t("register.company.businessInfoNumber").replace("{number}", String(index + 1))}</h2>
-                          {renderBusinessForm(index, business, updateBusiness, updateBusinessAddress, companyMainIso, t)}
+                          {renderBusinessForm(index, business, updateBusiness, updateBusinessAddress, companyMainIso, t, formData.companyInfo)}
                         </div>
                       </CardContent>
                     </Card>
@@ -798,7 +828,7 @@ export default function CompanyInformationPage() {
                   {index === 0 && (
                     <div className="space-y-6">
                       <h2 className="text-lg font-semibold text-gray-800">{t("register.company.businessInfoNumber").replace("{number}", "1")}</h2>
-                      {renderBusinessForm(index, business, updateBusiness, updateBusinessAddress, companyMainIso, t)}
+                      {renderBusinessForm(index, business, updateBusiness, updateBusinessAddress, companyMainIso, t, formData.companyInfo)}
                     </div>
                   )}
                 </div>
@@ -854,9 +884,24 @@ function renderBusinessForm(
   updateBusiness: any,
   updateBusinessAddress: any,
   defaultCompanyIso: Country,
-  t: (key: string) => string
+  t: (key: string) => string,
+  companyAddress: any
 ) {
   const currentCountryIso = getCountryIsoCode(business.country) || defaultCompanyIso;
+
+  const handleDifferentAddressToggle = (checked: boolean) => {
+    updateBusiness(index, "differentAddress", checked);
+    if (!checked) {
+      // "Aynı kalsın" dendiyse şirket adresini tekrar kopyala
+      updateBusinessAddress(index, {
+        street: companyAddress.street || "",
+        city: companyAddress.city || "",
+        postalCode: companyAddress.zipCode || "",
+        federalState: companyAddress.federalState || "",
+        country: companyAddress.country || "",
+      });
+    }
+  };
 
   return (
     <>
@@ -992,95 +1037,112 @@ function renderBusinessForm(
         </div>
       )}
 
-      <div className="space-y-6 border-t pt-6">
-        <h2 className="text-lg font-semibold text-gray-800">{t("register.company.businessAddressInfo").replace("{number}", String(index + 1))}</h2>
-
-        <div className="space-y-2">
-          <Label htmlFor={`businessStreet-${index}`} className="text-sm font-semibold text-gray-700">
-            {t("register.company.street")}
-          </Label>
-          <AddressAutocomplete
-            value={business.street}
-            onChange={(address, details) => {
-              if (details) {
-                updateBusinessAddress(index, {
-                  street: details.street || address,
-                  city: details.city,
-                  postalCode: details.postalCode,
-                  country: details.country,
-                  federalState: details.federalState
-                });
-              } else {
-                updateBusiness(index, "street", address);
-              }
-            }}
-            placeholder={t("register.company.enterLocation")}
-            className="w-full"
-          />
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor={`businessCity-${index}`} className="text-sm font-semibold text-gray-700">
-              {t("register.company.city")}
-            </Label>
-            <AddressAutocomplete
-              value={business.city}
-              onChange={(address) => updateBusiness(index, "city", address)}
-              placeholder={t("register.company.enterCity")}
-              className="w-full"
-              fieldType="city"
-              countryRestriction={business.country}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor={`businessPostalCode-${index}`} className="text-sm font-semibold text-gray-700">
-              {t("register.company.postalCode")}
-            </Label>
-            <AddressAutocomplete
-              value={business.postalCode}
-              onChange={(address) => updateBusiness(index, "postalCode", address)}
-              placeholder={t("register.company.enterPostalCode")}
-              className="w-full"
-              fieldType="postalCode"
-              countryRestriction={business.country}
-            />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor={`businessState-${index}`} className="text-sm font-semibold text-gray-700">
-              {t("register.company.federalState")} <span className="text-red-500">*</span>
-            </Label>
-            <AddressAutocomplete
-              value={business.federalState}
-              onChange={(address) => updateBusiness(index, "federalState", address)}
-              placeholder={t("register.company.enterState")}
-              className="w-full"
-              fieldType="state"
-              countryRestriction={business.country}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor={`businessCountry-${index}`} className="text-sm font-semibold text-gray-700">
-              {t("register.company.country")} <span className="text-red-500">*</span>
-            </Label>
-            <AddressAutocomplete
-              value={business.country}
-              onChange={(address) => {
-                updateBusiness(index, "country", address);
-                updateBusiness(index, "federalState", "");
-              }}
-              placeholder={t("register.company.enterCountry")}
-              className="w-full"
-              fieldType="country"
-            />
-          </div>
-        </div>
+      <div className="flex items-start space-x-2 pt-2">
+        <Checkbox
+          id={`differentAddress-${index}`}
+          checked={business.differentAddress}
+          onCheckedChange={(checked) => handleDifferentAddressToggle(checked === true)}
+          className="mt-1"
+        />
+        <Label
+          htmlFor={`differentAddress-${index}`}
+          className="text-sm font-semibold text-gray-700 cursor-pointer leading-relaxed"
+        >
+          {t("register.company.differentBusinessAddress")}
+        </Label>
       </div>
+
+      {business.differentAddress && (
+        <div className="space-y-6 pt-6 pl-6 border-l-2 border-gray-200 mt-2">
+          <h2 className="text-lg font-semibold text-gray-800">{t("register.company.businessAddressInfo").replace("{number}", String(index + 1))}</h2>
+
+          <div className="space-y-2">
+            <Label htmlFor={`businessStreet-${index}`} className="text-sm font-semibold text-gray-700">
+              {t("register.company.street")}
+            </Label>
+            <AddressAutocomplete
+              value={business.street}
+              onChange={(address, details) => {
+                if (details) {
+                  updateBusinessAddress(index, {
+                    street: details.street || address,
+                    city: details.city,
+                    postalCode: details.postalCode,
+                    country: details.country,
+                    federalState: details.federalState
+                  });
+                } else {
+                  updateBusiness(index, "street", address);
+                }
+              }}
+              placeholder={t("register.company.enterLocation")}
+              className="w-full"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor={`businessCity-${index}`} className="text-sm font-semibold text-gray-700">
+                {t("register.company.city")}
+              </Label>
+              <AddressAutocomplete
+                value={business.city}
+                onChange={(address) => updateBusiness(index, "city", address)}
+                placeholder={t("register.company.enterCity")}
+                className="w-full"
+                fieldType="city"
+                countryRestriction={business.country}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor={`businessPostalCode-${index}`} className="text-sm font-semibold text-gray-700">
+                {t("register.company.postalCode")}
+              </Label>
+              <AddressAutocomplete
+                value={business.postalCode}
+                onChange={(address) => updateBusiness(index, "postalCode", address)}
+                placeholder={t("register.company.enterPostalCode")}
+                className="w-full"
+                fieldType="postalCode"
+                countryRestriction={business.country}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor={`businessState-${index}`} className="text-sm font-semibold text-gray-700">
+                {t("register.company.federalState")} <span className="text-red-500">*</span>
+              </Label>
+              <AddressAutocomplete
+                value={business.federalState}
+                onChange={(address) => updateBusiness(index, "federalState", address)}
+                placeholder={t("register.company.enterState")}
+                className="w-full"
+                fieldType="state"
+                countryRestriction={business.country}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor={`businessCountry-${index}`} className="text-sm font-semibold text-gray-700">
+                {t("register.company.country")} <span className="text-red-500">*</span>
+              </Label>
+              <AddressAutocomplete
+                value={business.country}
+                onChange={(address) => {
+                  updateBusiness(index, "country", address);
+                  updateBusiness(index, "federalState", "");
+                }}
+                placeholder={t("register.company.enterCountry")}
+                className="w-full"
+                fieldType="country"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }
