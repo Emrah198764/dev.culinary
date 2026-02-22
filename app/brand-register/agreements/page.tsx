@@ -8,7 +8,7 @@ import RegisterButton from "@/components/RegisterButton";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import BrandProgressBar from "@/components/BrandProgressBar";
-import { ArrowRight, AlertTriangle, Download, CheckCircle2 } from "lucide-react";
+import { ArrowRight, AlertTriangle, CheckCircle2, Camera } from "lucide-react";
 import dynamic from "next/dynamic";
 import { PDFDocument, rgb } from "pdf-lib";
 import { toast, ToastContainer } from "react-toastify";
@@ -16,12 +16,10 @@ import "react-toastify/dist/ReactToastify.css";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { useLanguage } from "@/contexts/LanguageContext";
 
-// Signature Canvas dinamik import
+// Signature Canvas dynamic import
 const SignatureCanvas = dynamic(
   () => import("react-signature-canvas"),
-  {
-    ssr: false,
-  }
+  { ssr: false }
 ) as any;
 
 interface BrandSelection {
@@ -29,10 +27,16 @@ interface BrandSelection {
   platforms: string[];
 }
 
-// Varsayılan PDF URL - tüm brand'ler için kullanılacak
 const DEFAULT_PDF_URL = "https://culinary.erpsfer.com/files/Business%20Registration767714.pdf";
 
-// Mock brand data - gerçekte API'den gelecek
+interface PaymentInfo {
+  accountHolder: string;
+  iban: string;
+  bic: string;
+  isVerified: boolean;
+  cardFiles: File[];
+}
+
 const BRAND_AGREEMENTS: { [key: string]: { name: string; pdfUrl: string } } = {
   "burger-boost": { name: "Burger Boost", pdfUrl: DEFAULT_PDF_URL },
   "burger-boost-2": { name: "Burger Boost 2", pdfUrl: DEFAULT_PDF_URL },
@@ -49,15 +53,24 @@ export default function AgreementsPage() {
   const router = useRouter();
   const { t } = useLanguage();
   const signatureRef = useRef<any>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+
   const [selections, setSelections] = useState<BrandSelection[]>([]);
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [signatureData, setSignatureData] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [signedBrands, setSignedBrands] = useState<Set<string>>(new Set());
-  const [canvasReady, setCanvasReady] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [ibanError, setIbanError] = useState(false);
 
-  // PDF State - Her brand için ayrı PDF yönetimi
+  const [paymentInfo, setPaymentInfo] = useState<PaymentInfo>({
+    accountHolder: "",
+    iban: "",
+    bic: "",
+    isVerified: false,
+    cardFiles: [],
+  });
+
   const [brandPdfs, setBrandPdfs] = useState<{
     [brandId: string]: {
       originalBytes: ArrayBuffer | null;
@@ -70,7 +83,6 @@ export default function AgreementsPage() {
 
   useEffect(() => {
     const savedSelections = localStorage.getItem("brandSelections");
-
     if (savedSelections) {
       const parsed = JSON.parse(savedSelections);
       setSelections(parsed);
@@ -82,105 +94,55 @@ export default function AgreementsPage() {
     }
   }, [router]);
 
-  // Tüm seçili brand'lerin PDF'lerini yükle
   const loadAllPdfs = useCallback(async () => {
     const pdfPromises = selections.map(async (selection) => {
       const brandId = selection.brandId;
-      // Brand bulunamazsa varsayılan PDF URL'ini kullan
       const pdfUrl = BRAND_AGREEMENTS[brandId]?.pdfUrl || DEFAULT_PDF_URL;
 
-      console.log(`📋 Loading PDF for brand: ${brandId}, URL: ${pdfUrl}`);
-
-      // Loading state
       setBrandPdfs((prev) => ({
         ...prev,
-        [brandId]: {
-          ...prev[brandId],
-          loading: true,
-          error: null,
-        },
+        [brandId]: { ...prev[brandId], loading: true, error: null },
       }));
 
       try {
-        console.log(`📄 Loading PDF for ${brandId}:`, pdfUrl);
-
-        // Önce direkt URL'yi dene, CORS sorunu olursa proxy kullan
         let response: Response;
         try {
           response = await fetch(pdfUrl, {
-            method: 'GET',
-            mode: 'cors',
-            headers: {
-              'Accept': 'application/pdf',
-            },
+            method: "GET",
+            mode: "cors",
+            headers: { Accept: "application/pdf" },
           });
-        } catch (directError: any) {
-          // Direkt fetch başarısız olursa proxy kullan
-          console.log(`⚠️ Direct fetch failed, trying proxy for ${brandId}`);
+        } catch {
           const proxyUrl = `/api/erp/proxy-pdf?url=${encodeURIComponent(pdfUrl)}`;
           response = await fetch(proxyUrl, {
-            method: 'GET',
-            headers: {
-              'Accept': 'application/pdf',
-            },
+            method: "GET",
+            headers: { Accept: "application/pdf" },
           });
         }
 
-        console.log(`📄 Response status for ${brandId}:`, response.status, response.statusText);
-
         if (!response.ok) {
           const errorData = await response.json().catch(() => ({ error: response.statusText }));
-          console.error(`❌ PDF fetch failed for ${brandId}:`, {
-            status: response.status,
-            statusText: response.statusText,
-            error: errorData.error,
-          });
           throw new Error(`Could not load PDF (${response.status}): ${errorData.error || response.statusText}`);
         }
 
         const arrayBuffer = await response.arrayBuffer();
-        console.log(`✅ PDF loaded for ${brandId}, size:`, arrayBuffer.byteLength, 'bytes');
-
-        // Orijinal PDF'i göster
         const blob = new Blob([arrayBuffer], { type: "application/pdf" });
         const url = URL.createObjectURL(blob);
 
         setBrandPdfs((prev) => ({
           ...prev,
-          [brandId]: {
-            originalBytes: arrayBuffer,
-            signedUrl: url,
-            signedBlob: null,
-            loading: false,
-            error: null,
-          },
+          [brandId]: { originalBytes: arrayBuffer, signedUrl: url, signedBlob: null, loading: false, error: null },
         }));
       } catch (err: any) {
-        console.error(`❌ Error loading PDF for ${brandId}:`, err);
-        console.error(`   PDF URL: ${pdfUrl}`);
-        console.error(`   Error details:`, {
-          message: err.message,
-          stack: err.stack,
-          name: err.name,
-        });
-
-        // Daha detaylı hata mesajı
         let errorMessage = err.message || "Could not load PDF.";
-        if (err.message?.includes('CORS') || err.message?.includes('cors')) {
+        if (err.message?.includes("CORS") || err.message?.includes("cors")) {
           errorMessage = "CORS error: PDF server does not allow access.";
-        } else if (err.message?.includes('Failed to fetch')) {
+        } else if (err.message?.includes("Failed to fetch")) {
           errorMessage = "Network error: Could not connect to PDF server.";
         }
-
         setBrandPdfs((prev) => ({
           ...prev,
-          [brandId]: {
-            originalBytes: null,
-            signedUrl: null,
-            signedBlob: null,
-            loading: false,
-            error: errorMessage,
-          },
+          [brandId]: { originalBytes: null, signedUrl: null, signedBlob: null, loading: false, error: errorMessage },
         }));
       }
     });
@@ -188,15 +150,11 @@ export default function AgreementsPage() {
     await Promise.all(pdfPromises);
   }, [selections]);
 
-  // Seçimler değiştiğinde tüm PDF'leri yükle
   useEffect(() => {
     if (selections.length > 0) {
       loadAllPdfs();
     }
   }, [selections, loadAllPdfs]);
-
-  // İmza eklendiğinde sadece imza verisini kaydet, PDF'leri oluşturma
-  // PDF'ler Next butonuna basıldığında oluşturulacak
 
   const clearSignature = () => {
     if (signatureRef.current) {
@@ -207,10 +165,8 @@ export default function AgreementsPage() {
 
   const saveSignature = () => {
     if (signatureRef.current) {
-      // isEmpty kontrolü bazen yanlış sonuç verebilir, bu yüzden direkt dataURL al
       try {
         const dataUrl = signatureRef.current.toDataURL("image/png");
-        // Boş canvas kontrolü - eğer sadece beyaz piksel varsa boş sayılır
         if (dataUrl && !signatureRef.current.isEmpty()) {
           setSignatureData(dataUrl);
           return dataUrl;
@@ -222,447 +178,283 @@ export default function AgreementsPage() {
     return null;
   };
 
-  // İmza çizildiğinde otomatik kaydet
   const handleSignatureEnd = () => {
-    // Kısa bir gecikme ile kaydet - canvas'ın tamamen render olmasını bekle
     setTimeout(() => {
       const saved = saveSignature();
       if (saved) {
-        toast.success(`✅ ${t("agreements.toastSignatureSaved")}`, {
-          position: "top-right",
-          autoClose: 4000,
-        });
+        toast.success(`✅ ${t("agreements.toastSignatureSaved")}`, { position: "top-right", autoClose: 4000 });
       }
     }, 100);
   };
 
-  // Tüm PDF'lere imza ekle (Next butonuna basıldığında çağrılacak)
   const addSignaturesToAllPdfs = async (sigData: string): Promise<boolean> => {
     if (!sigData) {
       toast.error(t("agreements.toastAddSignatureFirst"));
       return false;
     }
-
     if (selections.length === 0) {
       toast.error(t("agreements.toastNoSelectedBrands"));
       return false;
     }
 
-    toast.info(`📄 ${t("agreements.toastAddingSignatures")}`, {
-      position: "top-right",
-      autoClose: 2000,
-    });
+    toast.info(`📄 ${t("agreements.toastAddingSignatures")}`, { position: "top-right", autoClose: 2000 });
 
     try {
-      // İmza resmini bir kez yükle
       const response = await fetch(sigData);
-      if (!response.ok) {
-        throw new Error("Failed to load signature image");
-      }
+      if (!response.ok) throw new Error("Failed to load signature image");
       const signatureImageBytes = await response.arrayBuffer();
 
-      // Her brand için PDF'e imza ekle - functional update kullan
       const updatePromises = selections.map(async (selection) => {
         const brandId = selection.brandId;
-
         return new Promise<void>((resolve, reject) => {
           setBrandPdfs((prev) => {
             const brandPdf = prev[brandId];
-
-            if (!brandPdf?.originalBytes) {
-              console.warn(`PDF bytes not found for ${brandId}`);
-              resolve();
-              return prev;
-            }
-
-            // Async işlemi başlat
+            if (!brandPdf?.originalBytes) { resolve(); return prev; }
             (async () => {
               try {
                 const pdfDoc = await PDFDocument.load(brandPdf.originalBytes!);
                 const pages = pdfDoc.getPages();
                 const lastPage = pages[pages.length - 1];
-
-                // İmza resmini embed et
                 const signatureImage = await pdfDoc.embedPng(signatureImageBytes);
-
-                // İmza boyutlarını ayarla
                 const signatureDims = signatureImage.scale(0.25);
-
-                // Son sayfanın sağ alt köşesine imza ekle
                 const { width } = lastPage.getSize();
                 const signatureX = width - signatureDims.width - 40;
                 const signatureY = 40;
-
-                lastPage.drawImage(signatureImage, {
-                  x: signatureX,
-                  y: signatureY,
-                  width: signatureDims.width,
-                  height: signatureDims.height,
-                });
-
-                // İmza altına tarih ve çizgi ekle
-                const currentDate = new Date().toLocaleDateString("de-DE", {
-                  day: "2-digit",
-                  month: "2-digit",
-                  year: "numeric",
-                });
-
-                // Çizgi çiz
-                lastPage.drawLine({
-                  start: { x: signatureX, y: signatureY - 5 },
-                  end: { x: signatureX + signatureDims.width, y: signatureY - 5 },
-                  thickness: 1,
-                  color: rgb(0.3, 0.3, 0.3),
-                });
-
-                lastPage.drawText(`Signature - ${currentDate}`, {
-                  x: signatureX,
-                  y: signatureY - 18,
-                  size: 9,
-                  color: rgb(0.3, 0.3, 0.3),
-                });
-
-                // PDF'i kaydet
+                lastPage.drawImage(signatureImage, { x: signatureX, y: signatureY, width: signatureDims.width, height: signatureDims.height });
+                const currentDate = new Date().toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+                lastPage.drawLine({ start: { x: signatureX, y: signatureY - 5 }, end: { x: signatureX + signatureDims.width, y: signatureY - 5 }, thickness: 1, color: rgb(0.3, 0.3, 0.3) });
+                lastPage.drawText(`Signature - ${currentDate}`, { x: signatureX, y: signatureY - 18, size: 9, color: rgb(0.3, 0.3, 0.3) });
                 const signedPdfBytes = await pdfDoc.save();
                 const blob = new Blob([signedPdfBytes as BlobPart], { type: "application/pdf" });
                 const url = URL.createObjectURL(blob);
-
-                setBrandPdfs((prev) => ({
-                  ...prev,
-                  [brandId]: {
-                    ...prev[brandId],
-                    signedUrl: url,
-                    signedBlob: blob,
-                  },
-                }));
-
+                setBrandPdfs((prev) => ({ ...prev, [brandId]: { ...prev[brandId], signedUrl: url, signedBlob: blob } }));
                 resolve();
-              } catch (err) {
-                console.error(`Error adding signature to PDF for ${brandId}:`, err);
-                reject(err);
-              }
+              } catch (err) { reject(err); }
             })();
-
             return prev;
           });
         });
       });
 
       await Promise.all(updatePromises);
-
-      // All PDFs signed
-      toast.success(`✅ ${t("agreements.toastAllPdfsSigned").replace("{count}", String(selections.length))}`, {
-        position: "top-right",
-        autoClose: 4000,
-      });
-
+      toast.success(`✅ ${t("agreements.toastAllPdfsSigned").replace("{count}", String(selections.length))}`, { position: "top-right", autoClose: 4000 });
       return true;
     } catch (err: any) {
-      console.error("Error adding signatures to PDFs:", err);
-      toast.error(t("agreements.toastSignatureError"), {
-        position: "top-right",
-        autoClose: 4000,
-      });
+      toast.error(t("agreements.toastSignatureError"), { position: "top-right", autoClose: 4000 });
       return false;
     }
   };
 
-  const handleViewAgreement = (brandId: string) => {
-    setSelectedBrand(brandId);
-  };
+  const handleViewAgreement = (brandId: string) => setSelectedBrand(brandId);
 
   const getBrandName = (brandId: string) => {
-    // Brand bulunamazsa ID'yi formatla (burger-boost-2 -> Burger Boost 2)
-    if (BRAND_AGREEMENTS[brandId]?.name) {
-      return BRAND_AGREEMENTS[brandId].name;
-    }
-    // ID'yi formatla: burger-boost-2 -> Burger Boost 2
-    return brandId
-      .split('-')
-      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-      .join(' ');
+    if (BRAND_AGREEMENTS[brandId]?.name) return BRAND_AGREEMENTS[brandId].name;
+    return brandId.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
   };
 
-  const downloadSignedPdf = (brandId: string) => {
-    const brandPdf = brandPdfs[brandId];
-    if (brandPdf?.signedBlob) {
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(brandPdf.signedBlob);
-      link.download = `${getBrandName(brandId)}_signed_agreement.pdf`;
-      link.click();
-    }
+  const validateIban = (iban: string) => {
+    if (!iban) return false;
+    const ibanRaw = iban.replace(/\s+/g, "").toUpperCase();
+    const ibanRegex = /^[A-Z]{2}[0-9]{2}[A-Z0-9]{4,}$/;
+    return ibanRegex.test(ibanRaw) && ibanRaw.length >= 15 && ibanRaw.length <= 34;
   };
 
-  const downloadAllSignedPdfs = () => {
-    selections.forEach((selection) => {
-      const brandPdf = brandPdfs[selection.brandId];
-      if (brandPdf?.signedBlob) {
-        setTimeout(() => {
-          const link = document.createElement("a");
-          link.href = URL.createObjectURL(brandPdf.signedBlob!);
-          link.download = `${getBrandName(selection.brandId)}_signed_agreement.pdf`;
-          link.click();
-        }, 100 * selections.indexOf(selection));
-      }
-    });
-  };
-
-  const handleSubmit = async () => {
-    if (!termsAccepted) {
-      toast.error(t("agreements.toastAcceptTerms"));
+  const handleVerifyPayment = async () => {
+    if (!paymentInfo.iban || !paymentInfo.accountHolder) {
+      toast.error(t("agreements.toastPaymentInfoMissing"));
       return;
     }
 
-    // Next butonuna basıldığında canvas'tan direkt imzayı al
-    let currentSignature = signatureData;
+    // IBAN format validation
+    if (!validateIban(paymentInfo.iban)) {
+      setIbanError(true);
+      return;
+    }
 
-    // Ref hazır olana kadar bekle (max 1 saniye)
+    setIbanError(false);
+
+    setIsVerifying(true);
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    setPaymentInfo((prev) => ({ ...prev, isVerified: true }));
+    setIsVerifying(false);
+    toast.success(t("agreements.toastPaymentVerified"));
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>, isCamera = false) => {
+    const files = e.target.files;
+    if (files && files.length > 0) {
+      setPaymentInfo((prev) => ({ ...prev, cardFiles: [...prev.cardFiles, ...Array.from(files)] }));
+      toast.success(isCamera ? t("agreements.toastPhotoCaptured") : t("agreements.toastFileUploaded"));
+    }
+  };
+
+  const handleBack = () => router.back();
+
+  const handleSubmit = async () => {
+    if (!termsAccepted) { toast.error(t("agreements.toastAcceptTerms")); return; }
+    if (!paymentInfo.isVerified) { toast.error(t("agreements.toastVerifyPaymentFirst")); return; }
+
+    let currentSignature = signatureData;
     let attempts = 0;
     while (!signatureRef.current && attempts < 10) {
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
       attempts++;
     }
 
-    // Canvas'tan imzayı al - ref veya DOM'dan
     let canvas: any = null;
-
-    // Yöntem 1: Ref'ten al
     if (signatureRef.current) {
       canvas = signatureRef.current;
-      console.log("✅ Got canvas from ref");
     } else {
-      // Yöntem 2: DOM'dan direkt bul
-      const signatureContainer = document.querySelector('.border-2.border-dashed');
+      const signatureContainer = document.getElementById("signature-pad-container");
       if (signatureContainer) {
-        const innerCanvas = signatureContainer.querySelector('canvas');
+        const innerCanvas = signatureContainer.querySelector("canvas");
         if (innerCanvas) {
           canvas = {
             toDataURL: (type: string) => innerCanvas.toDataURL(type),
             isEmpty: () => {
-              const ctx = innerCanvas.getContext('2d');
+              const ctx = innerCanvas.getContext("2d");
               if (!ctx) return true;
               const imageData = ctx.getImageData(0, 0, innerCanvas.width, innerCanvas.height);
-              const data = imageData.data;
-              for (let i = 0; i < data.length; i += 4) {
-                if (data[i + 3] !== 0) return false;
+              for (let i = 0; i < imageData.data.length; i += 4) {
+                if (imageData.data[i + 3] !== 0) return false;
               }
               return true;
-            }
+            },
           };
-          console.log("✅ Got canvas from DOM");
         }
       }
     }
 
     if (canvas) {
       try {
-        // Boş kontrolü
-        if (canvas.isEmpty && canvas.isEmpty()) {
-          toast.error(t("agreements.toastAddSignature"));
-          return;
-        }
-
+        if (canvas.isEmpty && canvas.isEmpty()) { toast.error(t("agreements.toastAddSignature")); return; }
         const dataUrl = canvas.toDataURL("image/png");
-        console.log("📝 Canvas dataURL length:", dataUrl.length);
-
         if (dataUrl && dataUrl.length > 5000) {
           setSignatureData(dataUrl);
           currentSignature = dataUrl;
-          console.log("✅ Signature captured, length:", dataUrl.length);
         } else {
-          console.warn("⚠️ Canvas appears empty, dataURL length:", dataUrl?.length);
           toast.error(t("agreements.toastAddSignature"));
           return;
         }
-      } catch (err) {
-        console.error("❌ Error capturing signature:", err);
+      } catch {
         toast.error(t("agreements.toastSignatureCaptureError"));
         return;
       }
     } else {
-      console.error("❌ Could not find signature canvas");
       toast.error(t("agreements.toastCanvasNotFound"));
       return;
     }
 
-    if (!currentSignature) {
-      toast.error(t("agreements.toastAddSignature"));
-      return;
-    }
+    if (!currentSignature) { toast.error(t("agreements.toastAddSignature")); return; }
 
     setLoading(true);
-
     try {
-      // Önce tüm PDF'lere imza ekle (currentSignature kullan)
       const success = await addSignaturesToAllPdfs(currentSignature);
+      if (!success) { setLoading(false); return; }
 
-      if (!success) {
-        setLoading(false);
-        return;
-      }
+      await new Promise((resolve) => setTimeout(resolve, 1000));
 
-      // State güncellemesi için kısa bir bekleme
-      await new Promise(resolve => setTimeout(resolve, 1000));
-
-      // LocalStorage'dan verileri al
       const deliveryMethod = localStorage.getItem("deliveryMethod") || "";
       const businessRegions = JSON.parse(localStorage.getItem("businessRegions") || "{}");
       const weeklySchedule = JSON.parse(localStorage.getItem("weeklySchedule") || "{}");
       const holidayExceptions = JSON.parse(localStorage.getItem("holidayExceptions") || "[]");
 
-      // User email'i al
       let userEmail = "";
       if (typeof window !== "undefined") {
         userEmail = sessionStorage.getItem("userEmail") || "";
         if (!userEmail) {
           const initialData = localStorage.getItem("initialRegistrationData");
           if (initialData) {
-            try {
-              userEmail = JSON.parse(initialData).email || "";
-            } catch (e) { }
+            try { userEmail = JSON.parse(initialData).email || ""; } catch { }
           }
         }
       }
 
-      // Brand seçimlerini hazırla
-      const brandSelections = selections.map(s => ({
-        brandId: s.brandId,
-        brandName: getBrandName(s.brandId),
-        platforms: s.platforms
-      }));
-
-      console.log("✅ Preparing to save brand data:", {
-        selections: brandSelections,
-        deliveryMethod,
-        signatureAdded: true,
-        termsAccepted,
-        signedAt: new Date().toISOString(),
-      });
-
-      // ERP'ye kaydet
       if (userEmail) {
         const brandData = {
-          selections: brandSelections,
+          selections: selections.map((s) => ({ brandId: s.brandId, brandName: getBrandName(s.brandId), platforms: s.platforms })),
           deliveryMethod,
           businessRegions,
           weeklySchedule,
           holidayExceptions,
           agreementSigned: true,
-          signatureDate: new Date().toISOString().split("T")[0], // YYYY-MM-DD format
-          signatureData: currentSignature // Base64 imza
+          signatureDate: new Date().toISOString().split("T")[0],
+          signatureData: currentSignature,
         };
-
         const response = await fetch("/api/erp/update-lead", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            email: userEmail,
-            brandData
-          })
+          body: JSON.stringify({ email: userEmail, brandData }),
         });
-
         const result = await response.json();
-
         if (result.error) {
-          console.error("❌ Error saving brand data:", result.error);
           toast.error(t("agreements.toastSaveBrandError"));
           setLoading(false);
           return;
         }
-
-        console.log("✅ Brand data saved to ERP successfully");
       }
 
-      toast.success(`✅ ${t("agreements.toastRegistrationComplete")}`, {
-        position: "top-right",
-        autoClose: 3000,
-      });
-
-      // LocalStorage'dan brand ile ilgili verileri temizle
+      toast.success(`✅ ${t("agreements.toastRegistrationComplete")}`, { position: "top-right", autoClose: 3000 });
       localStorage.removeItem("brandSelections");
       localStorage.removeItem("deliveryMethod");
       localStorage.removeItem("businessRegions");
       localStorage.removeItem("weeklySchedule");
       localStorage.removeItem("holidayExceptions");
-
-      // Dashboard'a yönlendir
-      setTimeout(() => {
-        router.push("/dashboard/brands");
-      }, 2000);
-
+      setTimeout(() => router.push("/dashboard/brands"), 2000);
     } catch (error) {
-      console.error("Error signing agreements:", error);
       toast.error(t("agreements.toastGeneralError"));
     } finally {
       setLoading(false);
     }
   };
 
-  const handleBack = () => {
-    router.push("/brand-register/delivery-method");
-  };
-
   return (
-    <div className="min-h-screen bg-gray-50 relative">
-      {/* Language Switcher - Top Right */}
+    <div className="min-h-screen bg-gray-50 relative pb-24">
+      {/* Language Switcher */}
       <div className="absolute top-4 right-4 z-10">
         <LanguageSwitcher />
       </div>
 
-      <ToastContainer
-        position="top-right"
-        autoClose={3000}
-        hideProgressBar={false}
-        newestOnTop={false}
-        closeOnClick
-        rtl={false}
-        pauseOnFocusLoss
-        draggable
-        pauseOnHover
-        theme="light"
-      />
+      <ToastContainer position="top-right" autoClose={3000} hideProgressBar={false} newestOnTop={false} closeOnClick rtl={false} pauseOnFocusLoss draggable pauseOnHover theme="light" />
       <BrandProgressBar currentStep={4} />
 
-      <div className="max-w-6xl mx-auto px-4 py-6">
-        <Card className="shadow-lg">
-          <CardContent className="pt-6">
-            {/* Header */}
-            <h1 className="text-2xl font-bold text-gray-900 mb-2">
-              {t("agreements.title")}
-            </h1>
-            <p className="text-gray-600 mb-6">
-              {t("agreements.subtitle")}
-            </p>
+      <div className="max-w-6xl mx-auto px-4 py-6 space-y-6">
+        {/* Top Disclaimer */}
+        <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+          <h4 className="font-semibold text-yellow-800 text-sm mb-1">{t("agreements.importantNote")}</h4>
+          <p className="text-sm text-yellow-700">{t("agreements.importantNoteText")}</p>
+        </div>
 
-            {/* Main Content - Two Column */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-              {/* Left Side - Brand Agreements List */}
-              <div>
-                <h2 className="text-lg font-bold text-gray-900 mb-4">
-                  {t("agreements.trademarkUsageAgreement")}
-                </h2>
+        {/* ───────────── 1. Agreements Section Card ───────────── */}
+        <Card className="shadow-md border-none overflow-hidden">
+          <CardContent className="pt-8 px-8 pb-10">
+            <h1 className="text-2xl font-bold text-gray-900 mb-2">{t("agreements.title")}</h1>
+            <p className="text-gray-500 text-sm mb-8">{t("agreements.subtitle")}</p>
 
-                <div className="space-y-3">
+            <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.2fr] gap-8">
+              {/* Left — brand list */}
+              <div className="space-y-6">
+                <h2 className="text-lg font-bold text-gray-900">{t("agreements.trademarkUsageAgreement")}</h2>
+                <div className="space-y-4 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
                   {selections.map((selection) => {
                     const brandName = getBrandName(selection.brandId);
                     const isSelected = selectedBrand === selection.brandId;
-
                     return (
-                      <div key={selection.brandId}>
-                        <div className="font-medium text-gray-700 mb-1">
+                      <div key={selection.brandId} className="space-y-2">
+                        <label className="text-sm font-semibold text-gray-700 block ml-1 uppercase tracking-tight">
                           {brandName}
-                        </div>
+                        </label>
                         <button
                           onClick={() => handleViewAgreement(selection.brandId)}
-                          className={`w-full flex items-center justify-between px-4 py-3 border rounded-lg transition-colors ${isSelected
-                            ? "border-orange-400 bg-orange-50"
-                            : "border-gray-200 hover:border-gray-300 bg-white"
+                          className={`w-full flex items-center justify-between px-5 py-3 border rounded-xl transition-all ${isSelected
+                            ? "border-orange-500 bg-orange-50 ring-2 ring-orange-500/10"
+                            : "border-gray-200 hover:border-gray-300 bg-gray-50/50"
                             }`}
                         >
-                          <span className="text-sm text-gray-600">
+                          <span className={`text-sm ${isSelected ? "text-orange-900 font-medium" : "text-gray-600"}`}>
                             {t("agreements.viewAgreement")}
                           </span>
-                          <ArrowRight className="w-4 h-4 text-gray-400" />
+                          <ArrowRight className={`w-4 h-4 ${isSelected ? "text-orange-500" : "text-gray-400"}`} />
                         </button>
                       </div>
                     );
@@ -670,251 +462,318 @@ export default function AgreementsPage() {
                 </div>
               </div>
 
-              {/* Right Side - PDF Viewer */}
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className="text-sm font-medium text-gray-700">
-                    {t("agreements.selectedAgreements").replace("{count}", String(selections.length))}
-                  </h3>
-                  {signatureData && Object.values(brandPdfs).some(pdf => pdf.signedBlob) && (
-                    <button
-                      onClick={downloadAllSignedPdfs}
-                      className="flex items-center gap-2 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors text-sm font-semibold shadow-md"
-                    >
-                      <Download className="w-4 h-4" />
-                      {t("agreements.downloadAllSigned")}
-                    </button>
-                  )}
-                </div>
-                {/* Signed PDFs ready info box */}
-                {signatureData && Object.values(brandPdfs).some(pdf => pdf.signedBlob) && (
-                  <div className="mb-3 p-3 bg-green-50 border border-green-200 rounded-lg flex items-center gap-2">
-                    <CheckCircle2 className="w-5 h-5 text-green-600 flex-shrink-0" />
-                    <div className="flex-1">
-                      <p className="text-sm font-semibold text-green-800">
-                        ✅ {t("agreements.signedPdfsReady")}
-                      </p>
-                      <p className="text-xs text-green-700 mt-1">
-                        {t("agreements.signedPdfsReadyDesc")}
-                      </p>
-                    </div>
-                  </div>
-                )}
-                <div className="w-full h-[500px] bg-gray-100 rounded-lg border overflow-y-auto">
-                  {selections.length === 0 ? (
-                    <div className="w-full h-full flex items-center justify-center">
-                      <p className="text-gray-500">{t("agreements.noBrandSelected")}</p>
+              {/* Right — PDF viewer */}
+              <div className="bg-gray-100 rounded-xl min-h-[400px] border border-gray-200 flex items-center justify-center relative overflow-hidden">
+                {selectedBrand && brandPdfs[selectedBrand] ? (
+                  brandPdfs[selectedBrand].loading ? (
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500" />
+                  ) : brandPdfs[selectedBrand].error ? (
+                    <div className="text-center text-red-500 p-4">
+                      <AlertTriangle className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                      <p className="text-sm font-medium">{t("agreements.failedToLoadPdf")}</p>
                     </div>
                   ) : (
-                    <div className="space-y-4 p-4">
-                      {selections.map((selection) => {
-                        const brandId = selection.brandId;
-                        const brandName = getBrandName(brandId);
-                        const brandPdf = brandPdfs[brandId];
-                        const isSelected = selectedBrand === brandId;
-
-                        return (
-                          <div
-                            key={brandId}
-                            className={`border rounded-lg overflow-hidden ${isSelected ? "border-orange-400 shadow-md" : "border-gray-200"
-                              }`}
-                          >
-                            <div className="bg-white px-4 py-2 border-b flex items-center justify-between">
-                              <div className="flex items-center gap-2">
-                                <h4 className="font-semibold text-gray-800">{brandName}</h4>
-                                {brandPdf?.signedBlob && (
-                                  <span className="flex items-center gap-1 text-xs text-green-600 bg-green-50 px-2 py-0.5 rounded-full">
-                                    <CheckCircle2 className="w-3 h-3" />
-                                    {t("agreements.signed")}
-                                  </span>
-                                )}
-                              </div>
-                              <div className="flex items-center gap-2">
-                                {brandPdf?.signedBlob && (
-                                  <button
-                                    onClick={() => {
-                                      downloadSignedPdf(brandId);
-                                      toast.success(t("agreements.toastDownloading").replace("{name}", brandName), {
-                                        position: "top-right",
-                                        autoClose: 2000,
-                                      });
-                                    }}
-                                    className="flex items-center gap-1.5 px-3 py-1.5 bg-orange-500 text-white rounded-md hover:bg-orange-600 transition-colors text-xs font-semibold shadow-sm"
-                                  >
-                                    <Download className="w-3.5 h-3.5" />
-                                    {t("agreements.download")}
-                                  </button>
-                                )}
-                                <button
-                                  onClick={() => setSelectedBrand(isSelected ? null : brandId)}
-                                  className="text-xs text-gray-600 hover:text-gray-800 px-2 py-1 rounded hover:bg-gray-100"
-                                >
-                                  {isSelected ? t("agreements.collapse") : t("agreements.expand")}
-                                </button>
-                              </div>
-                            </div>
-                            {isSelected && (
-                              <div className="h-[400px] bg-gray-50">
-                                {brandPdf?.loading ? (
-                                  <div className="w-full h-full flex items-center justify-center">
-                                    <div className="text-center">
-                                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500 mx-auto mb-2"></div>
-                                      <p className="text-gray-500">{t("agreements.loadingPdf")}</p>
-                                    </div>
-                                  </div>
-                                ) : brandPdf?.error ? (
-                                  <div className="w-full h-full flex items-center justify-center">
-                                    <div className="text-center text-red-500">
-                                      <p className="font-medium mb-2">{t("agreements.failedToLoadPdf")}</p>
-                                      <p className="text-sm">{brandPdf.error}</p>
-                                    </div>
-                                  </div>
-                                ) : brandPdf?.signedUrl ? (
-                                  <object
-                                    data={`${brandPdf.signedUrl}#toolbar=1&navpanes=0&scrollbar=1`}
-                                    type="application/pdf"
-                                    className="w-full h-full"
-                                    aria-label={`${brandName} PDF`}
-                                  >
-                                    <embed
-                                      src={`${brandPdf.signedUrl}#toolbar=1&navpanes=0&scrollbar=1`}
-                                      type="application/pdf"
-                                      className="w-full h-full"
-                                    />
-                                  </object>
-                                ) : (
-                                  <div className="w-full h-full flex items-center justify-center">
-                                    <p className="text-gray-500">{t("agreements.loadingPdf")}</p>
-                                  </div>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-                {signatureData && Object.values(brandPdfs).some(pdf => pdf.signedBlob) && (
-                  <p className="text-sm text-green-600 mt-2 text-center">
-                    ✓ {t("agreements.signatureAddedToAll")}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            {/* Signature Section */}
-            <div className="border-t pt-8">
-              <h2 className="text-xl font-bold text-gray-900 mb-6">
-                {t("agreements.signatureTitle")}
-              </h2>
-
-              {/* Terms of Use */}
-              <div className="mb-6">
-                <Label className="text-sm font-semibold text-gray-700">
-                  {t("agreements.termsOfUse")}
-                </Label>
-                <div className="mt-2 p-4 bg-yellow-50 border border-yellow-200 rounded-lg max-h-40 overflow-y-auto">
-                  <p className="text-sm text-gray-700">
-                    {t("agreements.termsText1")}
-                  </p>
-                  <p className="text-sm text-gray-700 mt-3">
-                    {t("agreements.termsText2")}
-                  </p>
-                </div>
-              </div>
-
-              {/* Terms Checkbox */}
-              <div className="flex items-start space-x-3 mb-6">
-                <Checkbox
-                  id="termsAccepted"
-                  checked={termsAccepted}
-                  onCheckedChange={(checked) => setTermsAccepted(checked as boolean)}
-                  className="mt-1"
-                />
-                <Label htmlFor="termsAccepted" className="text-sm text-gray-700 cursor-pointer">
-                  {t("agreements.termsCheckbox")}
-                </Label>
-              </div>
-
-              {/* Signature Pad */}
-              <div className="mb-6">
-                <div className="flex items-center justify-between mb-2">
-                  <Label className="text-sm font-semibold text-gray-700">
-                    {t("agreements.signatureLabel")}
-                  </Label>
-                  <button
-                    onClick={clearSignature}
-                    className="text-sm text-orange-500 hover:text-orange-600"
-                  >
-                    {t("agreements.clear")}
-                  </button>
-                </div>
-                <p className="text-sm text-gray-500 mb-2">
-                  {t("agreements.signatureHint")}
-                </p>
-                <div className="border-2 border-dashed border-gray-300 rounded-lg bg-white">
-                  <SignatureCanvas
-                    ref={(ref: any) => {
-                      signatureRef.current = ref;
-                      if (ref) {
-                        setCanvasReady(true);
-                        console.log("✅ Signature canvas ref set");
-                      }
-                    }}
-                    onEnd={handleSignatureEnd}
-                    canvasProps={{
-                      className: "w-full h-32 rounded-lg",
-                      style: { width: "100%", height: "128px" },
-                    }}
-                    backgroundColor="white"
-                  />
-                </div>
-                <p className="text-xs text-gray-500 mt-2 text-center">
-                  {t("agreements.signatureDrawHint")}
-                </p>
-              </div>
-
-              {/* Important Note */}
-              <div className="p-4 bg-yellow-100 border border-yellow-300 rounded-lg mb-6">
-                <div className="flex items-start gap-2">
-                  <AlertTriangle className="w-5 h-5 text-yellow-600 mt-0.5 flex-shrink-0" />
-                  <div>
-                    <h4 className="font-semibold text-gray-800">{t("agreements.importantNote")}</h4>
-                    <p className="text-sm text-gray-700 mt-1">
-                      {t("agreements.importantNoteText")}
-                    </p>
+                    <object
+                      data={`${brandPdfs[selectedBrand].signedUrl}#toolbar=1&navpanes=0&scrollbar=1`}
+                      type="application/pdf"
+                      className="w-full h-full"
+                    >
+                      <embed src={`${brandPdfs[selectedBrand].signedUrl}#toolbar=0`} type="application/pdf" className="w-full h-full" />
+                    </object>
+                  )
+                ) : (
+                  <div className="absolute inset-0 flex items-center justify-center bg-gray-200/20 backdrop-blur-[1px]">
+                    <span className="text-gray-400 font-bold uppercase">{t("agreements.pdfViewerArea")}</span>
                   </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Navigation Buttons */}
-            <div className="flex justify-between items-center">
-              <Button
-                onClick={handleBack}
-                variant="outline"
-                className="px-8"
-              >
-                {t("agreements.back")}
-              </Button>
-              <div className="flex flex-col items-end gap-2">
-                {!termsAccepted && (
-                  <p className="text-xs text-gray-500 text-right">
-                    {t("agreements.acceptTermsHint")}
-                  </p>
                 )}
-                <RegisterButton
-                  type="button"
-                  onClick={handleSubmit}
-                  disabled={!termsAccepted || loading}
-                >
-                  {loading ? t("agreements.processing") : t("agreements.next")}
-                </RegisterButton>
               </div>
             </div>
           </CardContent>
         </Card>
+
+        {/* ───────────── 2. Payment Information Card ───────────── */}
+        <Card className="shadow-md border-none overflow-hidden">
+          <CardContent className="pt-10 px-8 pb-10">
+            {/* Header */}
+
+            <p className="text-gray-400 text-sm mb-8">{t("agreements.paymentSubtitle")}</p>
+
+            {/* CARD Upload — half-width */}
+            <div className="mb-8 max-w-md">
+              <Label className="text-xs font-black text-gray-800 uppercase tracking-widest block mb-1">
+                {t("agreements.cardLabel")}
+              </Label>
+              <p className="text-[11px] text-gray-400 mb-3 leading-relaxed">
+                {t("agreements.cardUploadHint")}
+              </p>
+
+              {/* HIDDEN INPUTS — Burayı z-index çakışmalarından kurtarmak için dışarı aldık */}
+              <input
+                type="file"
+                multiple
+                accept="image/*,application/pdf"
+                className="hidden"
+                id="file-upload-input"
+                onChange={(e) => handleFileUpload(e)}
+              />
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="hidden"
+                id="camera-capture-input"
+                ref={cameraInputRef}
+                onClick={(e) => { (e.target as any).value = null; }} // Aynı kareyi tekrar çekebilmek için
+                onChange={(e) => handleFileUpload(e, true)}
+              />
+
+              <div
+                className="border-2 border-dashed border-green-300/70 rounded-xl p-6 bg-green-50/30 text-center relative hover:border-green-400 transition-all cursor-pointer group"
+                onClick={() => document.getElementById('file-upload-input')?.click()}
+              >
+                <p className="text-sm text-gray-500 mb-1 group-hover:text-green-600 transition-colors">{t("agreements.dragDropHint")}</p>
+                <p className="text-xs text-gray-400 mb-4">or</p>
+
+                <div className="flex justify-center gap-3 relative z-30">
+                  <Button
+                    type="button"
+                    className="bg-gray-900 text-white hover:bg-black rounded-lg px-6 h-9 text-sm font-semibold active:scale-[0.98]"
+                    onClick={(e) => {
+                      e.stopPropagation(); // Parent div'in click'ini durdur
+                      document.getElementById('file-upload-input')?.click();
+                    }}
+                  >
+                    {t("agreements.upload")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="rounded-lg px-5 h-9 text-sm font-semibold border-gray-300 hover:bg-gray-50 flex items-center gap-2 active:scale-[0.98]"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation(); // Parent div'in click'ini durdur
+                      cameraInputRef.current?.click();
+                    }}
+                  >
+                    <Camera className="w-4 h-4" />
+                    {t("agreements.takePhoto")}
+                  </Button>
+                </div>
+
+                <p className="text-[10px] text-orange-400 mt-3 font-semibold">
+                  {t("agreements.fileSizeFormatHint")}
+                </p>
+              </div>
+
+              {/* Uploaded files */}
+              {paymentInfo.cardFiles.length > 0 && (
+                <div className="flex flex-wrap gap-2 mt-3">
+                  {paymentInfo.cardFiles.map((f, i) => (
+                    <div key={i} className="flex items-center gap-2 bg-white border border-gray-100 rounded-lg px-3 py-1.5 text-xs text-gray-600 shadow-sm">
+                      <span className="truncate max-w-[150px]">{f.name}</span>
+                      <button
+                        onClick={(e) => {
+                          e.preventDefault();
+                          setPaymentInfo((prev) => ({ ...prev, cardFiles: prev.cardFiles.filter((_, idx) => idx !== i) }));
+                        }}
+                        className="text-gray-400 hover:text-red-500 transition-colors"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Input fields — stacked vertically, half width */}
+            <div className="max-w-md space-y-4">
+              {/* Account Holder */}
+              <div className="space-y-1.5">
+                <Label className="text-sm font-semibold text-gray-700">{t("agreements.accountHolder")}</Label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    className="w-full h-11 px-4 pe-11 rounded-xl border border-gray-200 bg-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-400 outline-none transition-all text-sm placeholder:text-gray-300"
+                    placeholder={t("agreements.accountHolderPlaceholder")}
+                    value={paymentInfo.accountHolder}
+                    onChange={(e) => setPaymentInfo((prev) => ({ ...prev, accountHolder: e.target.value, isVerified: false }))}
+                  />
+                  {paymentInfo.isVerified && (
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2 text-green-500">
+                      <CheckCircle2 className="w-5 h-5" />
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* IBAN */}
+              <div className="space-y-1.5">
+                <Label className="text-sm font-semibold text-gray-700">{t("agreements.iban")}</Label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    className="w-full h-11 px-4 pe-11 rounded-xl border border-gray-200 bg-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-400 outline-none transition-all text-sm placeholder:text-gray-300 uppercase"
+                    placeholder={t("agreements.ibanPlaceholder")}
+                    value={paymentInfo.iban}
+                    onBlur={() => {
+                      if (paymentInfo.iban) {
+                        setIbanError(!validateIban(paymentInfo.iban));
+                      }
+                    }}
+                    onChange={(e) => {
+                      setPaymentInfo((prev) => ({ ...prev, iban: e.target.value, isVerified: false }));
+                      setIbanError(false);
+                    }}
+                  />
+                  {paymentInfo.isVerified && (
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2 text-green-500">
+                      <CheckCircle2 className="w-5 h-5" />
+                    </div>
+                  )}
+                </div>
+                {ibanError && (
+                  <p className="text-[11px] text-red-500 mt-1 font-medium animate-in fade-in slide-in-from-top-1 duration-200">
+                    {t("agreements.ibanInvalidError")}
+                  </p>
+                )}
+              </div>
+
+              {/* BIC */}
+              <div className="space-y-1.5">
+                <Label className="text-sm font-semibold text-gray-700">{t("agreements.bic")}</Label>
+                <input
+                  type="text"
+                  className="w-full h-11 px-4 rounded-xl border border-gray-200 bg-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-400 outline-none transition-all text-sm placeholder:text-gray-300"
+                  placeholder={t("agreements.bicPlaceholder")}
+                  value={paymentInfo.bic}
+                  onChange={(e) => setPaymentInfo((prev) => ({ ...prev, bic: e.target.value, isVerified: false }))}
+                />
+              </div>
+
+              {/* Verify Button — full width */}
+              <div className="pt-2">
+                <Button
+                  type="button"
+                  onClick={handleVerifyPayment}
+                  disabled={isVerifying || paymentInfo.isVerified || !paymentInfo.iban}
+                  className={`w-full h-11 rounded-xl font-bold text-sm tracking-wide transition-all ${paymentInfo.isVerified
+                    ? "bg-green-100 text-green-700 cursor-not-allowed border border-green-200"
+                    : "bg-green-600 hover:bg-green-700 text-white shadow-md shadow-green-600/20 active:scale-[0.99]"
+                    }`}
+                >
+                  {isVerifying
+                    ? t("agreements.verifying")
+                    : paymentInfo.isVerified
+                      ? `✓ ${t("agreements.verified")}`
+                      : t("agreements.verify")}
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* ───────────── 3. Signature Section Card ───────────── */}
+        <Card className="shadow-md border-none overflow-hidden">
+          <CardContent className="pt-10 px-8 pb-10">
+            <h2 className="text-xl font-bold text-gray-900 mb-2">{t("agreements.signatureTitle")}</h2>
+            <p className="text-gray-500 text-sm mb-6">{t("agreements.signatureSubtitle")}</p>
+
+            <div className="max-w-xl">
+              <div className="relative group">
+                <div className="absolute -inset-0.5 bg-gradient-to-r from-orange-500/20 to-orange-600/20 rounded-2xl blur opacity-30 group-hover:opacity-50 transition duration-1000"></div>
+                <div id="signature-pad-container" className="relative border-2 border-dashed border-gray-200 rounded-2xl bg-white overflow-hidden transition-all hover:border-orange-300">
+                  <SignatureCanvas
+                    ref={signatureRef}
+                    penColor="black"
+                    onEnd={handleSignatureEnd}
+                    canvasProps={{
+                      className: "w-full h-48 cursor-crosshair",
+                    }}
+                  />
+
+                  {/* Canvas Grid Overlay */}
+                  <div className="absolute inset-0 pointer-events-none opacity-[0.03] bg-[grid_20px_20px] [mask-image:linear-gradient(to_bottom,white,transparent)]"></div>
+
+                  {/* Signature Line */}
+                  <div className="absolute bottom-12 left-8 right-8 h-px bg-gray-200 pointer-events-none"></div>
+                  <div className="absolute bottom-6 left-8 text-[10px] uppercase tracking-widest text-gray-400 font-bold pointer-events-none">
+                    {t("agreements.signHere")}
+                  </div>
+
+                  {/* Clear Button */}
+                  <button
+                    onClick={(e) => {
+                      e.preventDefault();
+                      clearSignature();
+                    }}
+                    className="absolute top-4 right-4 p-2 bg-gray-50 hover:bg-gray-100 text-gray-400 hover:text-gray-600 rounded-lg transition-all border border-gray-100 shadow-sm"
+                    title={t("agreements.clearSignature")}
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /><line x1="10" x2="10" y1="11" y2="17" /><line x1="14" x2="14" y1="11" y2="17" /></svg>
+                  </button>
+                </div>
+              </div>
+
+              <div className="mt-4 flex items-center gap-2 text-yellow-600 bg-yellow-50/50 p-3 rounded-xl border border-yellow-100/50">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <p className="text-[11px] font-medium leading-relaxed">
+                  {t("agreements.signatureNote")}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* ───────────── 4. Terms of Use Card ───────────── */}
+        <Card className="shadow-md border-none overflow-hidden">
+          <CardContent className="pt-10 px-8 pb-10">
+            <h2 className="text-xl font-bold text-gray-900 mb-6">{t("agreements.termsOfUse")}</h2>
+
+            <div className="p-6 bg-gray-50 border border-gray-100 rounded-xl mb-8">
+              <div className="max-h-40 overflow-y-auto pr-2 custom-scrollbar text-gray-600 text-sm leading-relaxed">
+                <p>{t("agreements.termsText1")}</p>
+                <p className="mt-4">{t("agreements.termsText2")}</p>
+                <p className="mt-4">{t("agreements.termsText3")}</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <Checkbox
+                id="termsAccepted"
+                checked={termsAccepted}
+                onCheckedChange={(checked) => setTermsAccepted(checked as boolean)}
+                className="w-5 h-5 border-gray-300 data-[state=checked]:bg-green-600 data-[state=checked]:border-green-600 rounded transition-colors"
+              />
+              <Label htmlFor="termsAccepted" className="text-sm font-medium text-gray-600 cursor-pointer select-none">
+                {t("agreements.termsCheckbox")}
+              </Label>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* ───────────── 4. Navigation Buttons ───────────── */}
+        <div className="flex justify-between items-center py-6 border-t border-gray-200">
+          <Button
+            onClick={handleBack}
+            variant="outline"
+            className="px-12 h-12 rounded-xl border-2 border-gray-200 hover:bg-gray-50 text-gray-600 font-bold"
+          >
+            {t("agreements.back")}
+          </Button>
+
+          <RegisterButton
+            type="button"
+            onClick={handleSubmit}
+            disabled={loading || !termsAccepted || !paymentInfo.isVerified}
+            className={`px-16 h-12 rounded-xl font-bold transition-all shadow-lg ${termsAccepted && paymentInfo.isVerified
+              ? "bg-green-600 hover:bg-green-700 text-white"
+              : "bg-gray-200 text-gray-400 cursor-not-allowed shadow-none"
+              }`}
+          >
+            {loading ? t("agreements.processing") : t("agreements.submit")}
+          </RegisterButton>
+        </div>
       </div>
     </div>
   );
