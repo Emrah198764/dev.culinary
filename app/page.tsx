@@ -61,7 +61,7 @@ export default function LoginPage() {
       const leadCheckData = await leadCheckResponse.json();
 
       if (!leadCheckData.hasLead) {
-        router.push("/register/services");
+        router.push("/register/registration-documents");
         return;
       }
 
@@ -73,23 +73,14 @@ export default function LoginPage() {
         }
 
         if (lead.custom_registration_status === "In Progress" || lead.custom_registration_status === "Not Started") {
-          router.push("/register/services");
+          router.push("/register/registration-documents");
           return;
         }
 
-        let redirectPath = "/register/services";
-        let hasServices = false;
-        if (lead.custom_selected_services) {
-          try {
-            const services = JSON.parse(lead.custom_selected_services);
-            if (Array.isArray(services) && services.length > 0) hasServices = true;
-          } catch (e) { }
-        }
+        let redirectPath = "/register/registration-documents";
 
-        if (hasServices && lead.custom_company_type) {
+        if (lead.custom_company_type) {
           redirectPath = "/register/company-information";
-        } else if (hasServices) {
-          redirectPath = "/register/registration-documents";
         }
         router.push(redirectPath);
         return;

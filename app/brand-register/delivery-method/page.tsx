@@ -479,7 +479,7 @@ export default function DeliveryMethodPage() {
         <LanguageSwitcher />
       </div>
 
-      <BrandProgressBar currentStep={2} />
+      <BrandProgressBar currentStep={3} />
 
       <div className="max-w-6xl mx-auto px-4 py-6">
         <Card className="shadow-lg">
@@ -831,8 +831,8 @@ export default function DeliveryMethodPage() {
                         <div
                           key={exception.id}
                           className={`flex items-center gap-4 p-3 rounded-lg border ${expired
-                              ? "bg-gray-50 border-gray-200"
-                              : "bg-orange-50 border-orange-200"
+                            ? "bg-gray-50 border-gray-200"
+                            : "bg-orange-50 border-orange-200"
                             }`}
                         >
                           {/* Exception Name */}

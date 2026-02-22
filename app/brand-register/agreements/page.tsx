@@ -621,7 +621,7 @@ export default function AgreementsPage() {
         pauseOnHover
         theme="light"
       />
-      <BrandProgressBar currentStep={3} />
+      <BrandProgressBar currentStep={4} />
 
       <div className="max-w-6xl mx-auto px-4 py-6">
         <Card className="shadow-lg">

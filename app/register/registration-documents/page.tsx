@@ -200,8 +200,8 @@ export default function RegistrationDocumentsPage() {
   }, []);
 
   useEffect(() => {
-    if (formData.currentStep !== 2) {
-      goToStep(2);
+    if (formData.currentStep !== 1) {
+      goToStep(1);
     }
 
     // Company type'ları yükle
@@ -347,8 +347,8 @@ export default function RegistrationDocumentsPage() {
   };
 
   const handleBack = () => {
-    goToStep(1); // İlk sayfa: Services
-    router.push("/register/services");
+    // İlk sayfa olduğu için login sayfasına dön
+    router.push("/");
   };
 
   // Önceki sayfalardaki bilgilerin tamamlanıp tamamlanmadığını kontrol et
@@ -655,7 +655,7 @@ export default function RegistrationDocumentsPage() {
       if (data.success) {
         // Belgeler kaydedildi, company-information sayfasına git
         setError(""); // Clear any previous errors
-        goToStep(3); // Üçüncü sayfa: Company Information
+        goToStep(2); // İkinci sayfa: Company Information
         router.push("/register/company-information");
       } else {
         console.error("Update lead error:", data);

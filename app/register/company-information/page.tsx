@@ -120,8 +120,8 @@ export default function CompanyInformationPage() {
 
   // DÜZELTME: useEffect dependency uyarısı için disable eklendi
   useEffect(() => {
-    if (formData.currentStep !== 3) {
-      goToStep(3);
+    if (formData.currentStep !== 2) {
+      goToStep(2);
     }
     const count = parseInt(restaurantCount) || 1;
     if (formData.restaurants.length !== count) {
@@ -626,7 +626,7 @@ export default function CompanyInformationPage() {
   };
 
   const handleBack = () => {
-    goToStep(2); // İkinci sayfa: Registration Documents
+    goToStep(1); // Birinci sayfa: Registration Documents
     router.push("/register/registration-documents");
   };
 

@@ -613,6 +613,7 @@
     "freshnessGuaranteed": "100% Quality & Freshness Guaranteed"
   },
   "brandProgressBar": {
+    "services": "SERVICES",
     "brandSelection": "BRAND SELECTION",
     "deliveryMethod": "DELIVERY METHOD",
     "agreements": "AGREEMENTS"
