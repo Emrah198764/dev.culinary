@@ -179,18 +179,35 @@ export default function DeliveryMethodPage() {
         setPostcodeSettings((prev) => {
           const existingSettings = prev[index] || [];
           const existingMap = new Map(existingSettings.map(s => [s.postcode, s]));
+
           const newSettings = postcodes.map((pc: string, pcIndex: number) => {
             if (existingMap.has(pc)) {
               return existingMap.get(pc)!;
             }
+
+            // Merkez/ilk postcode için 0 mesafe, diğerleri için radius içinde rastgele gerçekçi mesafe
+            let kmValue = "0,00";
+            if (pcIndex > 0) {
+              const randomKm = (Math.random() * (radius - 0.5) + 0.5).toFixed(2);
+              kmValue = randomKm.replace(".", ",");
+            }
+
             return {
               postcode: pc,
-              km: String(pcIndex + 1),
+              km: kmValue,
               deliveryPrice: "10,00 \u20ac",
               minimumOrder: "10,00 \u20ac",
             };
           });
-          return { ...prev, [index]: newSettings };
+
+          // Mesafeye göre (km) artan sırada sırala
+          const sortedSettings = newSettings.sort((a: PostcodeSettings, b: PostcodeSettings) => {
+            const distA = parseFloat(a.km.replace(",", "."));
+            const distB = parseFloat(b.km.replace(",", "."));
+            return distA - distB;
+          });
+
+          return { ...prev, [index]: sortedSettings };
         });
       } else {
         setBusinessRegions((prev) => ({
@@ -717,7 +734,7 @@ export default function DeliveryMethodPage() {
               );
             })}
 
-            {/* Delivery Hours Section */}
+            {/* Delivery Hours Section (Commented out for now)
             <div className="border-t pt-8">
               <h2 className="text-xl font-bold text-gray-900 mb-2">
                 {t("deliveryMethod.deliveryHours")}
@@ -733,15 +750,12 @@ export default function DeliveryMethodPage() {
                   const schedule = weeklySchedule[day];
                   return (
                     <div key={day}>
-                      {/* Main Day Row */}
                       <div
                         className={`flex items-center gap-4 p-3 rounded-lg border ${schedule.isOpen ? "bg-white border-orange-200" : "bg-gray-50 border-gray-200"
                           }`}
                       >
-                        {/* Day Name */}
                         <div className="w-28 font-medium text-gray-700">{t(DAY_KEYS[day])}</div>
 
-                        {/* Open Checkbox */}
                         <div className="flex items-center gap-2">
                           <Checkbox
                             id={`${day}-open`}
@@ -755,7 +769,6 @@ export default function DeliveryMethodPage() {
                           </Label>
                         </div>
 
-                        {/* Time Inputs - Only show if open */}
                         {schedule.isOpen && (
                           <>
                             <div className="flex items-center gap-2">
@@ -799,7 +812,6 @@ export default function DeliveryMethodPage() {
                         )}
                       </div>
 
-                      {/* Break Times */}
                       {schedule.isOpen &&
                         schedule.breaks.map((breakTime, breakIndex) => (
                           <div
@@ -854,16 +866,13 @@ export default function DeliveryMethodPage() {
                 })}
               </div>
 
-              {/* Holiday Exceptions */}
               <div className="mt-8">
                 <h3 className="font-semibold text-gray-800 mb-4">{t("deliveryMethod.holidayExceptions")}</h3>
 
-                {/* Add Exception Form */}
                 <div className="p-4 bg-gray-50 rounded-lg border mb-4">
                   <h4 className="font-medium text-gray-700 mb-4">{t("deliveryMethod.exceptionDetails")}</h4>
 
                   <div className="flex flex-wrap items-end gap-4">
-                    {/* Exception Name */}
                     <div>
                       <Label className="text-sm text-gray-600">{t("deliveryMethod.exceptionName")}</Label>
                       <Input
@@ -876,7 +885,6 @@ export default function DeliveryMethodPage() {
                       />
                     </div>
 
-                    {/* Date */}
                     <div>
                       <Label className="text-sm text-gray-600">{t("deliveryMethod.date")}</Label>
                       <div className="relative mt-1">
@@ -892,7 +900,6 @@ export default function DeliveryMethodPage() {
                       </div>
                     </div>
 
-                    {/* From */}
                     <div>
                       <Label className="text-sm text-gray-600">{t("deliveryMethod.from")}</Label>
                       <div className="relative mt-1">
@@ -908,7 +915,6 @@ export default function DeliveryMethodPage() {
                       </div>
                     </div>
 
-                    {/* To */}
                     <div>
                       <Label className="text-sm text-gray-600">{t("deliveryMethod.to")}</Label>
                       <div className="relative mt-1">
@@ -924,7 +930,6 @@ export default function DeliveryMethodPage() {
                       </div>
                     </div>
 
-                    {/* Add Button */}
                     <button
                       onClick={addException}
                       className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg flex items-center gap-1 text-sm font-medium"
@@ -935,7 +940,6 @@ export default function DeliveryMethodPage() {
                   </div>
                 </div>
 
-                {/* Exception List */}
                 {holidayExceptions.length > 0 && (
                   <div className="space-y-2">
                     {holidayExceptions.map((exception) => {
@@ -948,12 +952,10 @@ export default function DeliveryMethodPage() {
                             : "bg-orange-50 border-orange-200"
                             }`}
                         >
-                          {/* Exception Name */}
                           <div className="w-36 font-medium text-gray-700">
                             {exception.name}
                           </div>
 
-                          {/* Date */}
                           <div className="flex items-center gap-2">
                             <span className="text-sm text-gray-500">{t("deliveryMethod.date")}</span>
                             <div className="relative">
@@ -967,7 +969,6 @@ export default function DeliveryMethodPage() {
                             </div>
                           </div>
 
-                          {/* From */}
                           <div className="flex items-center gap-2">
                             <span className="text-sm text-gray-500">{t("deliveryMethod.from")}</span>
                             <div className="relative">
@@ -981,7 +982,6 @@ export default function DeliveryMethodPage() {
                             </div>
                           </div>
 
-                          {/* To */}
                           <div className="flex items-center gap-2">
                             <span className="text-sm text-gray-500">{t("deliveryMethod.to")}</span>
                             <div className="relative">
@@ -995,7 +995,6 @@ export default function DeliveryMethodPage() {
                             </div>
                           </div>
 
-                          {/* Actions */}
                           <div className="ml-auto flex items-center gap-2">
                             {expired ? (
                               <span className="px-3 py-1 bg-gray-200 text-gray-600 text-xs font-medium rounded">
@@ -1023,6 +1022,7 @@ export default function DeliveryMethodPage() {
                 )}
               </div>
             </div>
+            */}
 
             {/* Navigation Buttons */}
             <div className="mt-8 flex justify-between">
