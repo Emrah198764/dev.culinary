@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -57,6 +57,30 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
 
     const productId = decodeURIComponent(params.id);
 
+    const fetchProduct = useCallback(async () => {
+        try {
+            const res = await fetch(`/api/erp/get-item?id=${encodeURIComponent(productId)}`);
+            const data = await res.json();
+            if (data.success) {
+                setProduct(data.item);
+            }
+        } catch (error) {
+            console.error("Error fetching product:", error);
+        }
+    }, [productId]);
+
+    const fetchRelatedProducts = useCallback(async () => {
+        try {
+            const res = await fetch("/api/erp/get-items?limit=4");
+            const data = await res.json();
+            if (data.success) {
+                setRelatedProducts((data.items || []).filter((item: Product) => item.id !== productId));
+            }
+        } catch (error) {
+            console.error("Error fetching related products:", error);
+        }
+    }, [productId]);
+
     useEffect(() => {
         if (typeof window !== "undefined") {
             const storedUser = sessionStorage.getItem("user");
@@ -75,31 +99,7 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
             fetchProduct();
             fetchRelatedProducts();
         }
-    }, [loading, productId]);
-
-    const fetchProduct = async () => {
-        try {
-            const res = await fetch(`/api/erp/get-item?id=${encodeURIComponent(productId)}`);
-            const data = await res.json();
-            if (data.success) {
-                setProduct(data.item);
-            }
-        } catch (error) {
-            console.error("Error fetching product:", error);
-        }
-    };
-
-    const fetchRelatedProducts = async () => {
-        try {
-            const res = await fetch("/api/erp/get-items?limit=4");
-            const data = await res.json();
-            if (data.success) {
-                setRelatedProducts((data.items || []).filter((item: Product) => item.id !== productId));
-            }
-        } catch (error) {
-            console.error("Error fetching related products:", error);
-        }
-    };
+    }, [loading, fetchProduct, fetchRelatedProducts]);
 
     const handleLogout = () => {
         if (typeof window !== "undefined") {
@@ -235,8 +235,8 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
                                     <button
                                         onClick={() => toggleWishlist(product.id)}
                                         className={`p-2 rounded-full border transition-all ${isInWishlist(product.id)
-                                                ? "bg-red-50 border-red-200 text-red-500"
-                                                : "border-gray-200 dark:border-gray-700 hover:bg-red-50 hover:text-red-500 hover:border-red-200"
+                                            ? "bg-red-50 border-red-200 text-red-500"
+                                            : "border-gray-200 dark:border-gray-700 hover:bg-red-50 hover:text-red-500 hover:border-red-200"
                                             }`}
                                     >
                                         <Heart className={`w-5 h-5 ${isInWishlist(product.id) ? "fill-current" : ""}`} />

@@ -394,6 +394,7 @@ export default function CompanyInformationPage() {
               postalCode: parsedCompanyInfo.zipCode || "",
               federalState: parsedCompanyInfo.federalState || "",
               country: parsedCompanyInfo.country || "",
+              differentAddress: false,
             }]);
 
             // PDF işlendikten sonra localStorage'dan sil (bir kere kullanılsın)
@@ -401,7 +402,10 @@ export default function CompanyInformationPage() {
             console.log("🗑️ parsedCompanyInfo removed from localStorage after use");
           } else if (lead.businesses && Array.isArray(lead.businesses) && lead.businesses.length > 0) {
             // PDF yoksa Lead'den businesses yükle
-            setBusinesses(lead.businesses);
+            setBusinesses(lead.businesses.map((b: any) => ({
+              ...b,
+              differentAddress: b.differentAddress ?? false,
+            })));
           }
         }
       } catch (error) {

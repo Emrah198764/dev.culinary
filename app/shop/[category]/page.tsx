@@ -89,21 +89,7 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
 
     const [itemsPerPage, setItemsPerPage] = useState(10);
 
-    useEffect(() => {
-        if (typeof window !== "undefined") {
-            const storedUser = sessionStorage.getItem("user");
-            const storedEmail = sessionStorage.getItem("userEmail");
-            if (!storedUser || !storedEmail) { router.push("/"); return; }
-            try {
-                setUser(JSON.parse(storedUser));
-                setUserEmail(storedEmail);
-                fetchUserBrands(storedEmail);
-                setLoading(false);
-            } catch { router.push("/"); }
-        }
-    }, [router]);
-
-    const fetchUserBrands = async (email: string) => {
+    const fetchUserBrands = useCallback(async (email: string) => {
         try {
             const res = await fetch("/api/erp/get-lead", {
                 method: "POST",
@@ -123,31 +109,9 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
             console.error("Error fetching user brands:", error);
             setAuthorizedBrands([]);
         }
-    };
-
-    useEffect(() => {
-        if (!loading) {
-            fetchCategories();
-        }
-    }, [loading]);
-
-    useEffect(() => {
-        if (!loading && authorizedBrands !== null) {
-            fetchProducts();
-        }
-    }, [loading, authorizedBrands, selectedCategory, searchQuery, currentPage, sortBy, minPrice, maxPrice, selectedBrands, itemsPerPage]);
-
-    useEffect(() => {
-        function handleClickOutside(event: MouseEvent) {
-            if (profileDropdownRef.current && !profileDropdownRef.current.contains(event.target as Node)) {
-                setProfileDropdownOpen(false);
-            }
-        }
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
-    const fetchCategories = async () => {
+    const fetchCategories = useCallback(async () => {
         try {
             const res = await fetch("/api/erp/get-item-groups");
             const data = await res.json();
@@ -157,9 +121,9 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
         } catch (error) {
             console.error("Error fetching categories:", error);
         }
-    };
+    }, []);
 
-    const fetchProducts = async () => {
+    const fetchProducts = useCallback(async () => {
         setLoadingProducts(true);
         try {
             const params = new URLSearchParams();
@@ -182,9 +146,6 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
                     setLoadingProducts(false);
                     return;
                 }
-            } else if (authorizedBrands !== null) {
-                // If authorizedBrands is empty array (checked above), logic is handled.
-                // If it is NOT null but length is 0, it hits above else.
             }
 
             params.set("page", currentPage.toString());
@@ -211,7 +172,43 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
         } finally {
             setLoadingProducts(false);
         }
-    };
+    }, [selectedCategory, searchQuery, minPrice, maxPrice, selectedBrands, sortBy, authorizedBrands, currentPage, itemsPerPage]);
+
+    useEffect(() => {
+        if (typeof window !== "undefined") {
+            const storedUser = sessionStorage.getItem("user");
+            const storedEmail = sessionStorage.getItem("userEmail");
+            if (!storedUser || !storedEmail) { router.push("/"); return; }
+            try {
+                setUser(JSON.parse(storedUser));
+                setUserEmail(storedEmail);
+                fetchUserBrands(storedEmail);
+                setLoading(false);
+            } catch { router.push("/"); }
+        }
+    }, [router, fetchUserBrands]);
+
+    useEffect(() => {
+        if (!loading) {
+            fetchCategories();
+        }
+    }, [loading, fetchCategories]);
+
+    useEffect(() => {
+        if (!loading && authorizedBrands !== null) {
+            fetchProducts();
+        }
+    }, [loading, authorizedBrands, fetchProducts]);
+
+    useEffect(() => {
+        function handleClickOutside(event: MouseEvent) {
+            if (profileDropdownRef.current && !profileDropdownRef.current.contains(event.target as Node)) {
+                setProfileDropdownOpen(false);
+            }
+        }
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
 
     const handleLogout = () => {
         if (typeof window !== "undefined") {
@@ -564,8 +561,8 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
                                                     type="button"
                                                     onClick={(e) => { e.stopPropagation(); toggleWishlist(product.id); }}
                                                     className={`w-8 h-8 rounded-full shadow flex items-center justify-center transition-colors ${isInWishlist(product.id)
-                                                            ? "bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400"
-                                                            : "bg-white dark:bg-gray-800 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"
+                                                        ? "bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400"
+                                                        : "bg-white dark:bg-gray-800 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"
                                                         }`}
                                                 >
                                                     <Heart className={`w-4 h-4 ${isInWishlist(product.id) ? "fill-current" : ""}`} />
