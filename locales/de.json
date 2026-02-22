@@ -211,6 +211,7 @@
       "enterEmail": "E-Mail eingeben",
       "enterPhone": "Telefonnummer eingeben",
       "differentContact": "Abweichende Kontaktdaten der Kontaktperson",
+      "differentBusinessAddress": "Abweichende Betriebsadresse",
       "contactPerson": "Kontaktperson",
       "enterContactPerson": "Name der Kontaktperson eingeben",
       "fillRequiredFields": "Bitte füllen Sie alle Pflichtfelder aus",

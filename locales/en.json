@@ -211,6 +211,7 @@
       "enterEmail": "Enter Email",
       "enterPhone": "Enter Phone Number",
       "differentContact": "Different contact details of the contact person",
+      "differentBusinessAddress": "Different business address",
       "contactPerson": "Contact Person",
       "enterContactPerson": "Enter Contact Person Name",
       "fillRequiredFields": "Please fill in required fields",
