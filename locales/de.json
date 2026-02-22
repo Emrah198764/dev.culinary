@@ -673,7 +673,12 @@
     "thursday": "Donnerstag",
     "friday": "Freitag",
     "saturday": "Samstag",
-    "sunday": "Sonntag"
+    "sunday": "Sonntag",
+    "postcodeLabel": "Postleitzahl",
+    "kmLabel": "Km",
+    "deliveryPriceLabel": "Lieferpreis",
+    "minimumOrderLabel": "Mindestbestellung",
+    "deletePostcode": "Löschen"
   },
   "agreements": {
     "title": "Vereinbarungen",

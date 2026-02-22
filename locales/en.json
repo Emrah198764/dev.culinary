@@ -673,7 +673,12 @@
     "thursday": "Thursday",
     "friday": "Friday",
     "saturday": "Saturday",
-    "sunday": "Sunday"
+    "sunday": "Sunday",
+    "postcodeLabel": "Postcode",
+    "kmLabel": "Km",
+    "deliveryPriceLabel": "Delivery Price",
+    "minimumOrderLabel": "Minimum Order",
+    "deletePostcode": "Delete"
   },
   "agreements": {
     "title": "Agreements",
