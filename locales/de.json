@@ -612,7 +612,12 @@
     "partnerOffer": "Sparen Sie heute {{amount}}€ – Sonderangebot für Partner",
     "freeDeliveryOffer": "Kostenlose Lieferung ab {{amount}}€",
     "nextDeliveryInfo": "Nächste Lieferung: {{date}}",
-    "freshnessGuaranteed": "100% Qualitäts- & Frischegarantie"
+    "freshnessGuaranteed": "100% Qualitäts- & Frischegarantie",
+    "otherSellers": "Andere Anbieter anzeigen",
+    "otherSellersCount": "{{count}} Anbieter verfügbar",
+    "hideSellers": "Andere Anbieter ausblenden",
+    "lowestPrice": "Niedrigster Preis",
+    "seller": "Anbieter"
   },
   "brandProgressBar": {
     "services": "DIENSTLEISTUNGEN",

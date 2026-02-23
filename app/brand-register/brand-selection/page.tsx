@@ -143,18 +143,10 @@ export default function BrandSelectionPage() {
     if (existingIndex >= 0) {
       setSelections(selections.filter((s) => s.brandId !== brandId));
     } else {
-      const brand = brands.find((b) => b.id === brandId);
-      if (brand) {
-        const availablePlatform = brand.deliveryPlatforms.find(
-          (p) => !isPlatformMaxReached(p.id)
-        );
-        if (availablePlatform) {
-          setSelections([
-            ...selections,
-            { brandId, platforms: [availablePlatform.id] },
-          ]);
-        }
-      }
+      setSelections([
+        ...selections,
+        { brandId, platforms: [] },
+      ]);
     }
   };
 

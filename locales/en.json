@@ -612,7 +612,12 @@
     "partnerOffer": "Save {{amount}}€ today – Special offer for partners",
     "freeDeliveryOffer": "Free delivery on orders over {{amount}}€",
     "nextDeliveryInfo": "Next Delivery: {{date}}",
-    "freshnessGuaranteed": "100% Quality & Freshness Guaranteed"
+    "freshnessGuaranteed": "100% Quality & Freshness Guaranteed",
+    "otherSellers": "See other sellers",
+    "otherSellersCount": "{{count}} seller(s) available",
+    "hideSellers": "Hide other sellers",
+    "lowestPrice": "Lowest price",
+    "seller": "Seller"
   },
   "brandProgressBar": {
     "services": "SERVICES",
