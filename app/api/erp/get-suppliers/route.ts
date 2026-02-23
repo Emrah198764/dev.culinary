@@ -52,7 +52,7 @@ export async function GET(req: NextRequest) {
 
         // Filter only enabled suppliers
         const allSuppliers = result?.data || [];
-        const suppliers = allSuppliers.filter((s: any) => !s.disabled);
+        const suppliers = allSuppliers.filter((s: any) => Number(s.disabled) !== 1);
 
         // Transform suppliers to brand format for frontend
         const deliveryPlatforms = [
