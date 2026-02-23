@@ -5,10 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
     ShoppingCart,
-    Search,
-    Bell,
     User,
-    LogOut,
     Plus,
     Minus,
     Package,
@@ -20,7 +17,8 @@ import {
     ArrowLeft,
     Heart,
     Share2,
-    CheckCircle2
+    CheckCircle2,
+    Store
 } from "lucide-react";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -46,10 +44,9 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
     const router = useRouter();
     const { t } = useLanguage();
     const { toggleWishlist, isInWishlist } = useWishlist();
-    const [userEmail, setUserEmail] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
     const [product, setProduct] = useState<Product | null>(null);
-    const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
+    const [otherSellers, setOtherSellers] = useState<Product[]>([]);
     const [quantity, setQuantity] = useState(1);
     const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
     const profileDropdownRef = useRef<HTMLDivElement>(null);
@@ -69,15 +66,24 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
         }
     }, [productId]);
 
-    const fetchRelatedProducts = useCallback(async () => {
+    const fetchOtherSellers = useCallback(async (productName: string) => {
         try {
-            const res = await fetch("/api/erp/get-items?limit=4");
+            const p = new URLSearchParams();
+            p.set("search", productName);
+            p.set("limit", "50");
+            p.set("page", "1");
+            const res = await fetch(`/api/erp/get-items?${p.toString()}`);
             const data = await res.json();
             if (data.success) {
-                setRelatedProducts((data.items || []).filter((item: Product) => item.id !== productId));
+                const sellers = (data.items || []).filter(
+                    (item: Product) =>
+                        item.name.trim().toLowerCase() === productName.trim().toLowerCase() &&
+                        item.id !== productId
+                );
+                setOtherSellers(sellers);
             }
         } catch (error) {
-            console.error("Error fetching related products:", error);
+            console.error("Error fetching other sellers:", error);
         }
     }, [productId]);
 
@@ -89,7 +95,6 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
                 router.push("/");
                 return;
             }
-            setUserEmail(storedEmail);
             setLoading(false);
         }
     }, [router]);
@@ -97,9 +102,14 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
     useEffect(() => {
         if (!loading) {
             fetchProduct();
-            fetchRelatedProducts();
         }
-    }, [loading, fetchProduct, fetchRelatedProducts]);
+    }, [loading, fetchProduct]);
+
+    useEffect(() => {
+        if (product) {
+            fetchOtherSellers(product.name);
+        }
+    }, [product, fetchOtherSellers]);
 
     const handleLogout = () => {
         if (typeof window !== "undefined") {
@@ -121,21 +131,17 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
         origin: "Germany",
         variety: "Standard",
         grade: "Premium A",
-        organic: false,
-        caseSize: `25 ${product.uom || "kg"}`,
-        count: "~80-100 Pieces",
         shelfLife: "7-10 days",
         storage: "Cool & Dry",
     };
 
-    const renderStars = (rating: number) => {
-        return Array.from({ length: 5 }).map((_, i) => (
+    const renderStars = (rating: number) =>
+        Array.from({ length: 5 }).map((_, i) => (
             <Star
                 key={i}
                 className={`w-4 h-4 ${i < Math.floor(rating) ? "text-yellow-400 fill-yellow-400" : "text-gray-300"}`}
             />
         ));
-    };
 
     return (
         <div className="flex min-h-screen bg-gray-50 dark:bg-gray-900">
@@ -156,9 +162,7 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
                                 <Link href="/dashboard" className="text-sm text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white font-medium">
                                     {t("sidebar.dashboard")}
                                 </Link>
-                                <Link href="/shop" className="text-sm text-green-600 dark:text-green-400 font-semibold">
-                                    Shop
-                                </Link>
+                                <Link href="/shop" className="text-sm text-green-600 dark:text-green-400 font-semibold">Shop</Link>
                             </nav>
                         </div>
                         <div className="flex items-center gap-4">
@@ -181,8 +185,9 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
                     </div>
                 </header>
 
-                {/* Breadcrumb & Navigation */}
+                {/* Page content */}
                 <div className="px-8 py-6">
+                    {/* Breadcrumb */}
                     <div className="flex items-center gap-4 mb-6">
                         <button onClick={() => router.back()} className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
                             <ArrowLeft className="w-5 h-5 text-gray-600 dark:text-gray-300" />
@@ -196,26 +201,23 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
                         </nav>
                     </div>
 
+                    {/* Product detail grid */}
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-12">
-                        {/* Left: Product Images */}
+                        {/* Left: Images */}
                         <div className="space-y-4">
                             <div className="w-full h-96 bg-gray-50 dark:bg-gray-800 rounded-3xl overflow-hidden border border-gray-100 dark:border-gray-700 flex items-center justify-center p-4">
                                 {product.image ? (
-                                    /* eslint-disable-next-line @next/next/no-img-element */
-                                    <img
-                                        src={product.image}
-                                        alt={product.name}
-                                        className="w-full h-full object-contain"
-                                    />
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img src={product.image} alt={product.name} className="w-full h-full object-contain" />
                                 ) : (
                                     <Package className="w-32 h-32 text-gray-200" />
                                 )}
                             </div>
                             <div className="grid grid-cols-4 gap-4">
                                 {[1, 2, 3, 4].map((i) => (
-                                    <div key={i} className="bg-gray-50 dark:bg-gray-800 rounded-xl aspect-square overflow-hidden border border-gray-100 dark:border-gray-700 cursor-pointer hover:border-green-500 hover:ring-2 hover:ring-green-500/20 transition-all flex items-center justify-center p-2">
+                                    <div key={i} className="bg-gray-50 dark:bg-gray-800 rounded-xl aspect-square border border-gray-100 dark:border-gray-700 cursor-pointer hover:border-green-500 hover:ring-2 hover:ring-green-500/20 transition-all flex items-center justify-center p-2">
                                         {product.image ? (
-                                            /* eslint-disable-next-line @next/next/no-img-element */
+                                            // eslint-disable-next-line @next/next/no-img-element
                                             <img src={product.image} alt="" className="w-full h-full object-contain" />
                                         ) : (
                                             <Package className="w-8 h-8 text-gray-200" />
@@ -225,7 +227,7 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
                             </div>
                         </div>
 
-                        {/* Right: Product Info */}
+                        {/* Right: Info */}
                         <div className="flex flex-col">
                             <div className="flex items-center justify-between mb-4">
                                 <span className="px-3 py-1 bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-400 text-xs font-bold rounded-full tracking-wider uppercase">
@@ -234,10 +236,7 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
                                 <div className="flex gap-2">
                                     <button
                                         onClick={() => toggleWishlist(product.id)}
-                                        className={`p-2 rounded-full border transition-all ${isInWishlist(product.id)
-                                            ? "bg-red-50 border-red-200 text-red-500"
-                                            : "border-gray-200 dark:border-gray-700 hover:bg-red-50 hover:text-red-500 hover:border-red-200"
-                                            }`}
+                                        className={`p-2 rounded-full border transition-all ${isInWishlist(product.id) ? "bg-red-50 border-red-200 text-red-500" : "border-gray-200 dark:border-gray-700 hover:bg-red-50 hover:text-red-500 hover:border-red-200"}`}
                                     >
                                         <Heart className={`w-5 h-5 ${isInWishlist(product.id) ? "fill-current" : ""}`} />
                                     </button>
@@ -247,18 +246,11 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
                                 </div>
                             </div>
 
-                            <h1 className="text-4xl font-extrabold text-gray-900 dark:text-gray-100 mb-2 leading-tight">
-                                {product.name}
-                            </h1>
-
-                            <p className="text-lg text-gray-500 dark:text-gray-400 mb-6">
-                                {mockSpecs.grade} - {mockSpecs.variety}
-                            </p>
+                            <h1 className="text-4xl font-extrabold text-gray-900 dark:text-gray-100 mb-2 leading-tight">{product.name}</h1>
+                            <p className="text-lg text-gray-500 dark:text-gray-400 mb-6">{mockSpecs.grade} - {mockSpecs.variety}</p>
 
                             <div className="flex items-center gap-4 mb-8">
-                                <div className="flex items-center gap-1">
-                                    {renderStars(4.8)}
-                                </div>
+                                <div className="flex items-center gap-1">{renderStars(4.8)}</div>
                                 <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">4.8</span>
                                 <span className="text-sm text-gray-500">(124 reviews)</span>
                                 <div className="h-4 w-px bg-gray-200 dark:bg-gray-700 mx-1"></div>
@@ -269,18 +261,12 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
 
                             <div className="bg-gray-50 dark:bg-gray-800/50 p-6 rounded-3xl mb-8 border border-gray-100 dark:border-gray-700">
                                 <div className="flex items-baseline gap-4 mb-2">
-                                    <span className="text-4xl font-black text-gray-900 dark:text-gray-100">
-                                        {product.price.toFixed(2)} €
-                                    </span>
-                                    <span className="text-lg text-gray-500 line-through">
-                                        {(product.price * 1.2).toFixed(2)} €
-                                    </span>
-                                    <span className="px-2 py-1 bg-red-500 text-white text-xs font-bold rounded">
-                                        -20%
-                                    </span>
+                                    <span className="text-4xl font-black text-gray-900 dark:text-gray-100">{product.price.toFixed(2)} €</span>
+                                    <span className="text-lg text-gray-500 line-through">{(product.price * 1.2).toFixed(2)} €</span>
+                                    <span className="px-2 py-1 bg-red-500 text-white text-xs font-bold rounded">-20%</span>
                                 </div>
                                 <p className="text-sm text-green-600 font-bold mb-6">
-                                    {t("shop.partnerOffer", { amount: (product.price * 0.2).toFixed(2) }) || `Save ${(product.price * 0.2).toFixed(2)}€ today – Special offer for partners`}
+                                    {t("shop.partnerOffer", { amount: (product.price * 0.2).toFixed(2) }) || `Save ${(product.price * 0.2).toFixed(2)}€ today`}
                                 </p>
 
                                 <div className="flex items-center gap-6 mb-6">
@@ -296,13 +282,10 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
                                             </button>
                                         </div>
                                     </div>
-
                                     <div className="flex flex-col gap-2">
                                         <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">{t("shop.unitLabel") || "Unit"}</label>
                                         <select className="h-12 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 rounded-2xl px-6 font-bold text-sm shadow-sm focus:ring-2 focus:ring-green-500 outline-none transition-all">
                                             <option>{product.uom}</option>
-                                            <option>Case (25{product.uom})</option>
-                                            <option>Pallet (500{product.uom})</option>
                                         </select>
                                     </div>
                                 </div>
@@ -330,45 +313,36 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
                         </div>
                     </div>
 
-                    {/* Tabs Section */}
+                    {/* Tabs */}
                     <div className="mb-16">
                         <div className="flex border-b border-gray-200 dark:border-gray-700 mb-8 overflow-x-auto scrollbar-none">
                             {["description", "nutrition", "reviews", "shipping"].map((tab) => (
                                 <button
                                     key={tab}
                                     onClick={() => setActiveTab(tab)}
-                                    className={`py-4 px-8 text-sm font-bold uppercase tracking-wider transition-all border-b-2 whitespace-nowrap ${activeTab === tab
-                                        ? "border-green-600 text-green-600"
-                                        : "border-transparent text-gray-400 hover:text-gray-600"
-                                        }`}
+                                    className={`py-4 px-8 text-sm font-bold uppercase tracking-wider transition-all border-b-2 whitespace-nowrap ${activeTab === tab ? "border-green-600 text-green-600" : "border-transparent text-gray-400 hover:text-gray-600"}`}
                                 >
                                     {t(`shop.${tab}`) || tab.toUpperCase()}
                                 </button>
                             ))}
                         </div>
-
                         <div className="max-w-4xl">
                             {activeTab === "description" && (
                                 <div className="prose dark:prose-invert max-w-none">
                                     <h3 className="text-2xl font-bold mb-4">{t("shop.premium") || "Premium"} {product.name}</h3>
                                     <div className="text-gray-600 dark:text-gray-400 leading-relaxed space-y-4" dangerouslySetInnerHTML={{ __html: product.description || "No description available." }} />
                                     <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mt-12 pt-12 border-t border-gray-100 dark:border-gray-800">
-                                        <div>
-                                            <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">{t("shop.origin") || "Origin"}</p>
-                                            <p className="font-bold text-gray-900 dark:text-gray-100">{mockSpecs.origin}</p>
-                                        </div>
-                                        <div>
-                                            <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">{t("shop.variety") || "Variety"}</p>
-                                            <p className="font-bold text-gray-900 dark:text-gray-100">{mockSpecs.variety}</p>
-                                        </div>
-                                        <div>
-                                            <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">{t("shop.shelfLife") || "Shelf Life"}</p>
-                                            <p className="font-bold text-gray-900 dark:text-gray-100">{mockSpecs.shelfLife}</p>
-                                        </div>
-                                        <div>
-                                            <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">{t("shop.storage") || "Storage"}</p>
-                                            <p className="font-bold text-gray-900 dark:text-gray-100">{mockSpecs.storage}</p>
-                                        </div>
+                                        {[
+                                            { label: t("shop.origin") || "Origin", value: mockSpecs.origin },
+                                            { label: t("shop.variety") || "Variety", value: mockSpecs.variety },
+                                            { label: t("shop.shelfLife") || "Shelf Life", value: mockSpecs.shelfLife },
+                                            { label: t("shop.storage") || "Storage", value: mockSpecs.storage },
+                                        ].map((spec) => (
+                                            <div key={spec.label}>
+                                                <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">{spec.label}</p>
+                                                <p className="font-bold text-gray-900 dark:text-gray-100">{spec.value}</p>
+                                            </div>
+                                        ))}
                                     </div>
                                 </div>
                             )}
@@ -394,34 +368,91 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
                         </div>
                     </div>
 
-                    {/* Related Products */}
-                    {relatedProducts.length > 0 && (
-                        <div>
-                            <div className="flex items-center justify-between mb-8">
-                                <h2 className="text-3xl font-black text-gray-900 dark:text-gray-100">{t("shop.relatedProducts") || "Related Products"}</h2>
-                                <Link href="/shop/all" className="text-green-600 font-bold hover:underline">{t("shop.viewAll") || "View All"}</Link>
+                    {/* ── Other Sellers ── only if there are any */}
+                    {otherSellers.length > 0 && (
+                        <div className="mb-16">
+                            <div className="flex items-center gap-3 mb-6">
+                                <div className="w-10 h-10 bg-orange-50 dark:bg-orange-900/30 rounded-xl flex items-center justify-center">
+                                    <Store className="w-5 h-5 text-orange-500" />
+                                </div>
+                                <div>
+                                    <h2 className="text-2xl font-black text-gray-900 dark:text-gray-100">
+                                        {t("shop.otherSellers") || "Other Sellers"}
+                                    </h2>
+                                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                                        {otherSellers.length + 1} {t("shop.seller") || "seller"}(s) {t("shop.otherSellersCount", { count: otherSellers.length }) || "available"}
+                                    </p>
+                                </div>
                             </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-                                {relatedProducts.map((p) => (
-                                    <Card key={p.id} className="border-none shadow-sm hover:shadow-xl transition-all rounded-3xl overflow-hidden group cursor-pointer" onClick={() => router.push(`/shop/product/${p.id}`)}>
-                                        <div className="relative aspect-square overflow-hidden bg-gray-50 dark:bg-gray-800">
-                                            {p.image ? (
-                                                <Image src={p.image} alt={p.name} fill className="object-contain group-hover:scale-110 transition-transform duration-500" unoptimized />
-                                            ) : (
-                                                <Package className="w-12 h-12 text-gray-200 m-auto" />
-                                            )}
+
+                            <div className="border border-gray-200 dark:border-gray-700 rounded-2xl overflow-hidden">
+                                {/* Header row */}
+                                <div className="grid grid-cols-[1fr_80px_120px_100px] gap-4 px-6 py-3 bg-gray-50 dark:bg-gray-800 text-xs font-bold text-gray-400 uppercase tracking-wider">
+                                    <span>{t("shop.seller") || "Seller"}</span>
+                                    <span className="text-right">Unit</span>
+                                    <span className="text-right">{t("shop.price") || "Price"}</span>
+                                    <span></span>
+                                </div>
+
+                                {/* Current product (highlighted as cheapest / current view) */}
+                                <div className="grid grid-cols-[1fr_80px_120px_100px] gap-4 items-center px-6 py-4 bg-green-50/60 dark:bg-green-900/10 border-b border-gray-200 dark:border-gray-700">
+                                    <div className="flex items-center gap-3 min-w-0">
+                                        <div className="w-9 h-9 bg-green-100 dark:bg-green-900/40 rounded-full flex items-center justify-center flex-shrink-0">
+                                            <span className="text-xs font-black text-green-700 dark:text-green-300">
+                                                {(product.brand || product.itemGroup || "?").charAt(0).toUpperCase()}
+                                            </span>
                                         </div>
-                                        <CardContent className="p-6">
-                                            <h4 className="font-bold text-gray-900 dark:text-gray-100 mb-1 line-clamp-1">{p.name}</h4>
-                                            <p className="text-xs text-gray-500 mb-4">{p.brand || p.itemGroup}</p>
-                                            <div className="flex items-center justify-between">
-                                                <span className="text-xl font-black text-orange-500">{p.price.toFixed(2)}€</span>
-                                                <button className="w-10 h-10 bg-green-50 text-green-600 hover:bg-green-600 hover:text-white rounded-xl flex items-center justify-center transition-all">
-                                                    <Plus className="w-5 h-5" />
-                                                </button>
+                                        <div className="min-w-0">
+                                            <p className="text-sm font-bold text-gray-900 dark:text-gray-100 truncate">
+                                                {product.brand || product.itemGroup}
+                                            </p>
+                                            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-green-700 dark:text-green-400 bg-green-100 dark:bg-green-900/30 px-2 py-0.5 rounded-full">
+                                                <CheckCircle2 className="w-3 h-3" /> {t("shop.lowestPrice") || "Lowest price"}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <span className="text-xs text-gray-500 text-right">{product.uom}</span>
+                                    <span className="text-xl font-black text-orange-500 text-right">{product.price.toFixed(2)}€</span>
+                                    <Button className="bg-green-600 hover:bg-green-700 text-white text-xs font-bold h-9 px-4 rounded-xl w-full">
+                                        <Plus className="w-3 h-3 mr-1" /> {t("shop.add") || "Add"}
+                                    </Button>
+                                </div>
+
+                                {/* Other sellers rows */}
+                                {otherSellers.map((seller, idx) => (
+                                    <div
+                                        key={seller.id}
+                                        className={`grid grid-cols-[1fr_80px_120px_100px] gap-4 items-center px-6 py-4 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors cursor-pointer ${idx < otherSellers.length - 1 ? "border-b border-gray-200 dark:border-gray-700" : ""}`}
+                                        onClick={() => router.push(`/shop/product/${seller.id}`)}
+                                    >
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            <div className="w-9 h-9 bg-gray-100 dark:bg-gray-700 rounded-full flex items-center justify-center flex-shrink-0">
+                                                <span className="text-xs font-black text-gray-500 dark:text-gray-400">
+                                                    {(seller.brand || seller.itemGroup || "?").charAt(0).toUpperCase()}
+                                                </span>
                                             </div>
-                                        </CardContent>
-                                    </Card>
+                                            <div className="min-w-0">
+                                                <p className="text-sm font-semibold text-gray-800 dark:text-gray-200 truncate">
+                                                    {seller.brand || seller.itemGroup || t("shop.seller")}
+                                                </p>
+                                                {seller.price > product.price && (
+                                                    <p className="text-[10px] text-red-400 font-medium">
+                                                        +{(seller.price - product.price).toFixed(2)}€ more
+                                                    </p>
+                                                )}
+                                            </div>
+                                        </div>
+                                        <span className="text-xs text-gray-500 text-right">{seller.uom}</span>
+                                        <span className={`text-xl font-black text-right ${seller.price > product.price ? "text-gray-700 dark:text-gray-300" : "text-orange-500"}`}>
+                                            {seller.price.toFixed(2)}€
+                                        </span>
+                                        <Button
+                                            className="bg-gray-100 dark:bg-gray-700 hover:bg-green-600 hover:text-white text-gray-700 dark:text-gray-300 text-xs font-bold h-9 px-4 rounded-xl transition-colors w-full"
+                                            onClick={(e) => e.stopPropagation()}
+                                        >
+                                            <Plus className="w-3 h-3 mr-1" /> {t("shop.add") || "Add"}
+                                        </Button>
+                                    </div>
                                 ))}
                             </div>
                         </div>
