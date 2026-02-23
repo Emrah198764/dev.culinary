@@ -177,15 +177,6 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
                 setProducts(data.items || []);
                 setTotalProducts(data.total || 0);
                 setTotalPages(data.totalPages || 1);
-
-                // Extract unique brands
-                const brands = Array.from(new Set((data.items || []).map((p: Product) => p.brand).filter(Boolean))) as string[];
-                if (brands.length > 0) {
-                    setAllBrands((prev) => {
-                        const combined = Array.from(new Set([...prev, ...brands]));
-                        return combined;
-                    });
-                }
             }
         } catch (error) {
             console.error("Error fetching products:", error);
@@ -193,6 +184,19 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
             setLoadingProducts(false);
         }
     }, [selectedCategory, searchQuery, minPrice, maxPrice, selectedBrands, sortBy, authorizedBrands]);
+
+    const fetchAllBrands = useCallback(async () => {
+        try {
+            const res = await fetch("/api/erp/get-suppliers");
+            const data = await res.json();
+            if (data.success) {
+                const brands = (data.brands || []).map((b: any) => b.name);
+                setAllBrands(brands);
+            }
+        } catch (error) {
+            console.error("Error fetching all brands:", error);
+        }
+    }, []);
 
     useEffect(() => {
         if (typeof window !== "undefined") {
@@ -211,8 +215,9 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
     useEffect(() => {
         if (!loading) {
             fetchCategories();
+            fetchAllBrands();
         }
-    }, [loading, fetchCategories]);
+    }, [loading, fetchCategories, fetchAllBrands]);
 
     useEffect(() => {
         if (!loading) {

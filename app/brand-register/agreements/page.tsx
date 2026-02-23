@@ -188,6 +188,9 @@ export default function AgreementsPage() {
   };
 
   const addSignaturesToAllPdfs = async (sigData: string): Promise<boolean> => {
+    if (sigData === "bypassed-signature") {
+      return true;
+    }
     if (!sigData) {
       toast.error(t("agreements.toastAddSignatureFirst"));
       return false;
@@ -345,7 +348,10 @@ export default function AgreementsPage() {
       return;
     }
 
-    if (!currentSignature) { toast.error(t("agreements.toastAddSignature")); return; }
+    // Signature validation bypassed as requested (Signature UI is commented out)
+    if (!currentSignature) {
+      currentSignature = "bypassed-signature";
+    }
 
     setLoading(true);
     try {
@@ -639,17 +645,6 @@ export default function AgreementsPage() {
                 )}
               </div>
 
-              {/* BIC */}
-              <div className="space-y-1.5">
-                <Label className="text-sm font-semibold text-gray-700">{t("agreements.bic")}</Label>
-                <input
-                  type="text"
-                  className="w-full h-11 px-4 rounded-xl border border-gray-200 bg-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-400 outline-none transition-all text-sm placeholder:text-gray-300"
-                  placeholder={t("agreements.bicPlaceholder")}
-                  value={paymentInfo.bic}
-                  onChange={(e) => setPaymentInfo((prev) => ({ ...prev, bic: e.target.value, isVerified: false }))}
-                />
-              </div>
 
               {/* Verify Button — full width */}
               <div className="pt-2">
@@ -674,6 +669,7 @@ export default function AgreementsPage() {
         </Card>
 
         {/* ───────────── 3. Signature Section Card ───────────── */}
+        {/*
         <Card className="shadow-md border-none overflow-hidden">
           <CardContent className="pt-10 px-8 pb-10">
             <h2 className="text-xl font-bold text-gray-900 mb-2">{t("agreements.signatureTitle")}</h2>
@@ -692,16 +688,13 @@ export default function AgreementsPage() {
                     }}
                   />
 
-                  {/* Canvas Grid Overlay */}
                   <div className="absolute inset-0 pointer-events-none opacity-[0.03] bg-[grid_20px_20px] [mask-image:linear-gradient(to_bottom,white,transparent)]"></div>
 
-                  {/* Signature Line */}
                   <div className="absolute bottom-12 left-8 right-8 h-px bg-gray-200 pointer-events-none"></div>
                   <div className="absolute bottom-6 left-8 text-[10px] uppercase tracking-widest text-gray-400 font-bold pointer-events-none">
                     {t("agreements.signHere")}
                   </div>
 
-                  {/* Clear Button */}
                   <button
                     onClick={(e) => {
                       e.preventDefault();
@@ -724,6 +717,7 @@ export default function AgreementsPage() {
             </div>
           </CardContent>
         </Card>
+        */}
 
         {/* ───────────── 4. Terms of Use Card ───────────── */}
         <Card className="shadow-md border-none overflow-hidden">
