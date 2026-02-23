@@ -96,25 +96,47 @@ export async function GET(req: NextRequest) {
         }
 
         const result = await res.json();
-        const items = (result?.data || []).map((item: any) => {
-            let imageUrl = null;
-            if (item.image) {
-                const imgPath = item.image.startsWith("http")
-                    ? new URL(item.image).pathname
-                    : item.image;
-                imageUrl = `/api/erp/proxy-image?url=${encodeURIComponent(imgPath)}`;
+
+        // Fetch disabled suppliers to filter them out
+        let disabledSuppliers: string[] = [];
+        try {
+            const suppliersFields = JSON.stringify(["name", "disabled"]);
+            const suppliersUrl = `${baseUrl}/api/resource/Supplier?fields=${encodeURIComponent(suppliersFields)}&limit_page_length=500`;
+            const suppliersRes = await fetch(suppliersUrl, {
+                headers: { "Authorization": formatToken(token) },
+                cache: "no-store",
+            });
+            if (suppliersRes.ok) {
+                const suppliersData = await suppliersRes.json();
+                disabledSuppliers = (suppliersData?.data || [])
+                    .filter((s: any) => Number(s.disabled) === 1)
+                    .map((s: any) => s.name);
             }
-            return {
-                id: item.name,
-                name: item.item_name || item.name,
-                itemGroup: item.item_group || "",
-                image: imageUrl,
-                price: item.standard_rate || 0,
-                uom: item.stock_uom || "Nos",
-                description: item.description || "",
-                brand: item.brand || item.custom_supplier_list || "",
-            };
-        });
+        } catch (err) {
+            console.error("Error fetching suppliers for filtering:", err);
+        }
+
+        const items = (result?.data || [])
+            .filter((item: any) => !disabledSuppliers.includes(item.custom_supplier_list))
+            .map((item: any) => {
+                let imageUrl = null;
+                if (item.image) {
+                    const imgPath = item.image.startsWith("http")
+                        ? new URL(item.image).pathname
+                        : item.image;
+                    imageUrl = `/api/erp/proxy-image?url=${encodeURIComponent(imgPath)}`;
+                }
+                return {
+                    id: item.name,
+                    name: item.item_name || item.name,
+                    itemGroup: item.item_group || "",
+                    image: imageUrl,
+                    price: item.standard_rate || 0,
+                    uom: item.stock_uom || "Nos",
+                    description: item.description || "",
+                    brand: item.brand || item.custom_supplier_list || "",
+                };
+            });
 
         // Get total count for pagination
         const countUrl = `${baseUrl}/api/resource/Item?filters=${encodeURIComponent(JSON.stringify(filters))}&limit_page_length=0`;
