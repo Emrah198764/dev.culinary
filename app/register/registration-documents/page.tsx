@@ -15,6 +15,7 @@ import DocumentScanningLoader from "@/components/DocumentScanningLoader";
 
 interface FileWithPreview extends File {
   preview?: string;
+  isAlreadyUploaded?: boolean;
 }
 
 interface CompanyType {
@@ -127,6 +128,35 @@ export default function RegistrationDocumentsPage() {
             initialDocumentData[doc.id] = { files: [] };
           }
         });
+
+        // sessionStorage'dan önceki yükleme durumunu geri yükle
+        try {
+          const saved = sessionStorage.getItem("registrationDocumentState");
+          if (saved) {
+            const savedState = JSON.parse(saved);
+            if (savedState.companyType === companyTypeName && savedState.docData) {
+              data.requiredDocuments.forEach((doc: RequiredDocument) => {
+                const savedDoc = savedState.docData[doc.id];
+                if (!savedDoc) return;
+                if (savedDoc.files && savedDoc.files.length > 0) {
+                  const restoredFiles: FileWithPreview[] = savedDoc.files.map(
+                    (f: { name: string; type: string }) => {
+                      const blob = new Blob([], { type: f.type });
+                      const file = new File([blob], f.name, { type: f.type });
+                      return Object.assign(file, { isAlreadyUploaded: true }) as FileWithPreview;
+                    }
+                  );
+                  initialDocumentData[doc.id] = { files: restoredFiles, date: savedDoc.date || "" };
+                } else if (savedDoc.date) {
+                  initialDocumentData[doc.id] = { date: savedDoc.date };
+                }
+              });
+            }
+          }
+        } catch (e) {
+          console.error("Error restoring doc state from session:", e);
+        }
+
         setDocumentData(initialDocumentData);
 
       } else {
@@ -692,12 +722,16 @@ export default function RegistrationDocumentsPage() {
         isCompleted: false, // Henüz tamamlanmadı, son sayfada tamamlanacak
       }));
 
-      // Her belge için file'ları ekle
+      // Her belge için file'ları ekle (zaten yüklenmiş olanları atla)
       Object.keys(documentData).forEach((docId) => {
         const doc = documentData[docId];
         if (doc.files && doc.files.length > 0) {
-          doc.files.forEach((file, index) => {
-            formDataToSend.append(`document_${docId}_${index}`, file);
+          let fileIndex = 0;
+          doc.files.forEach((file) => {
+            if (!file.isAlreadyUploaded) {
+              formDataToSend.append(`document_${docId}_${fileIndex}`, file);
+              fileIndex++;
+            }
           });
         }
         if (doc.date) {
@@ -718,6 +752,28 @@ export default function RegistrationDocumentsPage() {
       const data = await res.json();
 
       if (data.success) {
+        // sessionStorage'a belge durumunu kaydet (geri dönüş için)
+        try {
+          const docMeta: Record<string, { files?: { name: string; type: string }[]; date?: string }> = {};
+          Object.keys(documentData).forEach((docId) => {
+            const doc = documentData[docId];
+            if (doc.files && doc.files.length > 0) {
+              docMeta[docId] = {
+                files: doc.files.map((f) => ({ name: f.name, type: f.type || "application/octet-stream" })),
+                date: doc.date,
+              };
+            } else if (doc.date) {
+              docMeta[docId] = { date: doc.date };
+            }
+          });
+          sessionStorage.setItem(
+            "registrationDocumentState",
+            JSON.stringify({ companyType: selectedCompanyType, docData: docMeta })
+          );
+        } catch (e) {
+          console.error("Error saving doc state to session:", e);
+        }
+
         // Belgeler kaydedildi, company-information sayfasına git
         setError(""); // Clear any previous errors
         goToStep(2); // İkinci sayfa: Company Information
@@ -923,19 +979,21 @@ export default function RegistrationDocumentsPage() {
                                   return (
                                     <div key={index} className="space-y-1">
                                       <div
-                                        className={`w-full flex items-center justify-between gap-2 p-2 rounded border ${validationError
-                                          ? "bg-red-50 border-red-300"
-                                          : "bg-gray-50 border-gray-200"
+                                        className={`w-full flex items-center justify-between gap-2 p-2 rounded border ${file.isAlreadyUploaded
+                                          ? "bg-green-50 border-green-200"
+                                          : validationError
+                                            ? "bg-red-50 border-red-300"
+                                            : "bg-gray-50 border-gray-200"
                                           }`}
                                       >
                                         <div className="flex items-center gap-2 flex-1 min-w-0">
-                                          {isValidating && (
+                                          {file.isAlreadyUploaded ? (
+                                            <span className="text-green-600 text-lg flex-shrink-0">✓</span>
+                                          ) : isValidating ? (
                                             <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600 flex-shrink-0" />
-                                          )}
-                                          {!isValidating && validationError && (
+                                          ) : validationError ? (
                                             <span className="text-red-500 text-lg flex-shrink-0">⚠️</span>
-                                          )}
-                                          {!isValidating && !validationError && (
+                                          ) : (
                                             <span className="text-green-500 text-lg flex-shrink-0">✓</span>
                                           )}
                                           <span className="text-sm text-gray-700 truncate flex-1">{file.name}</span>
