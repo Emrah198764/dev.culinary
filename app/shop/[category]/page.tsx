@@ -51,6 +51,13 @@ interface Product {
     brand: string;
 }
 
+interface ProductGroup {
+    key: string;          // product name used as group key
+    primary: Product;     // cheapest / first product shown on card
+    others: Product[];    // remaining sellers for the same product
+    hasPriceDiff: boolean; // true when cheapest price < at least one other seller
+}
+
 export default function ShopCategoryPage({ params }: { params: { category: string } }) {
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -88,6 +95,32 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
     const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
     const [itemsPerPage, setItemsPerPage] = useState(10);
+    const [expandedGroups, setExpandedGroups] = useState<string[]>([]);
+
+    // Group products by name, put cheapest first
+    const groupProducts = (prods: Product[]): ProductGroup[] => {
+        const map = new Map<string, Product[]>();
+        for (const p of prods) {
+            const key = p.name.trim().toLowerCase();
+            if (!map.has(key)) map.set(key, []);
+            map.get(key)!.push(p);
+        }
+        const groups: ProductGroup[] = [];
+        map.forEach((items, key) => {
+            const sorted = [...items].sort((a, b) => a.price - b.price);
+            const primary = sorted[0];
+            const others = sorted.slice(1);
+            const hasPriceDiff = others.some(o => o.price > primary.price);
+            groups.push({ key, primary, others, hasPriceDiff });
+        });
+        return groups;
+    };
+
+    const toggleGroup = (key: string) => {
+        setExpandedGroups(prev =>
+            prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key]
+        );
+    };
 
     const fetchUserBrands = useCallback(async (email: string) => {
         try {
@@ -134,22 +167,9 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
             if (selectedBrands.length > 0) params.set("brand", selectedBrands.join(","));
             if (sortBy !== "best_match") params.set("sort", sortBy);
 
-            // Filter by authorized brands
-            if (authorizedBrands) {
-                if (authorizedBrands.length > 0) {
-                    params.set("allowed_brands", authorizedBrands.join(","));
-                } else {
-                    // User has no brands, show nothing
-                    setProducts([]);
-                    setTotalProducts(0);
-                    setTotalPages(1);
-                    setLoadingProducts(false);
-                    return;
-                }
-            }
-
-            params.set("page", currentPage.toString());
-            params.set("limit", itemsPerPage.toString());
+            // Fetch all raw items; grouping & pagination happen on the frontend
+            params.set("page", "1");
+            params.set("limit", "1000");
 
             const res = await fetch(`/api/erp/get-items?${params.toString()}`);
             const data = await res.json();
@@ -172,7 +192,7 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
         } finally {
             setLoadingProducts(false);
         }
-    }, [selectedCategory, searchQuery, minPrice, maxPrice, selectedBrands, sortBy, authorizedBrands, currentPage, itemsPerPage]);
+    }, [selectedCategory, searchQuery, minPrice, maxPrice, selectedBrands, sortBy, authorizedBrands]);
 
     useEffect(() => {
         if (typeof window !== "undefined") {
@@ -195,10 +215,10 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
     }, [loading, fetchCategories]);
 
     useEffect(() => {
-        if (!loading && authorizedBrands !== null) {
+        if (!loading) {
             fetchProducts();
         }
-    }, [loading, authorizedBrands, fetchProducts]);
+    }, [loading, fetchProducts]);
 
     useEffect(() => {
         function handleClickOutside(event: MouseEvent) {
@@ -294,6 +314,11 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
 
     // Server-side filtering is now used for both searching and brands
     const filteredProducts = products;
+    const groupedProducts = groupProducts(filteredProducts);
+    // Client-side pagination over the grouped unique products
+    const totalPagesLocal = Math.max(1, Math.ceil(groupedProducts.length / itemsPerPage));
+    const safePage = Math.min(currentPage, totalPagesLocal);
+    const pagedGroups = groupedProducts.slice((safePage - 1) * itemsPerPage, safePage * itemsPerPage);
 
     return (
         <div className="flex min-h-screen bg-gray-50 dark:bg-gray-900">
@@ -492,7 +517,7 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
                             <div>
                                 <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">{pageTitle}</h1>
                                 <p className="text-sm text-gray-500 dark:text-gray-400">
-                                    {t("shop.showing")} {totalProducts} {t("shop.productsLabel")}
+                                    {t("shop.showing")} {groupedProducts.length} {t("shop.productsLabel")}
                                 </p>
                             </div>
                             <div className="flex items-center gap-3">
@@ -523,14 +548,14 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
                             </div>
                         </div>
 
-                        {/* Product Grid */}
+                        {/* Product Grid — grouped by product name */}
                         {loadingProducts ? (
                             <div className={viewMode === "grid" ? "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6" : "space-y-4"}>
                                 {Array.from({ length: itemsPerPage }).map((_, i) => (
                                     <ProductCardSkeleton key={i} viewMode={viewMode} />
                                 ))}
                             </div>
-                        ) : filteredProducts.length === 0 ? (
+                        ) : groupedProducts.length === 0 ? (
                             <div className="text-center py-20">
                                 <Package className="w-16 h-16 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
                                 <p className="text-gray-500 dark:text-gray-400 text-lg">{t("shop.noProducts")}</p>
@@ -538,81 +563,145 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
                             </div>
                         ) : (
                             <div className={viewMode === "grid" ? "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6" : "space-y-4"}>
-                                {filteredProducts.map((product) => (
-                                    <Card key={product.id} className="border-gray-200 dark:border-gray-700 overflow-hidden group hover:shadow-lg transition-all bg-white dark:bg-gray-800 cursor-pointer" onClick={() => router.push(`/shop/product/${product.id}`)}>
-                                        <div className="relative h-52 bg-gray-100 dark:bg-gray-700 overflow-hidden">
-                                            {product.image ? (
-                                                <Image src={product.image} alt={product.name} fill className="object-cover group-hover:scale-105 transition-transform duration-300" unoptimized />
-                                            ) : (
-                                                <div className="w-full h-full flex items-center justify-center">
-                                                    <Package className="w-12 h-12 text-gray-300 dark:text-gray-500" />
+                                {pagedGroups.map((group) => {
+                                    const product = group.primary;
+                                    const isExpanded = expandedGroups.includes(group.key);
+                                    return (
+                                        <div key={group.key} className="flex flex-col">
+                                            {/* Primary product card */}
+                                            <Card
+                                                className="border-gray-200 dark:border-gray-700 overflow-hidden group hover:shadow-lg transition-all bg-white dark:bg-gray-800 cursor-pointer"
+                                                onClick={() => router.push(`/shop/product/${product.id}`)}
+                                            >
+                                                <div className="relative h-52 bg-gray-100 dark:bg-gray-700 overflow-hidden">
+                                                    {product.image ? (
+                                                        <Image src={product.image} alt={product.name} fill className="object-cover group-hover:scale-105 transition-transform duration-300" unoptimized />
+                                                    ) : (
+                                                        <div className="w-full h-full flex items-center justify-center">
+                                                            <Package className="w-12 h-12 text-gray-300 dark:text-gray-500" />
+                                                        </div>
+                                                    )}
+                                                    {product.itemGroup && (
+                                                        <span className="absolute top-3 left-3 px-2 py-1 bg-green-500 text-white text-[10px] font-semibold rounded">
+                                                            {product.itemGroup}
+                                                        </span>
+                                                    )}
+                                                    {/* lowestPrice badge — only when primary price is cheaper than others */}
+                                                    {group.hasPriceDiff && (
+                                                        <span className="absolute bottom-3 left-3 px-2 py-1 bg-orange-500 text-white text-[10px] font-semibold rounded flex items-center gap-1">
+                                                            ✓ {t("shop.lowestPrice")}
+                                                        </span>
+                                                    )}
+                                                    <div className="absolute top-3 right-3 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                        <button type="button" onClick={(e) => { e.stopPropagation(); isInCompare(product.id) ? removeFromCompare(product.id) : addToCompare(product as any); }} className={`w-8 h-8 rounded-full shadow flex items-center justify-center transition-colors ${isInCompare(product.id) ? "bg-blue-600 text-white hover:bg-blue-700" : "bg-white dark:bg-gray-800 text-gray-400 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20"}`}>
+                                                            <ArrowLeftRight className="w-4 h-4" />
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={(e) => { e.stopPropagation(); toggleWishlist(product.id); }}
+                                                            className={`w-8 h-8 rounded-full shadow flex items-center justify-center transition-colors ${isInWishlist(product.id)
+                                                                ? "bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400"
+                                                                : "bg-white dark:bg-gray-800 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"
+                                                                }`}
+                                                        >
+                                                            <Heart className={`w-4 h-4 ${isInWishlist(product.id) ? "fill-current" : ""}`} />
+                                                        </button>
+                                                        <button type="button" onClick={(e) => { e.stopPropagation(); setSelectedProduct(product); }} className="w-8 h-8 bg-white dark:bg-gray-800 rounded-full shadow flex items-center justify-center hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors">
+                                                            <Eye className="w-4 h-4 text-gray-400 hover:text-blue-500" />
+                                                        </button>
+                                                    </div>
                                                 </div>
-                                            )}
-                                            {product.itemGroup && (
-                                                <span className="absolute top-3 left-3 px-2 py-1 bg-green-500 text-white text-[10px] font-semibold rounded">
-                                                    {product.itemGroup}
-                                                </span>
-                                            )}
-                                            <div className="absolute top-3 right-3 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                                <button type="button" onClick={(e) => { e.stopPropagation(); isInCompare(product.id) ? removeFromCompare(product.id) : addToCompare(product as any); }} className={`w-8 h-8 rounded-full shadow flex items-center justify-center transition-colors ${isInCompare(product.id) ? "bg-blue-600 text-white hover:bg-blue-700" : "bg-white dark:bg-gray-800 text-gray-400 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20"}`}>
-                                                    <ArrowLeftRight className="w-4 h-4" />
-                                                </button>
+                                                <CardContent className="p-4">
+                                                    <h4 className="font-semibold text-gray-900 dark:text-gray-100 text-sm mb-1 line-clamp-1">{product.name}</h4>
+                                                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">{product.brand || product.itemGroup}</p>
+                                                    <div className="flex items-baseline gap-2 mb-1">
+                                                        <span className="text-lg font-bold text-orange-500">{product.price.toFixed(2)}€</span>
+                                                        <span className="text-xs text-gray-400">/{product.uom}</span>
+                                                    </div>
+                                                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
+                                                        {product.description ? product.description.replace(/<[^>]*>/g, '').substring(0, 40) : `Per ${product.uom}`}
+                                                    </p>
+                                                    <div className="flex items-center gap-3">
+                                                        <span className="text-xs text-gray-500 dark:text-gray-400">{t("shop.quantity")}:</span>
+                                                        <div className="flex items-center border border-gray-300 dark:border-gray-600 rounded-lg overflow-hidden">
+                                                            <button type="button" onClick={(e) => { e.stopPropagation(); updateQuantity(product.id, -1); }} className="px-2 py-1 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300">
+                                                                <Minus className="w-3 h-3" />
+                                                            </button>
+                                                            <span className="px-3 py-1 text-sm font-medium text-gray-900 dark:text-gray-100 min-w-[32px] text-center">{getQuantity(product.id)}</span>
+                                                            <button type="button" onClick={(e) => { e.stopPropagation(); updateQuantity(product.id, 1); }} className="px-2 py-1 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300">
+                                                                <Plus className="w-3 h-3" />
+                                                            </button>
+                                                        </div>
+                                                        <Button className="bg-green-600 hover:bg-green-700 text-white text-xs font-medium px-4 ml-auto" onClick={(e) => e.stopPropagation()}>
+                                                            <Plus className="w-3 h-3 mr-1" /> {t("shop.add")}
+                                                        </Button>
+                                                    </div>
+                                                </CardContent>
+                                            </Card>
+
+                                            {/* Other sellers toggle button */}
+                                            {group.others.length > 0 && (
                                                 <button
                                                     type="button"
-                                                    onClick={(e) => { e.stopPropagation(); toggleWishlist(product.id); }}
-                                                    className={`w-8 h-8 rounded-full shadow flex items-center justify-center transition-colors ${isInWishlist(product.id)
-                                                        ? "bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400"
-                                                        : "bg-white dark:bg-gray-800 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"
-                                                        }`}
+                                                    onClick={() => toggleGroup(group.key)}
+                                                    className="flex items-center justify-between w-full mt-1 px-4 py-2.5 bg-white dark:bg-gray-800 border border-t-0 border-gray-200 dark:border-gray-700 rounded-b-xl text-xs font-medium text-green-700 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20 transition-colors"
                                                 >
-                                                    <Heart className={`w-4 h-4 ${isInWishlist(product.id) ? "fill-current" : ""}`} />
+                                                    <span className="flex items-center gap-1.5">
+                                                        <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 font-bold text-[10px]">
+                                                            {group.others.length}
+                                                        </span>
+                                                        {isExpanded ? t("shop.hideSellers") : t("shop.otherSellers")}
+                                                    </span>
+                                                    <ChevronRight className={`w-4 h-4 transition-transform ${isExpanded ? "rotate-90" : ""}`} />
                                                 </button>
-                                                <button type="button" onClick={(e) => { e.stopPropagation(); setSelectedProduct(product); }} className="w-8 h-8 bg-white dark:bg-gray-800 rounded-full shadow flex items-center justify-center hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors">
-                                                    <Eye className="w-4 h-4 text-gray-400 hover:text-blue-500" />
-                                                </button>
-                                            </div>
-                                        </div>
-                                        <CardContent className="p-4">
-                                            <h4 className="font-semibold text-gray-900 dark:text-gray-100 text-sm mb-1 line-clamp-1">{product.name}</h4>
-                                            <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">{product.brand || product.itemGroup}</p>
-                                            <div className="flex items-baseline gap-2 mb-1">
-                                                <span className="text-lg font-bold text-orange-500">{product.price.toFixed(2)}€</span>
-                                                <span className="text-xs text-gray-400">Unit:</span>
-                                                <select className="text-xs border border-gray-300 dark:border-gray-600 rounded px-1 py-0.5 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300">
-                                                    <option>{product.uom}</option>
-                                                </select>
-                                                <span className="text-xs text-gray-400">/{product.uom}</span>
-                                            </div>
-                                            <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
-                                                {product.description ? product.description.replace(/<[^>]*>/g, '').substring(0, 40) : `Per ${product.uom}`}
-                                            </p>
-                                            <div className="flex items-center gap-3">
-                                                <span className="text-xs text-gray-500 dark:text-gray-400">{t("shop.quantity")}:</span>
-                                                <div className="flex items-center border border-gray-300 dark:border-gray-600 rounded-lg overflow-hidden">
-                                                    <button type="button" onClick={() => updateQuantity(product.id, -1)} className="px-2 py-1 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300">
-                                                        <Minus className="w-3 h-3" />
-                                                    </button>
-                                                    <span className="px-3 py-1 text-sm font-medium text-gray-900 dark:text-gray-100 min-w-[32px] text-center">{getQuantity(product.id)}</span>
-                                                    <button type="button" onClick={() => updateQuantity(product.id, 1)} className="px-2 py-1 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300">
-                                                        <Plus className="w-3 h-3" />
-                                                    </button>
+                                            )}
+
+                                            {/* Expanded other sellers list */}
+                                            {group.others.length > 0 && isExpanded && (
+                                                <div className="border border-t-0 border-gray-200 dark:border-gray-700 rounded-b-xl overflow-hidden bg-gray-50 dark:bg-gray-900">
+                                                    {group.others.map((other, idx) => (
+                                                        <div
+                                                            key={other.id}
+                                                            className={`flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-white dark:hover:bg-gray-800 transition-colors ${idx < group.others.length - 1 ? "border-b border-gray-200 dark:border-gray-700" : ""
+                                                                }`}
+                                                            onClick={() => router.push(`/shop/product/${other.id}`)}
+                                                        >
+                                                            <div className="flex items-center gap-3 min-w-0">
+                                                                <div className="w-8 h-8 bg-gray-200 dark:bg-gray-700 rounded-full flex items-center justify-center flex-shrink-0">
+                                                                    <span className="text-xs font-bold text-gray-600 dark:text-gray-300">
+                                                                        {(other.brand || other.itemGroup || "?").charAt(0).toUpperCase()}
+                                                                    </span>
+                                                                </div>
+                                                                <div className="min-w-0">
+                                                                    <p className="text-xs font-semibold text-gray-800 dark:text-gray-200 truncate">{other.brand || other.itemGroup || t("shop.seller")}</p>
+                                                                    <p className="text-[10px] text-gray-400">/{other.uom}</p>
+                                                                </div>
+                                                            </div>
+                                                            <div className="flex items-center gap-3 flex-shrink-0">
+                                                                <span className="text-sm font-bold text-orange-500">{other.price.toFixed(2)}€</span>
+                                                                <Button
+                                                                    className="bg-green-600 hover:bg-green-700 text-white text-[10px] font-medium h-7 px-3"
+                                                                    onClick={(e) => e.stopPropagation()}
+                                                                >
+                                                                    <Plus className="w-3 h-3 mr-0.5" /> {t("shop.add")}
+                                                                </Button>
+                                                            </div>
+                                                        </div>
+                                                    ))}
                                                 </div>
-                                                <Button className="bg-green-600 hover:bg-green-700 text-white text-xs font-medium px-4 ml-auto">
-                                                    <Plus className="w-3 h-3 mr-1" /> {t("shop.add")}
-                                                </Button>
-                                            </div>
-                                        </CardContent>
-                                    </Card>
-                                ))}
+                                            )}
+                                        </div>
+                                    );
+                                })}
                             </div>
                         )}
 
                         {/* Pagination */}
-                        {totalProducts > 0 && (
+                        {groupedProducts.length > 0 && (
                             <div className="flex items-center justify-between mt-8">
                                 <div className="flex items-center gap-4">
                                     <p className="text-sm text-gray-500 dark:text-gray-400">
-                                        {t("shop.showingPage")} {(currentPage - 1) * itemsPerPage + 1} to {Math.min(currentPage * itemsPerPage, totalProducts)} of {totalProducts} {t("shop.results")}
+                                        {t("shop.showingPage")} {(currentPage - 1) * itemsPerPage + 1} to {Math.min(currentPage * itemsPerPage, groupedProducts.length)} of {groupedProducts.length} {t("shop.results")}
                                     </p>
                                     <div className="flex items-center gap-2">
                                         <span className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">{t("shop.itemsPerPage") || "Items per page"}:</span>
@@ -630,24 +719,24 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
                                         </select>
                                     </div>
                                 </div>
-                                {totalPages > 1 && (
+                                {totalPagesLocal > 1 && (
                                     <div className="flex items-center gap-1">
                                         <button
                                             type="button"
                                             onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                                            disabled={currentPage === 1}
+                                            disabled={safePage === 1}
                                             className="p-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed text-gray-600 dark:text-gray-300"
                                         >
                                             <ChevronLeft className="w-4 h-4" />
                                         </button>
-                                        {Array.from({ length: Math.min(totalPages, 5) }).map((_, i) => {
+                                        {Array.from({ length: Math.min(totalPagesLocal, 5) }).map((_, i) => {
                                             const pageNum = i + 1;
                                             return (
                                                 <button
                                                     key={pageNum}
                                                     type="button"
                                                     onClick={() => setCurrentPage(pageNum)}
-                                                    className={`w-9 h-9 rounded-lg text-sm font-medium ${currentPage === pageNum ? "bg-green-600 text-white" : "border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"}`}
+                                                    className={`w-9 h-9 rounded-lg text-sm font-medium ${safePage === pageNum ? "bg-green-600 text-white" : "border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"}`}
                                                 >
                                                     {pageNum}
                                                 </button>
@@ -655,8 +744,8 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
                                         })}
                                         <button
                                             type="button"
-                                            onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                                            disabled={currentPage === totalPages}
+                                            onClick={() => setCurrentPage((p) => Math.min(totalPagesLocal, p + 1))}
+                                            disabled={safePage === totalPagesLocal}
                                             className="p-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed text-gray-600 dark:text-gray-300"
                                         >
                                             <ChevronRight className="w-4 h-4" />
