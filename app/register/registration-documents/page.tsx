@@ -15,6 +15,7 @@ import DocumentScanningLoader from "@/components/DocumentScanningLoader";
 
 interface FileWithPreview extends File {
   preview?: string;
+  isAlreadyUploaded?: boolean;
 }
 
 interface CompanyType {
@@ -55,10 +56,15 @@ export default function RegistrationDocumentsPage() {
   const [parsingPdf, setParsingPdf] = useState(false);
   const [validatingDocuments, setValidatingDocuments] = useState<Record<string, boolean>>({});
   const [documentValidationErrors, setDocumentValidationErrors] = useState<Record<string, string>>({});
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
+  const [activeCameraDocId, setActiveCameraDocId] = useState<string>("");
+  const [cameraError, setCameraError] = useState<string>("");
   const errorText =
     typeof error === "string" ? error : (error as any)?.message || JSON.stringify(error);
 
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   const hasLoadedCompanyTypes = useRef(false);
 
   // Company type'ları ERPNext'ten çek
@@ -122,6 +128,35 @@ export default function RegistrationDocumentsPage() {
             initialDocumentData[doc.id] = { files: [] };
           }
         });
+
+        // sessionStorage'dan önceki yükleme durumunu geri yükle
+        try {
+          const saved = sessionStorage.getItem("registrationDocumentState");
+          if (saved) {
+            const savedState = JSON.parse(saved);
+            if (savedState.companyType === companyTypeName && savedState.docData) {
+              data.requiredDocuments.forEach((doc: RequiredDocument) => {
+                const savedDoc = savedState.docData[doc.id];
+                if (!savedDoc) return;
+                if (savedDoc.files && savedDoc.files.length > 0) {
+                  const restoredFiles: FileWithPreview[] = savedDoc.files.map(
+                    (f: { name: string; type: string }) => {
+                      const blob = new Blob([], { type: f.type });
+                      const file = new File([blob], f.name, { type: f.type });
+                      return Object.assign(file, { isAlreadyUploaded: true }) as FileWithPreview;
+                    }
+                  );
+                  initialDocumentData[doc.id] = { files: restoredFiles, date: savedDoc.date || "" };
+                } else if (savedDoc.date) {
+                  initialDocumentData[doc.id] = { date: savedDoc.date };
+                }
+              });
+            }
+          }
+        } catch (e) {
+          console.error("Error restoring doc state from session:", e);
+        }
+
         setDocumentData(initialDocumentData);
 
       } else {
@@ -321,6 +356,66 @@ export default function RegistrationDocumentsPage() {
 
   const handleFileInputClick = (documentId: string) => {
     fileInputRefs.current[documentId]?.click();
+  };
+
+  const openCamera = async (documentId: string) => {
+    setCameraError("");
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      });
+      streamRef.current = stream;
+      setActiveCameraDocId(documentId);
+      setIsCameraOpen(true);
+      // Video elemanı mount olduktan sonra stream'i bağla
+      setTimeout(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          videoRef.current.play();
+        }
+      }, 150);
+    } catch (err: any) {
+      console.error("Camera error:", err);
+      if (err.name === "NotAllowedError") {
+        setCameraError("Kamera erişimi reddedildi. Lütfen tarayıcı ayarlarından kamera iznini verin.");
+      } else if (err.name === "NotFoundError") {
+        setCameraError("Kamera bulunamadı. Lütfen cihazınızda kamera olduğundan emin olun.");
+      } else {
+        setCameraError("Kamera açılamadı: " + err.message);
+      }
+    }
+  };
+
+  const capturePhoto = () => {
+    if (!videoRef.current) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = videoRef.current.videoWidth;
+    canvas.height = videoRef.current.videoHeight;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.drawImage(videoRef.current, 0, 0);
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const fileName = `camera_photo_${Date.now()}.jpg`;
+      const file = new File([blob], fileName, { type: "image/jpeg" });
+      const dataTransfer = new DataTransfer();
+      dataTransfer.items.add(file);
+      handleFileSelect(dataTransfer.files, activeCameraDocId);
+      closeCamera();
+    }, "image/jpeg", 0.92);
+  };
+
+  const closeCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    setIsCameraOpen(false);
+    setActiveCameraDocId("");
+    setCameraError("");
   };
 
   const removeFile = (documentId: string, index: number) => {
@@ -627,12 +722,16 @@ export default function RegistrationDocumentsPage() {
         isCompleted: false, // Henüz tamamlanmadı, son sayfada tamamlanacak
       }));
 
-      // Her belge için file'ları ekle
+      // Her belge için file'ları ekle (zaten yüklenmiş olanları atla)
       Object.keys(documentData).forEach((docId) => {
         const doc = documentData[docId];
         if (doc.files && doc.files.length > 0) {
-          doc.files.forEach((file, index) => {
-            formDataToSend.append(`document_${docId}_${index}`, file);
+          let fileIndex = 0;
+          doc.files.forEach((file) => {
+            if (!file.isAlreadyUploaded) {
+              formDataToSend.append(`document_${docId}_${fileIndex}`, file);
+              fileIndex++;
+            }
           });
         }
         if (doc.date) {
@@ -653,6 +752,28 @@ export default function RegistrationDocumentsPage() {
       const data = await res.json();
 
       if (data.success) {
+        // sessionStorage'a belge durumunu kaydet (geri dönüş için)
+        try {
+          const docMeta: Record<string, { files?: { name: string; type: string }[]; date?: string }> = {};
+          Object.keys(documentData).forEach((docId) => {
+            const doc = documentData[docId];
+            if (doc.files && doc.files.length > 0) {
+              docMeta[docId] = {
+                files: doc.files.map((f) => ({ name: f.name, type: f.type || "application/octet-stream" })),
+                date: doc.date,
+              };
+            } else if (doc.date) {
+              docMeta[docId] = { date: doc.date };
+            }
+          });
+          sessionStorage.setItem(
+            "registrationDocumentState",
+            JSON.stringify({ companyType: selectedCompanyType, docData: docMeta })
+          );
+        } catch (e) {
+          console.error("Error saving doc state to session:", e);
+        }
+
         // Belgeler kaydedildi, company-information sayfasına git
         setError(""); // Clear any previous errors
         goToStep(2); // İkinci sayfa: Company Information
@@ -788,25 +909,50 @@ export default function RegistrationDocumentsPage() {
                               <p className="text-sm text-gray-600 mb-2">{t("register.documents.dragDrop")}</p>
                               <p className="text-sm text-gray-600 mb-4">{t("register.documents.dragDropOr")}</p>
                               <div className="flex flex-col items-center gap-2">
-                                <Button
-                                  type="button"
-                                  variant="default"
-                                  className="text-white hover:opacity-90"
-                                  style={{
-                                    backgroundColor: '#111827',
-                                    borderRadius: '10px',
-                                    minWidth: '90px',
-                                    height: '28px',
-                                    fontSize: '14px',
-                                    padding: '0 12px',
-                                  }}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleFileInputClick(doc.id);
-                                  }}
-                                >
-                                  {t("register.documents.upload")}
-                                </Button>
+                                <div className="flex items-center gap-2">
+                                  <Button
+                                    type="button"
+                                    variant="default"
+                                    className="text-white hover:opacity-90"
+                                    style={{
+                                      backgroundColor: '#111827',
+                                      borderRadius: '10px',
+                                      minWidth: '90px',
+                                      height: '28px',
+                                      fontSize: '14px',
+                                      padding: '0 12px',
+                                    }}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleFileInputClick(doc.id);
+                                    }}
+                                  >
+                                    {t("register.documents.upload")}
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant="default"
+                                    className="text-white hover:opacity-90 flex items-center gap-1"
+                                    style={{
+                                      backgroundColor: '#1a6b3a',
+                                      borderRadius: '10px',
+                                      minWidth: '90px',
+                                      height: '28px',
+                                      fontSize: '14px',
+                                      padding: '0 12px',
+                                    }}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      openCamera(doc.id);
+                                    }}
+                                  >
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                                      <circle cx="12" cy="13" r="4" />
+                                    </svg>
+                                    {t("register.documents.camera") || "Kamera"}
+                                  </Button>
+                                </div>
                                 <p className="text-xs" style={{ color: '#F4A023' }}>
                                   {t("register.documents.maxSizeWithFormats")} {doc.allowedFileTypes}.
                                 </p>
@@ -833,19 +979,21 @@ export default function RegistrationDocumentsPage() {
                                   return (
                                     <div key={index} className="space-y-1">
                                       <div
-                                        className={`w-full flex items-center justify-between gap-2 p-2 rounded border ${validationError
-                                          ? "bg-red-50 border-red-300"
-                                          : "bg-gray-50 border-gray-200"
+                                        className={`w-full flex items-center justify-between gap-2 p-2 rounded border ${file.isAlreadyUploaded
+                                          ? "bg-green-50 border-green-200"
+                                          : validationError
+                                            ? "bg-red-50 border-red-300"
+                                            : "bg-gray-50 border-gray-200"
                                           }`}
                                       >
                                         <div className="flex items-center gap-2 flex-1 min-w-0">
-                                          {isValidating && (
+                                          {file.isAlreadyUploaded ? (
+                                            <span className="text-green-600 text-lg flex-shrink-0">✓</span>
+                                          ) : isValidating ? (
                                             <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600 flex-shrink-0" />
-                                          )}
-                                          {!isValidating && validationError && (
+                                          ) : validationError ? (
                                             <span className="text-red-500 text-lg flex-shrink-0">⚠️</span>
-                                          )}
-                                          {!isValidating && !validationError && (
+                                          ) : (
                                             <span className="text-green-500 text-lg flex-shrink-0">✓</span>
                                           )}
                                           <span className="text-sm text-gray-700 truncate flex-1">{file.name}</span>
@@ -916,6 +1064,68 @@ export default function RegistrationDocumentsPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Kamera Modalı */}
+      {isCameraOpen && (
+        <div className="fixed inset-0 z-50 bg-black flex flex-col items-center justify-center">
+          {/* Başlık */}
+          <div className="absolute top-0 left-0 right-0 flex items-center justify-between px-4 py-3 bg-black bg-opacity-60">
+            <span className="text-white font-semibold text-lg">📷 Fotoğraf Çek</span>
+            <button
+              onClick={closeCamera}
+              className="text-white text-2xl leading-none hover:text-gray-300"
+              aria-label="Kapat"
+            >
+              ✕
+            </button>
+          </div>
+
+          {/* Video Akışı */}
+          <video
+            ref={videoRef}
+            autoPlay
+            playsInline
+            muted
+            className="w-full max-w-xl rounded-lg object-cover"
+            style={{ maxHeight: "70vh" }}
+          />
+
+          {/* Alt Butonlar */}
+          <div className="absolute bottom-8 flex gap-6 items-center">
+            <button
+              onClick={closeCamera}
+              className="px-6 py-3 bg-gray-700 text-white rounded-full font-semibold hover:bg-gray-600 transition-colors"
+            >
+              İptal
+            </button>
+            <button
+              onClick={capturePhoto}
+              className="w-16 h-16 rounded-full bg-white border-4 border-green-500 hover:scale-105 transition-transform flex items-center justify-center shadow-lg"
+              aria-label="Fotoğraf çek"
+            >
+              <div className="w-12 h-12 rounded-full bg-green-500" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Kamera Hata Modalı */}
+      {cameraError && (
+        <div className="fixed inset-0 z-50 bg-black bg-opacity-50 flex items-center justify-center px-4">
+          <div className="bg-white rounded-xl p-6 max-w-sm w-full shadow-xl">
+            <div className="text-red-500 text-4xl text-center mb-3">📷</div>
+            <h3 className="text-gray-900 font-bold text-center mb-2">Kamera Açılamadı</h3>
+            <p className="text-gray-600 text-sm text-center mb-4">{cameraError}</p>
+            <button
+              onClick={() => setCameraError("")}
+              className="w-full py-2 bg-gray-900 text-white rounded-lg font-semibold hover:bg-gray-700 transition-colors"
+            >
+              Tamam
+            </button>
+          </div>
+        </div>
+      )}
     </div>
+
   );
 }
