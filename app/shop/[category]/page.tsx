@@ -183,7 +183,7 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
         } finally {
             setLoadingProducts(false);
         }
-    }, [selectedCategory, searchQuery, minPrice, maxPrice, selectedBrands, sortBy, authorizedBrands]);
+    }, [selectedCategory, searchQuery, minPrice, maxPrice, selectedBrands, sortBy]);
 
     const fetchAllBrands = useCallback(async () => {
         try {

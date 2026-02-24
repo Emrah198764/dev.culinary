@@ -16,7 +16,6 @@ export async function GET(req: NextRequest) {
             return NextResponse.json({ error: "ERP URL not configured" }, { status: 500 });
         }
 
-        // Fetch all enabled suppliers from ERP
         const fields = JSON.stringify([
             "name",
             "supplier_name",
@@ -49,8 +48,6 @@ export async function GET(req: NextRequest) {
         }
 
         const result = await res.json();
-
-        // Filter only enabled suppliers
         const allSuppliers = result?.data || [];
         const suppliers = allSuppliers.filter((s: any) => Number(s.disabled) !== 1);
 
@@ -69,7 +66,22 @@ export async function GET(req: NextRequest) {
             supplierGroup: supplier.supplier_group || "",
             supplierType: supplier.supplier_type || "",
             country: supplier.country || "",
-            deliveryPlatforms: deliveryPlatforms
+            deliveryPlatforms: deliveryPlatforms,
+            agreementHtml: supplier.custom_cpmpany_name ||
+                supplier.custom_company_name ||
+                supplier.custom_agreement_html ||
+                supplier.custom_company_agreement ||
+                supplier.custom_agreement ||
+                supplier.custom_agreement_text ||
+                supplier.custom_html_agreement ||
+                // Generic search for any field containing 'agreement' and 'html' or 'content'
+                Object.keys(supplier).find(key =>
+                    (key.toLowerCase().includes("agreement") || key.toLowerCase().includes("cpmpany")) &&
+                    (key.toLowerCase().includes("html") || key.toLowerCase().includes("content"))
+                ) ? (supplier[Object.keys(supplier).find(key =>
+                    (key.toLowerCase().includes("agreement") || key.toLowerCase().includes("cpmpany")) &&
+                    (key.toLowerCase().includes("html") || key.toLowerCase().includes("content"))
+                )!] as string) : ""
         }));
 
         return NextResponse.json({

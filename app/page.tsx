@@ -272,23 +272,6 @@ export default function LoginPage() {
                     variant="outline"
                     onClick={() => {
                       sessionStorage.setItem("forceRedirect", "true");
-                      signIn('apple', { callbackUrl: '/?login=true' });
-                    }}
-                    className="w-full flex items-center justify-center gap-3 border-gray-300 h-11 rounded-full hover:bg-gray-50 transition-colors"
-                  >
-                    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="black">
-                      <path d="M17.05 20.28c-.96.95-2.04 1.43-3.08 1.43-1.12 0-1.87-.27-2.67-.74-.84-.5-1.74-.74-2.73-.74-.98 0-1.84.23-2.61.64-.78.41-1.42.66-2.31.66-1.11 0-2.23-.51-3.23-1.47-2.02-1.94-3.52-5.74-3.52-8.99 0-2.48.91-4.48 2.51-5.69 1.13-.85 2.53-1.33 3.93-1.33 1.25 0 2.21.31 3.12.82.72.41 1.05.58 1.46.58.42 0 .84-.19 1.54-.59.96-.55 2.05-.82 3.2-.82 1.53 0 3.03.49 4.13 1.41-1.57.94-2.61 2.89-2.61 5.3 0 2.15.82 3.96 2.15 4.96.11.08.23.16.34.24-.48 1.34-1.07 2.44-1.63 3.08zM12.03 5.4c-.06 0-.12.01-.19.01C11.33 1.83 14.12.03 16.58 0c.1 1.84-1.06 4.38-4.55 5.4z" />
-                    </svg>
-                    <span className="font-semibold text-gray-700">Continue with Apple</span>
-                  </Button>
-
-
-
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => {
-                      sessionStorage.setItem("forceRedirect", "true");
                       signIn('google', { callbackUrl: '/?login=true' });
                     }}
                     className="w-full flex items-center justify-center gap-3 border-gray-300 h-11 rounded-full hover:bg-gray-50 transition-colors"
@@ -312,25 +295,6 @@ export default function LoginPage() {
                       />
                     </svg>
                     <span className="font-semibold text-gray-700">Continue with Google</span>
-                  </Button>
-
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => {
-                      sessionStorage.setItem("forceRedirect", "true");
-                      signIn('azure-ad', { callbackUrl: '/?login=true' });
-                    }}
-                    className="w-full flex items-center justify-center gap-3 border-gray-300 h-11 rounded-full hover:bg-gray-50 transition-colors"
-                  >
-                    <svg className="w-5 h-5" viewBox="0 0 24 24">
-                      <path d="M11.4 24H0V12.6h11.4V24zM24 24H12.6V12.6H24V24zM11.4 11.4H0V0h11.4v11.4zm12.6 0H12.6V0H24v11.4z" fill="#F25022" />
-                      <path d="M11.4 24H0V12.6h11.4V24z" fill="#F25022" />
-                      <path d="M24 24H12.6V12.6H24V24z" fill="#7FBA00" />
-                      <path d="M11.4 11.4H0V0h11.4v11.4z" fill="#00A4EF" />
-                      <path d="M24 11.4H12.6V0H24v11.4z" fill="#FFB900" />
-                    </svg>
-                    <span className="font-semibold text-gray-700">Continue with Microsoft</span>
                   </Button>
                 </div>
 

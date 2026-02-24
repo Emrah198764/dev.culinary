@@ -1,24 +1,11 @@
 import { NextAuthOptions } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
 
-import AzureADProvider from "next-auth/providers/azure-ad";
-import AppleProvider from "next-auth/providers/apple";
-
 export const authOptions: NextAuthOptions = {
     providers: [
         GoogleProvider({
             clientId: process.env.GOOGLE_CLIENT_ID ?? "",
             clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
-        }),
-
-        AzureADProvider({
-            clientId: process.env.AZURE_AD_CLIENT_ID ?? "",
-            clientSecret: process.env.AZURE_AD_CLIENT_SECRET ?? "",
-            tenantId: process.env.AZURE_AD_TENANT_ID ?? "common",
-        }),
-        AppleProvider({
-            clientId: process.env.APPLE_ID ?? "",
-            clientSecret: process.env.APPLE_PRIVATE_KEY ?? "",
         }),
     ],
     secret: process.env.NEXTAUTH_SECRET,
