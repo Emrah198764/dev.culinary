@@ -9,7 +9,8 @@ export const dynamic = 'force-dynamic';
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
-    let pdfUrl = searchParams.get("url");
+    // URL'i al (Next.js zaten query param'ı decode eder)
+    const pdfUrl = searchParams.get("url");
 
     if (!pdfUrl) {
       return NextResponse.json(
@@ -18,8 +19,8 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    // URL'i decode et
-    pdfUrl = decodeURIComponent(pdfUrl);
+    console.log(`[Proxy PDF] Fetching: ${pdfUrl}`);
+
     // PDF'i çek
     const response = await fetch(pdfUrl, {
       method: 'GET',
@@ -41,7 +42,8 @@ export async function GET(req: NextRequest) {
     }
 
     // Content-Type'ı al
-    const contentType = response.headers.get("content-type") || "application/pdf";
+    const contentType = response.headers.get("content-type") || "application/pdf";
+
     // PDF verisini al
     const pdfBuffer = await response.arrayBuffer();
 

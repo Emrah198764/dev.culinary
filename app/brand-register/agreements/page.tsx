@@ -27,7 +27,7 @@ interface BrandSelection {
   platforms: string[];
 }
 
-const DEFAULT_PDF_URL = "https://culinary.erpsfer.com/files/Business%20Registration767714.pdf";
+const DEFAULT_PDF_URL = "https://culinary.erpsfer.com/files/Business%20Registration.pdf";
 
 interface PaymentInfo {
   accountHolder: string;
@@ -149,18 +149,39 @@ export default function AgreementsPage() {
 
         if (agreementHtml && agreementHtml.length > 20) {
           console.log(`Converting HTML to PDF for ${brandId}...`);
-          // If HTML agreement exists, convert it to PDF
-          response = await fetch("/api/erp/convert-html-to-pdf", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              html: agreementHtml,
-              filename: `Agreement_${brandId}`
-            }),
-          });
+          try {
+            response = await fetch("/api/erp/convert-html-to-pdf", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                html: agreementHtml,
+                filename: `Agreement_${brandId}`
+              }),
+            });
+
+            if (!response.ok) {
+              const errorData = await response.json().catch(() => ({ error: response.statusText }));
+              console.warn(`HTML conversion failed for ${brandId}, falling back to static URL:`, errorData);
+              throw new Error("Conversion failed");
+            }
+          } catch (error) {
+            console.log(`Using fallback PDF URL for ${brandId} due to conversion failure: ${pdfUrl}`);
+            try {
+              response = await fetch(pdfUrl, {
+                method: "GET",
+                mode: "cors",
+                headers: { Accept: "application/pdf" },
+              });
+            } catch {
+              const proxyUrl = `/api/erp/proxy-pdf?url=${encodeURIComponent(pdfUrl)}`;
+              response = await fetch(proxyUrl, {
+                method: "GET",
+                headers: { Accept: "application/pdf" },
+              });
+            }
+          }
         } else {
           console.log(`Using fallback PDF URL for ${brandId}: ${pdfUrl}`);
-          // Fallback to static PDF
           try {
             response = await fetch(pdfUrl, {
               method: "GET",

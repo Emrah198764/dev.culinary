@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import { useRouter, useParams } from "next/navigation";
+import { useSession } from "next-auth/react";
 import Link from "next/link";
 import Sidebar from "@/components/Sidebar";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
@@ -28,6 +29,7 @@ export default function ServiceDetailPage() {
     const params = useParams();
     const serviceId = params.id as string;
     const { t } = useLanguage();
+    const { data: session, status } = useSession();
 
     const [userEmail, setUserEmail] = useState<string | null>(null);
     const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
@@ -80,16 +82,25 @@ export default function ServiceDetailPage() {
 
     /* auth check */
     useEffect(() => {
+        if (status === "loading") return;
+
         if (typeof window !== "undefined") {
             const storedUser = sessionStorage.getItem("user");
             const storedEmail = sessionStorage.getItem("userEmail");
+
+            // OAuth Check
+            if ((!storedUser || !storedEmail) && session?.user) {
+                setUserEmail(session.user.email || "");
+                return;
+            }
+
             if (!storedUser || !storedEmail) {
                 router.push("/");
                 return;
             }
             setUserEmail(storedEmail);
         }
-    }, [router]);
+    }, [router, status, session]);
 
     /* click-away dropdown */
     useEffect(() => {

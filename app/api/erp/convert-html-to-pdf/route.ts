@@ -17,10 +17,6 @@ export async function POST(req: NextRequest) {
 
         const pdfBuffer = await htmlToPdfBuffer(html);
 
-        if (!pdfBuffer) {
-            console.error(`PDF generation failed for ${filename}`);
-            return NextResponse.json({ error: "Failed to generate PDF" }, { status: 500 });
-        }
 
         console.log(`Successfully generated PDF for ${filename}. Buffer size: ${pdfBuffer.length}`);
 
@@ -35,6 +31,9 @@ export async function POST(req: NextRequest) {
 
     } catch (error: any) {
         console.error("Error in convert-html-to-pdf:", error);
-        return NextResponse.json({ error: error.message || "Failed to convert HTML to PDF" }, { status: 500 });
+        return NextResponse.json({
+            error: error.message || "Failed to convert HTML to PDF",
+            details: error.stack
+        }, { status: 500 });
     }
 }

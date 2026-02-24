@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -78,6 +79,7 @@ interface LeadData {
 export default function AccountPage() {
   const router = useRouter();
   const { t, translations } = useLanguage();
+  const { data: session, status } = useSession();
   const am = translations?.accountManagement as Record<string, string> | undefined;
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [lead, setLead] = useState<LeadData | null>(null);
@@ -89,16 +91,25 @@ export default function AccountPage() {
   const [loginAlerts, setLoginAlerts] = useState(false);
 
   useEffect(() => {
+    if (status === "loading") return;
+
     if (typeof window !== "undefined") {
       const storedUser = sessionStorage.getItem("user");
       const storedEmail = sessionStorage.getItem("userEmail");
+
+      // OAuth Check
+      if ((!storedUser || !storedEmail) && session?.user) {
+        setUserEmail(session.user.email || "");
+        return;
+      }
+
       if (!storedUser || !storedEmail) {
         router.push("/");
         return;
       }
       setUserEmail(storedEmail);
     }
-  }, [router]);
+  }, [router, status, session]);
 
   useEffect(() => {
     if (!userEmail) return;

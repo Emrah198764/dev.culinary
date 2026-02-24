@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import Link from "next/link";
 import {
     ShoppingCart,
@@ -44,6 +45,7 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
     const router = useRouter();
     const { t } = useLanguage();
     const { toggleWishlist, isInWishlist } = useWishlist();
+    const { data: session, status } = useSession();
     const [loading, setLoading] = useState(true);
     const [product, setProduct] = useState<Product | null>(null);
     const [otherSellers, setOtherSellers] = useState<Product[]>([]);
@@ -88,16 +90,25 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
     }, [productId]);
 
     useEffect(() => {
+        if (status === "loading") return;
+
         if (typeof window !== "undefined") {
             const storedUser = sessionStorage.getItem("user");
             const storedEmail = sessionStorage.getItem("userEmail");
+
+            // OAuth Check
+            if ((!storedUser || !storedEmail) && session?.user) {
+                setLoading(false);
+                return;
+            }
+
             if (!storedUser || !storedEmail) {
                 router.push("/");
                 return;
             }
             setLoading(false);
         }
-    }, [router]);
+    }, [router, session, status]);
 
     useEffect(() => {
         if (!loading) {

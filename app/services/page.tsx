@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -31,6 +32,7 @@ interface Service {
 export default function ServicesPage() {
   const router = useRouter();
   const { t } = useLanguage();
+  const { data: session, status } = useSession();
   const [services, setServices] = useState<Service[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -40,16 +42,25 @@ export default function ServicesPage() {
   const profileDropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (status === "loading") return;
+
     if (typeof window !== "undefined") {
       const storedUser = sessionStorage.getItem("user");
       const storedEmail = sessionStorage.getItem("userEmail");
+
+      // OAuth Check
+      if ((!storedUser || !storedEmail) && session?.user) {
+        setUserEmail(session.user.email || "");
+        return;
+      }
+
       if (!storedUser || !storedEmail) {
         router.push("/");
         return;
       }
       setUserEmail(storedEmail);
     }
-  }, [router]);
+  }, [router, status, session]);
 
   useEffect(() => {
     async function fetchServices() {

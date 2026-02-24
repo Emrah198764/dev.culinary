@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -64,6 +65,7 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
     const { t } = useLanguage();
     const { addToCompare, removeFromCompare, isInCompare, compareList } = useCompare();
     const { toggleWishlist, isInWishlist } = useWishlist();
+    const { data: session, status } = useSession();
     const category = decodeURIComponent(params.category);
 
     const [user, setUser] = useState<any | null>(null);
@@ -199,18 +201,39 @@ export default function ShopCategoryPage({ params }: { params: { category: strin
     }, []);
 
     useEffect(() => {
+        if (status === "loading") return;
+
         if (typeof window !== "undefined") {
             const storedUser = sessionStorage.getItem("user");
             const storedEmail = sessionStorage.getItem("userEmail");
-            if (!storedUser || !storedEmail) { router.push("/"); return; }
+
+            // OAuth Check
+            if ((!storedUser || !storedEmail) && session?.user) {
+                setUser({
+                    email: session.user.email,
+                    name: session.user.name,
+                });
+                setUserEmail(session.user.email || "");
+                fetchUserBrands(session.user.email || "");
+                setLoading(false);
+                return;
+            }
+
+            if (!storedUser || !storedEmail) {
+                router.push("/");
+                return;
+            }
+
             try {
                 setUser(JSON.parse(storedUser));
                 setUserEmail(storedEmail);
                 fetchUserBrands(storedEmail);
                 setLoading(false);
-            } catch { router.push("/"); }
+            } catch {
+                router.push("/");
+            }
         }
-    }, [router, fetchUserBrands]);
+    }, [router, fetchUserBrands, session, status]);
 
     useEffect(() => {
         if (!loading) {

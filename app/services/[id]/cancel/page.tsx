@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import { useRouter, useParams } from "next/navigation";
+import { useSession } from "next-auth/react";
 import Link from "next/link";
 import Sidebar from "@/components/Sidebar";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
@@ -20,6 +21,7 @@ export default function CancelServicePage() {
     const params = useParams();
     const serviceId = params.id as string;
     const { t } = useLanguage();
+    const { data: session, status } = useSession();
 
     const [userEmail, setUserEmail] = useState<string | null>(null);
     const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
@@ -55,16 +57,25 @@ export default function CancelServicePage() {
 
     /* auth check */
     useEffect(() => {
+        if (status === "loading") return;
+
         if (typeof window !== "undefined") {
             const storedUser = sessionStorage.getItem("user");
             const storedEmail = sessionStorage.getItem("userEmail");
+
+            // OAuth Check
+            if ((!storedUser || !storedEmail) && session?.user) {
+                setUserEmail(session.user.email || "");
+                return;
+            }
+
             if (!storedUser || !storedEmail) {
                 router.push("/");
                 return;
             }
             setUserEmail(storedEmail);
         }
-    }, [router]);
+    }, [router, status, session]);
 
     /* click-away dropdown */
     useEffect(() => {
@@ -276,15 +287,15 @@ export default function CancelServicePage() {
                                             type="button"
                                             onClick={() => setSelectedReason(i)}
                                             className={`w-full text-left p-4 rounded-xl border-2 transition-colors ${selectedReason === i
-                                                    ? "border-orange-400 bg-orange-50 dark:bg-orange-900/10 dark:border-orange-600"
-                                                    : "border-gray-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500"
+                                                ? "border-orange-400 bg-orange-50 dark:bg-orange-900/10 dark:border-orange-600"
+                                                : "border-gray-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500"
                                                 }`}
                                         >
                                             <div className="flex items-start gap-3">
                                                 <div
                                                     className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 mt-0.5 ${selectedReason === i
-                                                            ? "border-orange-500"
-                                                            : "border-gray-300 dark:border-gray-500"
+                                                        ? "border-orange-500"
+                                                        : "border-gray-300 dark:border-gray-500"
                                                         }`}
                                                 >
                                                     {selectedReason === i && (
@@ -418,8 +429,8 @@ export default function CancelServicePage() {
                             type="button"
                             disabled={!allConfirmed || selectedReason === null}
                             className={`px-16 py-4 rounded-xl font-bold text-base transition-colors ${allConfirmed && selectedReason !== null
-                                    ? "bg-red-600 hover:bg-red-700 text-white cursor-pointer"
-                                    : "bg-red-300 dark:bg-red-900/40 text-white/70 cursor-not-allowed"
+                                ? "bg-red-600 hover:bg-red-700 text-white cursor-pointer"
+                                : "bg-red-300 dark:bg-red-900/40 text-white/70 cursor-not-allowed"
                                 }`}
                         >
                             {t("cancelService.cancelContract")}

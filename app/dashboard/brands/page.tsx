@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,7 @@ interface BrandData {
 export default function BrandsPage() {
     const router = useRouter();
     const { t } = useLanguage();
+    const { data: session, status } = useSession();
     const [user, setUser] = useState<any | null>(null);
     const [userEmail, setUserEmail] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
@@ -48,9 +50,22 @@ export default function BrandsPage() {
     const profileDropdownRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
+        if (status === "loading") return;
+
         if (typeof window !== "undefined") {
             const storedUser = sessionStorage.getItem("user");
             const storedEmail = sessionStorage.getItem("userEmail");
+
+            // OAuth Check
+            if ((!storedUser || !storedEmail) && session?.user) {
+                setUser({
+                    email: session.user.email,
+                    name: session.user.name,
+                });
+                setUserEmail(session.user.email || "");
+                fetchBrandData(session.user.email || "");
+                return;
+            }
 
             if (!storedUser || !storedEmail) {
                 router.push("/");
@@ -66,7 +81,7 @@ export default function BrandsPage() {
                 router.push("/");
             }
         }
-    }, [router]);
+    }, [router, status, session]);
 
     const fetchBrandData = async (email: string) => {
         try {

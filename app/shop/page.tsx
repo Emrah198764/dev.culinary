@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -57,6 +58,7 @@ export default function ShopPage() {
     const router = useRouter();
     const { t } = useLanguage();
     const { toggleWishlist, isInWishlist } = useWishlist();
+    const { data: session, status } = useSession();
     const [user, setUser] = useState<any | null>(null);
     const [userEmail, setUserEmail] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
@@ -70,9 +72,22 @@ export default function ShopPage() {
     const [loadingProducts, setLoadingProducts] = useState(true);
 
     useEffect(() => {
+        if (status === "loading") return;
+
         if (typeof window !== "undefined") {
             const storedUser = sessionStorage.getItem("user");
             const storedEmail = sessionStorage.getItem("userEmail");
+
+            // OAuth Check
+            if ((!storedUser || !storedEmail) && session?.user) {
+                setUser({
+                    email: session.user.email,
+                    name: session.user.name,
+                });
+                setUserEmail(session.user.email || "");
+                setLoading(false);
+                return;
+            }
 
             if (!storedUser || !storedEmail) {
                 router.push("/");
@@ -88,7 +103,7 @@ export default function ShopPage() {
                 router.push("/");
             }
         }
-    }, [router]);
+    }, [router, session, status]);
 
     // Fetch categories, products and suppliers
     useEffect(() => {

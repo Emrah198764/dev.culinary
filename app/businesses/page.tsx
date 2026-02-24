@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -320,6 +321,7 @@ function BusinessFormBlock({
 export default function BusinessesPage() {
   const router = useRouter();
   const { t } = useLanguage();
+  const { data: session, status } = useSession();
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [businesses, setBusinesses] = useState<BusinessItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -328,16 +330,25 @@ export default function BusinessesPage() {
   const profileDropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (status === "loading") return;
+
     if (typeof window !== "undefined") {
       const storedUser = sessionStorage.getItem("user");
       const storedEmail = sessionStorage.getItem("userEmail");
+
+      // OAuth Check
+      if ((!storedUser || !storedEmail) && session?.user) {
+        setUserEmail(session.user.email || "");
+        return;
+      }
+
       if (!storedUser || !storedEmail) {
         router.push("/");
         return;
       }
       setUserEmail(storedEmail);
     }
-  }, [router]);
+  }, [router, status, session]);
 
   useEffect(() => {
     if (!userEmail) return;

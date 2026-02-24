@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import Link from "next/link";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -86,6 +87,7 @@ function ActionsCellRenderer() {
 export default function TransactionsPage() {
   const router = useRouter();
   const { t } = useLanguage();
+  const { data: session, status } = useSession();
   const { theme } = useTheme();
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
@@ -171,16 +173,25 @@ export default function TransactionsPage() {
   }, []);
 
   useEffect(() => {
+    if (status === "loading") return;
+
     if (typeof window !== "undefined") {
       const storedUser = sessionStorage.getItem("user");
       const storedEmail = sessionStorage.getItem("userEmail");
+
+      // OAuth Check
+      if ((!storedUser || !storedEmail) && session?.user) {
+        setUserEmail(session.user.email || "");
+        return;
+      }
+
       if (!storedUser || !storedEmail) {
         router.push("/");
         return;
       }
       setUserEmail(storedEmail);
     }
-  }, [router]);
+  }, [router, status, session]);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
