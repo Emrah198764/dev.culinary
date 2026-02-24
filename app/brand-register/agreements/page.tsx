@@ -81,6 +81,8 @@ export default function AgreementsPage() {
     };
   }>({});
 
+  const [allBrandDetails, setAllBrandDetails] = useState<{ [id: string]: any }>({});
+
   useEffect(() => {
     const savedSelections = localStorage.getItem("brandSelections");
     if (savedSelections) {
@@ -94,38 +96,94 @@ export default function AgreementsPage() {
     }
   }, [router]);
 
+  // Fetch brand details to get agreementHtml
+  useEffect(() => {
+    const fetchBrandDetails = async () => {
+      try {
+        const res = await fetch("/api/erp/get-suppliers");
+        const data = await res.json();
+        if (data.success && data.brands) {
+          const detailsMap: { [id: string]: any } = {};
+          data.brands.forEach((b: any) => {
+            detailsMap[b.id] = b;
+          });
+          setAllBrandDetails(detailsMap);
+          console.log("Loaded brand details for IDs:", Object.keys(detailsMap));
+        }
+      } catch (err) {
+        console.error("Error fetching brand details:", err);
+      }
+    };
+    fetchBrandDetails();
+  }, []);
+
   const loadAllPdfs = useCallback(async () => {
     const pdfPromises = selections.map(async (selection) => {
       const brandId = selection.brandId;
-      const pdfUrl = BRAND_AGREEMENTS[brandId]?.pdfUrl || DEFAULT_PDF_URL;
 
       setBrandPdfs((prev) => ({
         ...prev,
         [brandId]: { ...prev[brandId], loading: true, error: null },
       }));
 
+      let agreementHtml = "";
+      let pdfUrl = BRAND_AGREEMENTS[brandId]?.pdfUrl || DEFAULT_PDF_URL;
+
       try {
+        // Fetch full brand details to get the HTML agreement (list API may not return it)
+        const supplierRes = await fetch(`/api/erp/get-supplier?name=${encodeURIComponent(brandId)}`);
+        const supplierData = await supplierRes.json();
+
+        const brandDetail = supplierData.success ? supplierData.supplier :
+          (allBrandDetails[brandId] ||
+            allBrandDetails[brandId.toLowerCase()] ||
+            allBrandDetails[brandId.toUpperCase()] ||
+            Object.values(allBrandDetails).find((b: any) => b.name === brandId || b.id === brandId));
+
+        agreementHtml = brandDetail?.agreementHtml || "";
+        pdfUrl = BRAND_AGREEMENTS[brandId]?.pdfUrl || DEFAULT_PDF_URL;
+
+        console.log(`Loading PDF for brand: ${brandId}`, { hasAgreementHtml: !!agreementHtml, htmlLength: agreementHtml?.length });
+
         let response: Response;
-        try {
-          response = await fetch(pdfUrl, {
-            method: "GET",
-            mode: "cors",
-            headers: { Accept: "application/pdf" },
+
+        if (agreementHtml && agreementHtml.length > 20) {
+          console.log(`Converting HTML to PDF for ${brandId}...`);
+          // If HTML agreement exists, convert it to PDF
+          response = await fetch("/api/erp/convert-html-to-pdf", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              html: agreementHtml,
+              filename: `Agreement_${brandId}`
+            }),
           });
-        } catch {
-          const proxyUrl = `/api/erp/proxy-pdf?url=${encodeURIComponent(pdfUrl)}`;
-          response = await fetch(proxyUrl, {
-            method: "GET",
-            headers: { Accept: "application/pdf" },
-          });
+        } else {
+          console.log(`Using fallback PDF URL for ${brandId}: ${pdfUrl}`);
+          // Fallback to static PDF
+          try {
+            response = await fetch(pdfUrl, {
+              method: "GET",
+              mode: "cors",
+              headers: { Accept: "application/pdf" },
+            });
+          } catch {
+            const proxyUrl = `/api/erp/proxy-pdf?url=${encodeURIComponent(pdfUrl)}`;
+            response = await fetch(proxyUrl, {
+              method: "GET",
+              headers: { Accept: "application/pdf" },
+            });
+          }
         }
 
         if (!response.ok) {
           const errorData = await response.json().catch(() => ({ error: response.statusText }));
+          console.error(`PDF Fetch Error for ${brandId}:`, errorData);
           throw new Error(`Could not load PDF (${response.status}): ${errorData.error || response.statusText}`);
         }
 
         const arrayBuffer = await response.arrayBuffer();
+        console.log(`Fetched PDF buffer for ${brandId}, size: ${arrayBuffer.byteLength} bytes`);
         const blob = new Blob([arrayBuffer], { type: "application/pdf" });
         const url = URL.createObjectURL(blob);
 
@@ -134,12 +192,18 @@ export default function AgreementsPage() {
           [brandId]: { originalBytes: arrayBuffer, signedUrl: url, signedBlob: null, loading: false, error: null },
         }));
       } catch (err: any) {
+        console.error(`PDF Fetch Error for ${brandId}:`, err);
         let errorMessage = err.message || "Could not load PDF.";
+        const failedUrl = agreementHtml && agreementHtml.length > 20 ? "/api/erp/convert-html-to-pdf" : pdfUrl;
+
         if (err.message?.includes("CORS") || err.message?.includes("cors")) {
-          errorMessage = "CORS error: PDF server does not allow access.";
+          errorMessage = `CORS error at ${failedUrl}: PDF server does not allow access.`;
         } else if (err.message?.includes("Failed to fetch")) {
-          errorMessage = "Network error: Could not connect to PDF server.";
+          errorMessage = `Network error at ${failedUrl}: Could not connect to server. Check if the path exists.`;
+        } else {
+          errorMessage = `Error: ${errorMessage} (${failedUrl})`;
         }
+
         setBrandPdfs((prev) => ({
           ...prev,
           [brandId]: { originalBytes: null, signedUrl: null, signedBlob: null, loading: false, error: errorMessage },
@@ -148,7 +212,7 @@ export default function AgreementsPage() {
     });
 
     await Promise.all(pdfPromises);
-  }, [selections]);
+  }, [selections, allBrandDetails]);
 
   useEffect(() => {
     if (selections.length > 0) {
@@ -474,9 +538,23 @@ export default function AgreementsPage() {
                   brandPdfs[selectedBrand].loading ? (
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500" />
                   ) : brandPdfs[selectedBrand].error ? (
-                    <div className="text-center text-red-500 p-4">
-                      <AlertTriangle className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                      <p className="text-sm font-medium">{t("agreements.failedToLoadPdf")}</p>
+                    <div className="text-center text-red-500 p-8 max-w-sm">
+                      <AlertTriangle className="w-10 h-10 mx-auto mb-4 opacity-50" />
+                      <p className="text-base font-bold mb-1">{t("agreements.failedToLoadPdf")}</p>
+                      <p className="text-xs opacity-70 mb-4 line-clamp-3">{brandPdfs[selectedBrand].error}</p>
+                      <div className="flex flex-col gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="border-red-200 text-red-600 hover:bg-red-50"
+                          onClick={() => loadAllPdfs()}
+                        >
+                          Retry Loading
+                        </Button>
+                        <p className="text-[10px] text-gray-400">
+                          If the problem persists, please check your network connection or contact support.
+                        </p>
+                      </div>
                     </div>
                   ) : (
                     <object
