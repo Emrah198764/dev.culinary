@@ -3,11 +3,7 @@ import { htmlToPdfBuffer } from "@/lib/pdf-utils";
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60; // Increase timeout to 60s
-export const api = {
-    bodyParser: {
-        sizeLimit: '10mb',
-    },
-};
+
 
 export async function POST(req: NextRequest) {
     try {
