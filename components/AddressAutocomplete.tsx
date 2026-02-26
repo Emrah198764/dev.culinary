@@ -34,11 +34,37 @@ export default function AddressAutocomplete({
   countryRestriction,
 }: AddressAutocompleteProps) {
   const [address, setAddress] = useState(value);
+  const [isGooglePlacesReady, setIsGooglePlacesReady] = useState(false);
 
   // Update local state when value prop changes
   useEffect(() => {
     setAddress(value);
   }, [value]);
+
+  useEffect(() => {
+    const checkGooglePlaces = () => {
+      const hasGooglePlaces =
+        typeof window !== "undefined" &&
+        Boolean((window as any).google?.maps?.places);
+      setIsGooglePlacesReady(hasGooglePlaces);
+      return hasGooglePlaces;
+    };
+
+    if (checkGooglePlaces()) return;
+
+    const interval = setInterval(() => {
+      if (checkGooglePlaces()) {
+        clearInterval(interval);
+      }
+    }, 500);
+
+    const timeout = setTimeout(() => clearInterval(interval), 5000);
+
+    return () => {
+      clearInterval(interval);
+      clearTimeout(timeout);
+    };
+  }, []);
 
   const handleSelect = async (selectedAddress: string) => {
     setAddress(selectedAddress);
@@ -102,11 +128,30 @@ export default function AddressAutocomplete({
 
   const handleChange = (newAddress: string) => {
     setAddress(newAddress);
+    // Google Places kapalıyken de parent state güncel kalsın
+    if (fieldType === "address") {
+      onChange(newAddress);
+      return;
+    }
     // For specific field types, call onChange immediately when user types
     if (fieldType === "city" || fieldType === "country" || fieldType === "state" || fieldType === "postalCode") {
       onChange(newAddress);
     }
   };
+
+  // const enableGooglePlaces = true;
+  const enableGooglePlaces = isGooglePlacesReady;
+  if (!enableGooglePlaces) {
+    return (
+      <Input
+        value={address}
+        onChange={(e) => handleChange(e.target.value)}
+        placeholder={placeholder}
+        className={cn("w-full", className)}
+        required={required}
+      />
+    );
+  }
 
   return (
     <PlacesAutocomplete

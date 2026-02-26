@@ -50,6 +50,11 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
+      // ========================= START: actorEmail set (submit eden gerçek kullanıcıyı sakla) =========================
+      // Amaç: Sales Person müşteri adına form doldururken role kontrolünde actor bilgisi kaybolmasın.
+      sessionStorage.setItem("actorEmail", email);
+      localStorage.setItem("actorEmail", email);
+      // ========================= END: actorEmail set (submit eden gerçek kullanıcıyı sakla) =========================
       sessionStorage.setItem("userEmail", email);
 
       const leadCheckResponse = await fetch("/api/erp/check-lead", {
@@ -66,8 +71,16 @@ export default function LoginPage() {
       }
 
       const lead = leadCheckData.lead;
+      // ========================= START: Registration status normalize (Completed + e-signature signed varyantları) =========================
+      const normalizedStatus = String(lead?.custom_registration_status || "").trim().toLowerCase();
+      // ========================= END: Registration status normalize (Completed + e-signature signed varyantları) =========================
       if (!leadCheckData.isRegistrationCompleted) {
-        if (lead.custom_registration_status === "Completed" || lead.custom_registration_status === "E-Signature Signed") {
+        // ========================= START: Dashboard yönlendirmesi status varyantlarıyla uyumlu hale getirildi =========================
+        if (
+          normalizedStatus === "completed" ||
+          normalizedStatus === "e-signature signed"
+        ) {
+          // ========================= END: Dashboard yönlendirmesi status varyantlarıyla uyumlu hale getirildi =========================
           router.push("/dashboard");
           return;
         }

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { erpGet } from "@/lib/erp";
+import { erpGet, formatToken } from "@/lib/erp";
 
 /**
  * Bu API endpoint'i ERPNext'ten aktif servisleri getirir.
@@ -18,15 +18,20 @@ export async function GET(req: NextRequest) {
       );
     }
 
+    // ========================= START: Service DocType Portal Services'e sabitlendi (fallback devre dışı) =========================
     // DocType adını bulmak için farklı olasılıkları dene
     const possibleDocTypeNames = [
-      "Services",
-      "Service",
-      "Restaurant Service",
-      "Restaurant Services",
-      "POS Service",
-      "POS Services",
+      "Portal Services",
+      // "Services",
+      // "Services",
+      // "Service",
+      // "Service",
+      // "Restaurant Service",
+      // "Restaurant Services",
+      // "POS Service",
+      // "POS Services",
     ];
+    // ========================= END: Service DocType Portal Services'e sabitlendi (fallback devre dışı) =========================
 
     let servicesResult = null;
     let foundDocType = null;
@@ -43,7 +48,10 @@ export async function GET(req: NextRequest) {
             method: "GET",
             headers: {
               "Content-Type": "application/json",
-              "Authorization": token,
+              // ========================= START: Authorization header format düzeltmesi =========================
+              // "Authorization": token,
+              "Authorization": formatToken(token),
+              // ========================= END: Authorization header format düzeltmesi =========================
             },
             cache: "no-store",
           });
@@ -144,6 +152,9 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       success: true,
       services: processedServices,
+      // ========================= START: Debug amaçlı kullanılan DocType bilgisi eklendi =========================
+      doctypeUsed: foundDocType,
+      // ========================= END: Debug amaçlı kullanılan DocType bilgisi eklendi =========================
     });
   } catch (e: any) {
     console.error("ERP get services error:", e);

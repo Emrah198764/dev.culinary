@@ -77,12 +77,14 @@ export async function POST(req: NextRequest) {
             brandData = parse("brandData");
 
             for (const [key, value] of Array.from(formData.entries())) {
-                if (value instanceof File && key.startsWith("document_")) {
+                // if (value instanceof File && key.startsWith("document_")) {
+                const isFileLike = typeof value === "object" && value !== null && "name" in value && "arrayBuffer" in value;
+                if (isFileLike && key.startsWith("document_")) {
                     const match = key.match(/^document_(.+)_(\d+)$/);
                     if (match) {
                         const id = match[1];
                         if (!uploadedFiles[id]) uploadedFiles[id] = [];
-                        uploadedFiles[id].push(value);
+                        uploadedFiles[id].push(value as File);
                     }
                 }
             }
@@ -150,7 +152,10 @@ export async function POST(req: NextRequest) {
 
         if (!existingLead) {
             leadPayload.status = "Open";
-            leadPayload.source = "Website";
+            // leadPayload.source = "Website";
+            // Local/ERP bağımlı Source link hatalarını önlemek için source alanını göndermiyoruz
+            // (ERP'de gerçekten "Website" Source kaydı varsa tekrar açılabilir)
+            // leadPayload.source = "Website";
         }
 
         // --- ALAN İSİMLERİ GÜNCELLENDİ ---
@@ -463,6 +468,22 @@ export async function POST(req: NextRequest) {
             } else {
                 throw e;
             }
+        }
+
+        // ERPNext bazı durumlarda HTTP 200 ile exception objesi döndürebiliyor; bunu başarı sayma
+        const leadError = leadResult?.exception || leadResult?.exc_type || leadResult?.error;
+        if (leadError) {
+            let serverMessage = "";
+            try {
+                if (leadResult?._server_messages) {
+                    const msgs = JSON.parse(leadResult._server_messages);
+                    const msgObj = JSON.parse(msgs[0]);
+                    serverMessage = msgObj?.message || "";
+                }
+            } catch (_) {
+                // parse edilemezse ham hata mesajıyla devam et
+            }
+            throw new Error(serverMessage || leadResult?.exception || leadResult?.error || "Lead create/update failed");
         }
 
         // ADRES VE CONTACT OLUŞTURMA

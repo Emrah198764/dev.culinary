@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import ThemeToggle from "@/components/ThemeToggle";
 import { useLanguage } from "@/contexts/LanguageContext";
 import DocumentScanningLoader from "@/components/DocumentScanningLoader";
 
@@ -276,6 +277,13 @@ export default function RegistrationDocumentsPage() {
     // Belge adını bul
     const document = requiredDocuments.find((doc) => doc.id === documentId);
     if (!document) return;
+
+    // const enableDocumentValidation = true;
+    const enableDocumentValidation = false;
+    if (!enableDocumentValidation) {
+      // Local test modunda içerik doğrulamasını atla
+      return;
+    }
 
     // Yeni yüklenen her dosya için doğrulama yap
     for (const file of validFiles) {
@@ -549,28 +557,29 @@ export default function RegistrationDocumentsPage() {
   };
 
   const handleNext = async () => {
-    // Validation
-    if (!selectedCompanyType) {
-      setError(t("register.documents.selectCompanyType"));
-      alert(t("register.documents.selectCompanyType"));
-      return;
-    }
+    // Validation (temporarily disabled)
+    // if (!selectedCompanyType) {
+    //   setError(t("register.documents.selectCompanyType"));
+    //   alert(t("register.documents.selectCompanyType"));
+    //   return;
+    // }
 
-    // Her required document için validation
+    // Her required document için validation (temporarily disabled)
+    // const missingDocuments: string[] = [];
+    // for (const doc of requiredDocuments) {
+    //   if (doc.isRequired) {
+    //     if (doc.isDateField) {
+    //       if (!documentData[doc.id]?.date) {
+    //         missingDocuments.push(doc.documentName);
+    //       }
+    //     } else {
+    //       if (!documentData[doc.id]?.files || documentData[doc.id].files!.length === 0) {
+    //         missingDocuments.push(doc.documentName);
+    //       }
+    //     }
+    //   }
+    // }
     const missingDocuments: string[] = [];
-    for (const doc of requiredDocuments) {
-      if (doc.isRequired) {
-        if (doc.isDateField) {
-          if (!documentData[doc.id]?.date) {
-            missingDocuments.push(doc.documentName);
-          }
-        } else {
-          if (!documentData[doc.id]?.files || documentData[doc.id].files!.length === 0) {
-            missingDocuments.push(doc.documentName);
-          }
-        }
-      }
-    }
 
     if (missingDocuments.length > 0) {
       const errorMessage = `${t("register.documents.uploadRequiredDocs")}\n\n${missingDocuments.map((doc, index) => `${index + 1}. ${doc}`).join("\n")}\n\n${t("register.documents.allRequiredDocs")}`;
@@ -694,6 +703,42 @@ export default function RegistrationDocumentsPage() {
     // PDF'den okunan bilgiler Company Information sayfasına yüklenecek
 
     try {
+      // ========================= START: Lead create/update sadece Company Information adımında yapılsın =========================
+      // Amaç: Sales login email'i ile 1. adımda yanlış/ekstra Lead açılmasını engellemek.
+      // Bu blok aktifken Registration Documents adımında ERP'ye update-lead çağrısı yapılmaz.
+      // Belgeler sessionStorage'da tutulur; Lead create/update Company Information submit'inde tek noktadan yapılır.
+      const saveLeadInRegistrationDocumentsStep = false;
+      if (!saveLeadInRegistrationDocumentsStep) {
+        try {
+          const docMeta: Record<string, { files?: { name: string; type: string }[]; date?: string }> = {};
+          Object.keys(documentData).forEach((docId) => {
+            const doc = documentData[docId];
+            if (doc.files && doc.files.length > 0) {
+              docMeta[docId] = {
+                files: doc.files.map((f) => ({ name: f.name, type: f.type || "application/octet-stream" })),
+                date: doc.date,
+              };
+            } else if (doc.date) {
+              docMeta[docId] = { date: doc.date };
+            }
+          });
+
+          sessionStorage.setItem(
+            "registrationDocumentState",
+            JSON.stringify({ companyType: selectedCompanyType, docData: docMeta })
+          );
+        } catch (e) {
+          console.error("Error saving doc state to session:", e);
+        }
+
+        setError("");
+        goToStep(2);
+        router.push("/register/company-information");
+        setSubmitting(false);
+        return;
+      }
+      // ========================= END: Lead create/update sadece Company Information adımında yapılsın =========================
+
       // File'ları FormData ile göndermek için hazırla
       const formDataToSend = new FormData();
       formDataToSend.append("email", userEmail);
@@ -796,11 +841,17 @@ export default function RegistrationDocumentsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 px-4 py-12 sm:px-6 lg:px-8 relative">
-      {/* Language Switcher - Top Right */}
-      <div className="absolute top-4 right-4">
+    <div className="portal-dark-ready min-h-screen bg-gray-50 px-4 py-12 sm:px-6 lg:px-8 relative">
+      {/* ========================= START: Dark mode için sayfa kapsayıcı sınıfı eklendi ========================= */}
+      {/* portal-dark-ready class bu sayfada dark override'ları aktive eder */}
+      {/* ========================= END: Dark mode için sayfa kapsayıcı sınıfı eklendi ========================= */}
+      {/* ========================= START: Register üst bar'a Theme Toggle eklendi ========================= */}
+      {/* Language + Theme Switcher - Top Right */}
+      <div className="absolute top-4 right-4 flex items-center gap-2">
+        <ThemeToggle />
         <LanguageSwitcher />
       </div>
+      {/* ========================= END: Register üst bar'a Theme Toggle eklendi ========================= */}
 
       <div className="max-w-4xl mx-auto">
         <Card className="border-gray-200 shadow-lg">
@@ -830,7 +881,8 @@ export default function RegistrationDocumentsPage() {
               {/* Type of Company */}
               <div className="space-y-2">
                 <Label htmlFor="companyType" className="text-sm font-semibold text-gray-700">
-                  {t("register.documents.typeOfCompany")} <span className="text-red-500">*</span>
+                  {/* {t("register.documents.typeOfCompany")} <span className="text-red-500">*</span> */}
+                  {t("register.documents.typeOfCompany")}
                 </Label>
                 <select
                   id="companyType"
@@ -868,7 +920,8 @@ export default function RegistrationDocumentsPage() {
                     <div key={doc.id} className="space-y-4">
                       <div className="space-y-2">
                         <Label className="text-sm font-semibold text-gray-700">
-                          {doc.documentName} {doc.isRequired && <span className="text-red-500">*</span>}
+                          {/* {doc.documentName} {doc.isRequired && <span className="text-red-500">*</span>} */}
+                          {doc.documentName}
                         </Label>
                         {doc.isDateField ? (
                           // Date Field
@@ -878,7 +931,8 @@ export default function RegistrationDocumentsPage() {
                               value={documentData[doc.id]?.date || ""}
                               onChange={(e) => handleDateChange(doc.id, e.target.value)}
                               className="w-full h-10 px-3 rounded-md border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
-                              required={doc.isRequired}
+                              // required={doc.isRequired}
+                              required={false}
                             />
                             <p className="text-xs text-gray-500">
                               {doc.dateFieldLabel}
@@ -1049,7 +1103,8 @@ export default function RegistrationDocumentsPage() {
                 >
                   {t("common.back")}
                 </Button>
-                <RegisterButton type="button" onClick={handleNext} disabled={!selectedCompanyType || requiredDocuments.length === 0 || submitting || parsingPdf}>
+                {/* <RegisterButton type="button" onClick={handleNext} disabled={!selectedCompanyType || requiredDocuments.length === 0 || submitting || parsingPdf}> */}
+                <RegisterButton type="button" onClick={handleNext} disabled={submitting || parsingPdf}>
                   {(parsingPdf || submitting) ? (
                     <>
                       <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>

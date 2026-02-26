@@ -27,7 +27,10 @@ export default function RootLayout({
         <meta httpEquiv="Expires" content="0" />
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){var t=localStorage.getItem('theme');if(t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark');else document.documentElement.classList.remove('dark');})();`,
+            // ========================= START: Default tema light (OS dark otomatik uygulanmasın) =========================
+            // Sadece localStorage'da açıkça "dark" seçilmişse dark class eklenir.
+            __html: `(function(){var t=localStorage.getItem('theme');if(t==='dark')document.documentElement.classList.add('dark');else document.documentElement.classList.remove('dark');})();`,
+            // ========================= END: Default tema light (OS dark otomatik uygulanmasın) =========================
           }}
         />
       </head>

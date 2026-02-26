@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import RegisterButton from "@/components/RegisterButton";
 import BrandProgressBar from "@/components/BrandProgressBar";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import ThemeToggle from "@/components/ThemeToggle";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Loader2 } from "lucide-react";
 
@@ -220,11 +221,17 @@ export default function BrandSelectionPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 relative">
+    <div className="portal-dark-ready min-h-screen bg-gray-50 relative">
+      {/* ========================= START: Dark mode için sayfa kapsayıcı sınıfı eklendi ========================= */}
+      {/* portal-dark-ready class bu sayfada dark override'ları aktive eder */}
+      {/* ========================= END: Dark mode için sayfa kapsayıcı sınıfı eklendi ========================= */}
       {/* Language Switcher - Top Right */}
-      <div className="absolute top-4 right-4 z-10">
+      {/* ========================= START: Brand Selection üst bar'a Theme Toggle eklendi ========================= */}
+      <div className="absolute top-4 right-4 z-10 flex items-center gap-2">
+        <ThemeToggle />
         <LanguageSwitcher />
       </div>
+      {/* ========================= END: Brand Selection üst bar'a Theme Toggle eklendi ========================= */}
 
       <BrandProgressBar currentStep={2} />
 

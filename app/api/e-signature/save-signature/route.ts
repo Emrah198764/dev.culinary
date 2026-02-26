@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { erpGet, erpPut, erpUploadFile } from "@/lib/erp";
+import { erpGet, erpPost, erpPut, erpUploadFile } from "@/lib/erp";
 
 export const dynamic = "force-dynamic";
+
+const ERP_ESIGNATURE_SIGNED_METHOD =
+  process.env.ERP_ESIGNATURE_SIGNED_METHOD ||
+  "portal_onboarding.api.sales_personel_portal_esignature.mark_esignature_signed";
 
 /** HTML'i PDF buffer'a çevir (puppeteer). Başarısızsa null döner. */
 async function htmlToPdfBuffer(html: string): Promise<Buffer | null> {
@@ -76,7 +80,8 @@ export async function POST(req: NextRequest) {
     const isTestToken = allowTestToken && (signatureToken === "test" || signatureToken === "dev");
 
     if (isTestToken && !requestEmail) {
-      const signedAt = new Date().toISOString();      return NextResponse.json({
+      const signedAt = new Date().toISOString();
+      return NextResponse.json({
         success: true,
         message: "Document signed successfully (test mode)",
         signedAt,
@@ -139,7 +144,24 @@ export async function POST(req: NextRequest) {
           console.error("⚠️ Signed document upload failed:", e);
         }
       }
-      await erpPut(`/api/resource/Lead/${encodeURIComponent(leadName)}`, updatePayload, token);      return NextResponse.json({
+      await erpPut(`/api/resource/Lead/${encodeURIComponent(leadName)}`, updatePayload, token);
+      // ========================= START: E-signature signed tracking (ERP log status -> Signed) =========================
+      // Amaç: İmza başarıyla kaydedildiğinde Portal E-signature Mail Log kaydını Signed olarak güncellemek.
+      try {
+        await erpPost(
+          `/api/method/${ERP_ESIGNATURE_SIGNED_METHOD}`,
+          {
+            signature_token: signatureToken,
+            lead_name: leadName,
+          },
+          token
+        );
+      } catch (signedTrackError) {
+        // Akışı bloklama: takip hatası olursa imza işlemi yine başarılı kalsın
+        console.warn("⚠️ Signed tracking failed (test token branch):", signedTrackError);
+      }
+      // ========================= END: E-signature signed tracking (ERP log status -> Signed) =========================
+      return NextResponse.json({
         success: true,
         message: "Document signed successfully",
         signedAt,
@@ -239,7 +261,23 @@ export async function POST(req: NextRequest) {
     if (signatureFileUrl) updatePayload.custom_esignature_file = signatureFileUrl;
     else updatePayload.custom_esignature_data = signatureData.substring(0, 65000);
 
-    await erpPut(`/api/resource/Lead/${encodeURIComponent(leadName)}`, updatePayload, token);
+    await erpPut(`/api/resource/Lead/${encodeURIComponent(leadName)}`, updatePayload, token);
+    // ========================= START: E-signature signed tracking (ERP log status -> Signed) =========================
+    // Amaç: İmza başarıyla kaydedildiğinde Portal E-signature Mail Log kaydını Signed olarak güncellemek.
+    try {
+      await erpPost(
+        `/api/method/${ERP_ESIGNATURE_SIGNED_METHOD}`,
+        {
+          signature_token: signatureToken,
+          lead_name: leadName,
+        },
+        token
+      );
+    } catch (signedTrackError) {
+      // Akışı bloklama: takip hatası olursa imza işlemi yine başarılı kalsın
+      console.warn("⚠️ Signed tracking failed:", signedTrackError);
+    }
+    // ========================= END: E-signature signed tracking (ERP log status -> Signed) =========================
     return NextResponse.json({
       success: true,
       message: "Document signed successfully",

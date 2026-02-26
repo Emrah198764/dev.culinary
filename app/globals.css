@@ -57,6 +57,9 @@
   body {
     @apply bg-background text-foreground;
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    /* ========================= START: Form kontrollerinde OS dark etkisini kapat (default light görünüm) ========================= */
+    color-scheme: light;
+    /* ========================= END: Form kontrollerinde OS dark etkisini kapat (default light görünüm) ========================= */
   }
 }
 
@@ -261,6 +264,43 @@
 .dark .contracts-grid.ag-theme-quartz-dark .ag-row-odd.ag-row-hover {
   background-color: rgba(31, 41, 55, 0.9) !important;
 }
+
+/* ========================= START: Portal formları için tutarlı dark mode override ========================= */
+.dark .portal-dark-ready {
+  background-color: #111827 !important;
+  color: #f3f4f6 !important;
+}
+
+.dark .portal-dark-ready .bg-gray-50,
+.dark .portal-dark-ready .bg-white {
+  background-color: #1f2937 !important;
+}
+
+.dark .portal-dark-ready .border-gray-200,
+.dark .portal-dark-ready .border-gray-300 {
+  border-color: #374151 !important;
+}
+
+.dark .portal-dark-ready .text-gray-900,
+.dark .portal-dark-ready .text-gray-800 {
+  color: #f9fafb !important;
+}
+
+.dark .portal-dark-ready .text-gray-700,
+.dark .portal-dark-ready .text-gray-600,
+.dark .portal-dark-ready .text-gray-500,
+.dark .portal-dark-ready .text-gray-400 {
+  color: #d1d5db !important;
+}
+
+.dark .portal-dark-ready input,
+.dark .portal-dark-ready select,
+.dark .portal-dark-ready textarea {
+  background-color: #111827 !important;
+  color: #f3f4f6 !important;
+  border-color: #4b5563 !important;
+}
+/* ========================= END: Portal formları için tutarlı dark mode override ========================= */
 
 .dark .contracts-grid.ag-theme-quartz-dark .ag-paging-panel,
 .dark .contracts-grid.ag-theme-quartz-dark .ag-status-bar,

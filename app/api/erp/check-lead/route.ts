@@ -58,7 +58,12 @@ export async function POST(req: NextRequest) {
       if (Array.isArray(leads) && leads.length > 0) {
         const lead = leads[0];
         const registrationStatus = lead.custom_registration_status || "Incomplete";
-        const isRegistrationCompleted = registrationStatus === "Completed";
+        // ========================= START: Registration status normalize (Completed + e-signature signed varyantları) =========================
+        const normalizedStatus = String(registrationStatus || "").trim().toLowerCase();
+        const isRegistrationCompleted =
+          normalizedStatus === "completed" ||
+          normalizedStatus === "e-signature signed";
+        // ========================= END: Registration status normalize (Completed + e-signature signed varyantları) =========================
         
         return NextResponse.json({
           hasLead: true,
@@ -90,4 +95,3 @@ export async function POST(req: NextRequest) {
     );
   }
 }
-

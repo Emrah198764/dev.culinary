@@ -82,6 +82,9 @@ export default function AgreementsPage() {
   }>({});
 
   const [allBrandDetails, setAllBrandDetails] = useState<{ [id: string]: any }>({});
+  // ========================= START: Customer flow role kontrolü (sales bu adımı tamamlayamasın) =========================
+  const [isCustomerFlow, setIsCustomerFlow] = useState(false);
+  // ========================= END: Customer flow role kontrolü (sales bu adımı tamamlayamasın) =========================
 
   useEffect(() => {
     const savedSelections = localStorage.getItem("brandSelections");
@@ -95,6 +98,26 @@ export default function AgreementsPage() {
       router.push("/brand-register/brand-selection");
     }
   }, [router]);
+
+  // ========================= START: Customer flow context okuma =========================
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const customerFlowAuthorized =
+      sessionStorage.getItem("customerFlowAuthorized") === "true" ||
+      localStorage.getItem("customerFlowAuthorized") === "true";
+    setIsCustomerFlow(customerFlowAuthorized);
+
+    // Müşteri email'i context'i varsa userEmail'e senkronla (brand adımlarında doğru Lead güncellensin)
+    const customerEmail =
+      sessionStorage.getItem("customerEmail") ||
+      localStorage.getItem("customerEmail") ||
+      "";
+    if (customerFlowAuthorized && customerEmail) {
+      sessionStorage.setItem("userEmail", customerEmail);
+      localStorage.setItem("userEmail", customerEmail);
+    }
+  }, []);
+  // ========================= END: Customer flow context okuma =========================
 
   // Fetch brand details to get agreementHtml
   useEffect(() => {
@@ -353,13 +376,16 @@ export default function AgreementsPage() {
       return;
     }
 
-    // IBAN format validation
-    if (!validateIban(paymentInfo.iban)) {
-      setIbanError(true);
-      return;
-    }
-
+    // ========================= START: IBAN format doğrulaması geçici olarak devre dışı =========================
+    // // IBAN format validation
+    // if (!validateIban(paymentInfo.iban)) {
+    //   setIbanError(true);
+    //   return;
+    // }
+    //
+    // setIbanError(false);
     setIbanError(false);
+    // ========================= END: IBAN format doğrulaması geçici olarak devre dışı =========================
 
     setIsVerifying(true);
     await new Promise((resolve) => setTimeout(resolve, 1500));
@@ -381,6 +407,12 @@ export default function AgreementsPage() {
   const handleSubmit = async () => {
     if (!termsAccepted) { toast.error(t("agreements.toastAcceptTerms")); return; }
     if (!paymentInfo.isVerified) { toast.error(t("agreements.toastVerifyPaymentFirst")); return; }
+    // ========================= START: Sales/user ayrımı - customer flow yoksa submit engelle =========================
+    if (!isCustomerFlow) {
+      toast.error("Bu adım sadece müşterinin e-imza linki akışında tamamlanabilir.");
+      return;
+    }
+    // ========================= END: Sales/user ayrımı - customer flow yoksa submit engelle =========================
 
     let currentSignature = signatureData;
     let attempts = 0;
@@ -433,10 +465,12 @@ export default function AgreementsPage() {
       return;
     }
 
-    // Signature validation bypassed as requested (Signature UI is commented out)
+    // ========================= START: Customer flow'da imza zorunlu, bypass kapalı =========================
     if (!currentSignature) {
-      currentSignature = "bypassed-signature";
+      toast.error(t("agreements.toastAddSignature"));
+      return;
     }
+    // ========================= END: Customer flow'da imza zorunlu, bypass kapalı =========================
 
     setLoading(true);
     try {
@@ -721,11 +755,16 @@ export default function AgreementsPage() {
                     className="w-full h-11 px-4 pe-11 rounded-xl border border-gray-200 bg-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-400 outline-none transition-all text-sm placeholder:text-gray-300 uppercase"
                     placeholder={t("agreements.ibanPlaceholder")}
                     value={paymentInfo.iban}
+                    // ========================= START: IBAN onBlur format kontrolü geçici olarak devre dışı =========================
+                    // onBlur={() => {
+                    //   if (paymentInfo.iban) {
+                    //     setIbanError(!validateIban(paymentInfo.iban));
+                    //   }
+                    // }}
                     onBlur={() => {
-                      if (paymentInfo.iban) {
-                        setIbanError(!validateIban(paymentInfo.iban));
-                      }
+                      setIbanError(false);
                     }}
+                    // ========================= END: IBAN onBlur format kontrolü geçici olarak devre dışı =========================
                     onChange={(e) => {
                       setPaymentInfo((prev) => ({ ...prev, iban: e.target.value, isVerified: false }));
                       setIbanError(false);
@@ -737,11 +776,13 @@ export default function AgreementsPage() {
                     </div>
                   )}
                 </div>
-                {ibanError && (
+                {/* ========================= START: IBAN invalid hata mesajı geçici olarak devre dışı ========================= */}
+                {/* {ibanError && (
                   <p className="text-[11px] text-red-500 mt-1 font-medium animate-in fade-in slide-in-from-top-1 duration-200">
                     {t("agreements.ibanInvalidError")}
                   </p>
-                )}
+                )} */}
+                {/* ========================= END: IBAN invalid hata mesajı geçici olarak devre dışı ========================= */}
               </div>
 
 
@@ -768,7 +809,8 @@ export default function AgreementsPage() {
         </Card>
 
         {/* ───────────── 3. Signature Section Card ───────────── */}
-        {/*
+        {/* ========================= START: Customer flow için signature section aktif edildi ========================= */}
+        {isCustomerFlow && (
         <Card className="shadow-md border-none overflow-hidden">
           <CardContent className="pt-10 px-8 pb-10">
             <h2 className="text-xl font-bold text-gray-900 mb-2">{t("agreements.signatureTitle")}</h2>
@@ -816,7 +858,8 @@ export default function AgreementsPage() {
             </div>
           </CardContent>
         </Card>
-        */}
+        )}
+        {/* ========================= END: Customer flow için signature section aktif edildi ========================= */}
 
         {/* ───────────── 4. Terms of Use Card ───────────── */}
         <Card className="shadow-md border-none overflow-hidden">
@@ -858,8 +901,8 @@ export default function AgreementsPage() {
           <RegisterButton
             type="button"
             onClick={handleSubmit}
-            disabled={loading || !termsAccepted || !paymentInfo.isVerified}
-            className={`px-16 h-12 rounded-xl font-bold transition-all shadow-lg ${termsAccepted && paymentInfo.isVerified
+            disabled={loading || !termsAccepted || !paymentInfo.isVerified || !isCustomerFlow}
+            className={`px-16 h-12 rounded-xl font-bold transition-all shadow-lg ${termsAccepted && paymentInfo.isVerified && isCustomerFlow
               ? "bg-green-600 hover:bg-green-700 text-white"
               : "bg-gray-200 text-gray-400 cursor-not-allowed shadow-none"
               }`}

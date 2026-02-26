@@ -33,7 +33,8 @@ export async function GET(req: NextRequest) {
 
     // Company Type DocType'ını bul - farklı olası isimleri dene
     const possibleDocTypeNames = [
-      "Company Type",
+      // "Company Type",
+      "Portal Company Type",
       "CompanyType",
       "Company Types",
       "CompanyTypes",
@@ -72,18 +73,28 @@ export async function GET(req: NextRequest) {
         // Eğer name (ID) ile bulunamazsa, company_type_name ile dene
         if (companyTypes.length === 0) {
           try {
-            const filtersByName2 = encodeURIComponent(JSON.stringify([
-              ["company_type_name", "=", companyTypeName]
-            ]));
-            let url = `/api/resource/${encodeURIComponent(doctypeName)}?filters=${filtersByName2}&fields=${fields}`;
-            let result = await erpGet(url, token);
-            
-            if (result?.data && Array.isArray(result.data)) {
-              companyTypes = result.data;
-            } else if (Array.isArray(result)) {
-              companyTypes = result;
-            } else if (result?.message && Array.isArray(result.message)) {
-              companyTypes = result.message;
+            const possibleNameFields = [
+              "company_type_name",
+              "portal_company_type_name",
+              "custom_company_type_name",
+            ];
+
+            for (const nameField of possibleNameFields) {
+              const filtersByName2 = encodeURIComponent(JSON.stringify([
+                [nameField, "=", companyTypeName]
+              ]));
+              let url = `/api/resource/${encodeURIComponent(doctypeName)}?filters=${filtersByName2}&fields=${fields}`;
+              let result = await erpGet(url, token);
+              
+              if (result?.data && Array.isArray(result.data)) {
+                companyTypes = result.data;
+              } else if (Array.isArray(result)) {
+                companyTypes = result;
+              } else if (result?.message && Array.isArray(result.message)) {
+                companyTypes = result.message;
+              }
+
+              if (companyTypes.length > 0) break;
             }
           } catch (name2Error: any) {
             // company_type_name ile bulunamadı, devam et
@@ -110,7 +121,7 @@ export async function GET(req: NextRequest) {
             // Case-insensitive ve trim ile eşleştir
             const searchName = companyTypeName.trim().toLowerCase();
             companyTypes = allCompanyTypes.filter((ct: any) => {
-              const ctName = (ct.company_type_name || ct.name || "").trim().toLowerCase();
+              const ctName = (ct.company_type_name || ct.portal_company_type_name || ct.custom_company_type_name || ct.name || "").trim().toLowerCase();
               const ctId = (ct.name || "").trim().toLowerCase();
               return ctName === searchName || ctId === searchName;
             });
@@ -186,8 +197,9 @@ export async function GET(req: NextRequest) {
         // Custom field isimlerini kontrol et (custom_ prefix'li)
         const documentName = doc.custom_document_name || doc.document_name || "";
         const documentType = doc.custom_document_type || doc.document_type || "";
-        const isRequired = doc.custom_is_required !== undefined ? doc.custom_is_required : 
-                          (doc.is_required !== undefined ? doc.is_required : true);
+        // const isRequired = doc.custom_is_required !== undefined ? doc.custom_is_required : 
+        //                   (doc.is_required !== undefined ? doc.is_required : true);
+        const isRequired = false;
         const maxFiles = doc.custom_max_files !== undefined ? doc.custom_max_files : 
                         (doc.max_files !== undefined ? doc.max_files : 5);
         const allowedFileTypes = doc.custom_allowed_file_types || doc.allowed_file_types || "PDF, JPG, PNG";
@@ -211,6 +223,8 @@ export async function GET(req: NextRequest) {
 
     // Field isimleri custom_ prefix'li olabilir
     const companyTypeDisplayName = companyTypeResult.company_type_name ||
+                                   companyTypeResult.portal_company_type_name ||
+                                   companyTypeResult.custom_company_type_name ||
                                    companyTypeResult.name;
     const description = companyTypeResult.custom_description || 
                        companyTypeResult.description || "";
@@ -236,4 +250,3 @@ export async function GET(req: NextRequest) {
     );
   }
 }
-

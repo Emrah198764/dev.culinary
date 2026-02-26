@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { erpGet } from "@/lib/erp";
+import { erpGet, erpPost } from "@/lib/erp";
 
 export const dynamic = 'force-dynamic';
+
+const ERP_ESIGNATURE_OPENED_METHOD =
+  process.env.ERP_ESIGNATURE_OPENED_METHOD ||
+  "portal_onboarding.api.sales_personel_portal_esignature.mark_esignature_opened";
 
 // E-imza belge şablonunu Lead bilgileriyle doldur
 function fillDocumentTemplate(lead: any): string {
@@ -397,6 +401,23 @@ export async function GET(req: NextRequest) {
 
     // Belgeyi Lead bilgileriyle doldur
     const documentHtml = fillDocumentTemplate(lead);
+
+    // ========================= START: E-signature opened tracking (ERP log status -> Opened) =========================
+    // Amaç: Kullanıcı imza belgesini açtığında Portal E-signature Mail Log kaydını Opened olarak işaretlemek.
+    try {
+      await erpPost(
+        `/api/method/${ERP_ESIGNATURE_OPENED_METHOD}`,
+        {
+          signature_token: signatureToken,
+          lead_name: leadName,
+        },
+        token
+      );
+    } catch (openTrackError) {
+      // Akışı bloklama: takip hatası olursa belge yine açılsın
+      console.warn("⚠️ Opened tracking failed:", openTrackError);
+    }
+    // ========================= END: E-signature opened tracking (ERP log status -> Opened) =========================
 
     return NextResponse.json({
       success: true,

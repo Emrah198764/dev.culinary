@@ -28,8 +28,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       setThemeState(stored);
       return;
     }
-    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    setThemeState(prefersDark ? "dark" : "light");
+    // ========================= START: Default tema light (sistem dark tercihine göre otomatik geçiş kapalı) =========================
+    // Kullanıcı tema seçmemişse her zaman light ile başla.
+    setThemeState("light");
+    // ========================= END: Default tema light (sistem dark tercihine göre otomatik geçiş kapalı) =========================
   }, [mounted]);
 
   useEffect(() => {

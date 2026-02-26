@@ -19,6 +19,7 @@ import en from "i18n-iso-countries/langs/en.json";
 import tr from "i18n-iso-countries/langs/tr.json";
 import de from "i18n-iso-countries/langs/de.json";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import ThemeToggle from "@/components/ThemeToggle";
 import { useLanguage } from "@/contexts/LanguageContext";
 
 countries.registerLocale(en);
@@ -176,6 +177,13 @@ export default function CompanyInformationPage() {
 
     const completeSignupIfNeeded = async () => {
       if (typeof window === "undefined") return;
+      // ========================= START: Sales login'de complete-signup skip (çift Lead oluşmasını engelle) =========================
+      // Sales login akışında complete-signup çalıştırma (yanlış email ile ekstra Lead açılmasını önler)
+      const hasLoggedInUser = Boolean(sessionStorage.getItem("user"));
+      const hasActorEmail = Boolean(sessionStorage.getItem("actorEmail") || localStorage.getItem("actorEmail"));
+      if (hasActorEmail) return;
+      if (hasLoggedInUser) return;
+      // ========================= END: Sales login'de complete-signup skip (çift Lead oluşmasını engelle) =========================
       const completed = localStorage.getItem("signupCompleted");
       if (completed === "true") return;
 
@@ -226,12 +234,18 @@ export default function CompanyInformationPage() {
     const loadCompanyInfo = async () => {
       let userEmail = "";
       if (typeof window !== "undefined") {
-        const initialData = localStorage.getItem("initialRegistrationData");
-        if (initialData) {
-          try { userEmail = JSON.parse(initialData).email || ""; } catch (e) { }
-        }
-        if (!userEmail) userEmail = sessionStorage.getItem("userEmail") || "";
+        // ========================= START: userEmail öncelik düzeni (session/local öncelikli, initialData fallback kapalı) =========================
+        // Öncelik: aktif login/session email'i
+        userEmail = sessionStorage.getItem("userEmail") || "";
         if (!userEmail) userEmail = localStorage.getItem("userEmail") || "";
+        // En son fallback: verify/register akışından kalan initial data (sales akışında yanlış lead yükleyebileceği için kapalı)
+        // if (!userEmail) {
+        //   const initialData = localStorage.getItem("initialRegistrationData");
+        //   if (initialData) {
+        //     try { userEmail = JSON.parse(initialData).email || ""; } catch (e) { }
+        //   }
+        // }
+        // ========================= END: userEmail öncelik düzeni (session/local öncelikli, initialData fallback kapalı) =========================
       }
 
       if (!userEmail) { hasLoadedCompanyInfo.current = false; return; }
@@ -495,25 +509,29 @@ export default function CompanyInformationPage() {
 
     let userEmail = "";
     if (typeof window !== "undefined") {
-      const initialData = localStorage.getItem("initialRegistrationData");
-      if (initialData) {
-        try {
-          const parsed = JSON.parse(initialData);
-          userEmail = parsed.email || "";
-        } catch (error) {
-          console.error("Error parsing initial registration data:", error);
-        }
-      }
-      if (!userEmail) {
-        const sessionEmail = sessionStorage.getItem("userEmail");
-        if (sessionEmail) {
-          userEmail = sessionEmail;
-        }
+      // ========================= START: submit için userEmail öncelik düzeni (session/local öncelikli, initialData fallback kapalı) =========================
+      // Öncelik: aktif login/session email'i
+      const sessionEmail = sessionStorage.getItem("userEmail");
+      if (sessionEmail) {
+        userEmail = sessionEmail;
       }
       if (!userEmail) {
         const localEmail = localStorage.getItem("userEmail");
         if (localEmail) userEmail = localEmail;
       }
+      // En son fallback: verify/register akışından kalan initial data (sales akışında yanlış lead açılmasını önlemek için kapalı)
+      // if (!userEmail) {
+      //   const initialData = localStorage.getItem("initialRegistrationData");
+      //   if (initialData) {
+      //     try {
+      //       const parsed = JSON.parse(initialData);
+      //       userEmail = parsed.email || "";
+      //     } catch (error) {
+      //       console.error("Error parsing initial registration data:", error);
+      //     }
+      //   }
+      // }
+      // ========================= END: submit için userEmail öncelik düzeni (session/local öncelikli, initialData fallback kapalı) =========================
     }
 
     if (!userEmail) {
@@ -546,9 +564,16 @@ export default function CompanyInformationPage() {
       if (formData.companyInfo.federalState) cleanCompanyInfo.federalState = formData.companyInfo.federalState;
       if (formData.companyInfo.zipCode) cleanCompanyInfo.zipCode = formData.companyInfo.zipCode;
 
+      // ========================= START: Lead email_id için müşteri email'i belirleme (ownerEmail öncelikli) =========================
+      // Amaç: Lead create/update sırasında email_id alanı formdaki müşteri email'i ile kaydedilsin.
+      const customerEmailForLead =
+        businesses.find((b) => (b.ownerEmail || "").trim())?.ownerEmail?.trim() || userEmail;
+      // ========================= END: Lead email_id için müşteri email'i belirleme (ownerEmail öncelikli) =========================
+
       // Debug: Log what we're sending
       console.log("📤 Submitting company information:");
-      console.log("  - Email:", userEmail);
+      console.log("  - Actor Email:", userEmail);
+      console.log("  - Customer Email (Lead email_id):", customerEmailForLead);
       console.log("  - cleanCompanyInfo:", JSON.stringify(cleanCompanyInfo, null, 2));
       console.log("  - businesses:", JSON.stringify(businesses, null, 2));
 
@@ -559,7 +584,10 @@ export default function CompanyInformationPage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          email: userEmail,
+          // ========================= START: update-lead email alanı müşteri email'ine bağlandı =========================
+          // email: userEmail,
+          email: customerEmailForLead,
+          // ========================= END: update-lead email alanı müşteri email'ine bağlandı =========================
           companyInfo: cleanCompanyInfo,
           businesses: businesses,
           documents: {
@@ -586,12 +614,21 @@ export default function CompanyInformationPage() {
       let tokenData;
 
       try {
+        // ========================= START: actorEmail belirleme ve create-token'a gönderme =========================
+        // Amaç: Submit'e basan kullanıcıyı (sales/customer) backend'e iletip role bazlı akış çalıştırmak.
+        const actorEmail =
+          (typeof window !== "undefined" && (sessionStorage.getItem("actorEmail") || localStorage.getItem("actorEmail") || localStorage.getItem("currentUserEmail") || sessionStorage.getItem("currentUserEmail"))) ||
+          userEmail;
+        // ========================= END: actorEmail belirleme ve create-token'a gönderme =========================
         tokenRes = await fetch("/api/e-signature/create-token", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ email: userEmail }),
+          // ========================= START: create-token request body actorEmail ile genişletildi =========================
+          // body: JSON.stringify({ email: userEmail }),
+          body: JSON.stringify({ email: customerEmailForLead, actorEmail, customerEmail: customerEmailForLead }),
+          // ========================= END: create-token request body actorEmail ile genişletildi =========================
         });
 
         tokenData = await tokenRes.json();
@@ -647,9 +684,19 @@ export default function CompanyInformationPage() {
         console.log("✅ Cleared parsedCompanyInfo from localStorage");
       } catch (e) { }
 
-      // E-imza sayfasına yönlendir
-      console.log("🚀 Redirecting to e-signature page...");
-      router.push(`/e-signature-document/${tokenData.signatureToken}`);
+      // ========================= START: Submit sonrası role-based yönlendirme (Customer vs Sales Person) =========================
+      // Önceki davranış: Her zaman e-imza sayfasına yönlendiriliyordu.
+      // console.log("🚀 Redirecting to e-signature page...");
+      // router.push(`/e-signature-document/${tokenData.signatureToken}`);
+      if (tokenData.mode === "mailed") {
+        console.log("📧 Sales Person flow: Signature link customer email address'ine gönderildi.");
+        alert("E-imza linki müşteriye mail olarak gönderildi.");
+        router.push("/brand-register/brand-selection");
+      } else {
+        console.log("🚀 Customer flow: Redirecting to e-signature page...");
+        router.push(`/e-signature-document/${tokenData.signatureToken}`);
+      }
+      // ========================= END: Submit sonrası role-based yönlendirme (Customer vs Sales Person) =========================
 
     } catch (error) {
       console.error("❌ Submit error:", error);
@@ -665,11 +712,17 @@ export default function CompanyInformationPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 px-4 py-12 sm:px-6 lg:px-8 relative">
-      {/* Language Switcher - Top Right */}
-      <div className="absolute top-4 right-4">
+    <div className="portal-dark-ready min-h-screen bg-gray-50 px-4 py-12 sm:px-6 lg:px-8 relative">
+      {/* ========================= START: Dark mode için sayfa kapsayıcı sınıfı eklendi ========================= */}
+      {/* portal-dark-ready class bu sayfada dark override'ları aktive eder */}
+      {/* ========================= END: Dark mode için sayfa kapsayıcı sınıfı eklendi ========================= */}
+      {/* ========================= START: Register üst bar'a Theme Toggle eklendi ========================= */}
+      {/* Language + Theme Switcher - Top Right */}
+      <div className="absolute top-4 right-4 flex items-center gap-2">
+        <ThemeToggle />
         <LanguageSwitcher />
       </div>
+      {/* ========================= END: Register üst bar'a Theme Toggle eklendi ========================= */}
 
       <div className="max-w-4xl mx-auto">
         <ProgressBar />

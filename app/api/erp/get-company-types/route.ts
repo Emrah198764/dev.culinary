@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { erpGet } from "@/lib/erp";
+import { erpGet, formatToken } from "@/lib/erp";
 
 /**
  * Bu API endpoint'i ERPNext'ten aktif company type'ları getirir.
@@ -21,7 +21,8 @@ export async function GET(req: NextRequest) {
 
     // Company Type DocType'ını bul - farklı olası isimleri dene
     const possibleDocTypeNames = [
-      "Company Type",
+      // "Company Type",
+      "Portal Company Type",
       "CompanyType",
       "Company Types",
       "CompanyTypes",
@@ -46,7 +47,7 @@ export async function GET(req: NextRequest) {
             method: "GET",
             headers: {
               "Content-Type": "application/json",
-              "Authorization": token,
+              "Authorization": formatToken(token),
             },
             cache: "no-store",
           });

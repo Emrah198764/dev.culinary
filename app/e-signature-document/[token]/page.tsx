@@ -76,6 +76,26 @@ export default function ESignatureDocumentPage() {
   const [hasSignature, setHasSignature] = useState(false);
   const [signerName, setSignerName] = useState("");
 
+  // ========================= START: Müşteri e-signature akış context'i (brand adımlarında müşteri devamı) =========================
+  const persistCustomerFlowContext = useCallback((email?: string) => {
+    if (typeof window === "undefined") return;
+    const cleanEmail = (email || "").trim();
+    try {
+      sessionStorage.setItem("customerFlowAuthorized", "true");
+      localStorage.setItem("customerFlowAuthorized", "true");
+      if (cleanEmail) {
+        sessionStorage.setItem("customerEmail", cleanEmail);
+        localStorage.setItem("customerEmail", cleanEmail);
+        // Brand/Register adımlarında userEmail bu müşteri email'i olsun
+        sessionStorage.setItem("userEmail", cleanEmail);
+        localStorage.setItem("userEmail", cleanEmail);
+      }
+    } catch (e) {
+      console.warn("Could not persist customer flow context:", e);
+    }
+  }, []);
+  // ========================= END: Müşteri e-signature akış context'i (brand adımlarında müşteri devamı) =========================
+
   // Diğer sayfalardaki gibi sessionStorage/localStorage'dan email al (test token için)
   const getStoredEmail = useCallback((): string | null => {
     if (typeof window === "undefined") return null;
@@ -112,6 +132,9 @@ export default function ESignatureDocumentPage() {
           if (res.status === 409) {
             setSigned(true);
             setSignedAt(data.signedAt);
+            // ========================= START: Zaten imzalı linkte müşteri akış context'ini koru =========================
+            persistCustomerFlowContext(getStoredEmail() || undefined);
+            // ========================= END: Zaten imzalı linkte müşteri akış context'ini koru =========================
             setError(null);
           } else if (res.status === 410) {
             setError(`${T.linkExpired.en} (${T.linkExpired.de})`);
@@ -127,6 +150,9 @@ export default function ESignatureDocumentPage() {
         setDocumentHtml(data.document);
         setLeadInfo(data.lead);
         setSignerName(data.lead?.companyName || "");
+        // ========================= START: E-signature linkten gelen müşteriyi aktif akış kullanıcısı olarak işaretle =========================
+        persistCustomerFlowContext(data.lead?.email);
+        // ========================= END: E-signature linkten gelen müşteriyi aktif akış kullanıcısı olarak işaretle =========================
         setError(null);
       } catch (e: any) {
         console.error("Error fetching document:", e);
@@ -137,7 +163,7 @@ export default function ESignatureDocumentPage() {
     };
 
     fetchDocument();
-  }, [token, getStoredEmail]);
+  }, [token, getStoredEmail, persistCustomerFlowContext]);
 
   // Canvas başlatma
   useEffect(() => {
@@ -268,6 +294,9 @@ export default function ESignatureDocumentPage() {
 
       setSigned(true);
       setSignedAt(data.signedAt);
+      // ========================= START: İmza sonrası müşteri akışını brand adımları için kesinleştir =========================
+      persistCustomerFlowContext(leadInfo?.email);
+      // ========================= END: İmza sonrası müşteri akışını brand adımları için kesinleştir =========================
 
       // Redirect to brand registration after successful signature
       alert(`${T.documentSigned.en} / ${T.documentSigned.de}`);
