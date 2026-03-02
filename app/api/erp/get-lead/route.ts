@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { erpGet, formatToken } from "@/lib/erp";
+import { getPortalOnboardingRecordByLead } from "@/lib/portal-onboarding-record";
+
+const BRAND_AGREEMENT_TABLE_FIELD_CANDIDATES = [
+    "agreement_signature_details",
+    "brand_agreement_signature_details",
+];
 
 export async function POST(req: NextRequest) {
     try {
@@ -23,9 +29,13 @@ export async function POST(req: NextRequest) {
 
         // 2. Detaylı Lead Verisini Çek (Child Table'lar için)
         let fullLead = null;
+        let onboardingRecord = null;
         try {
             const res = await erpGet(`/api/resource/Lead/${encodeURIComponent(leadName)}`, token);
             fullLead = res?.data || res;
+            // ========================= START: Portal Onboarding Record'u Lead'e bağlı olarak yükle =========================
+            onboardingRecord = await getPortalOnboardingRecordByLead(leadName, token);
+            // ========================= END: Portal Onboarding Record'u Lead'e bağlı olarak yükle =========================
         } catch (e) {
             // Error fetching full lead
         }
@@ -37,6 +47,7 @@ export async function POST(req: NextRequest) {
 
         // --- SERVİS VERİSİNİ PARSE ETME (DÜZELTİLDİ) ---
         let selectedServices: string[] = [];
+        let portalServices: any[] = [];
 
         // Yöntem A: Önce String Alanına Bak (custom_selected_services)
         // Burası artık hem JSON array'i hem de "Virgüllü String"i kabul eder.
@@ -60,6 +71,26 @@ export async function POST(req: NextRequest) {
                 row.service_name || row.service || row.name
             ).filter(Boolean);
         }
+
+        // ========================= START: Portal Onboarding Record service child table restore mapping =========================
+        try {
+            if (onboardingRecord?.portal_services && Array.isArray(onboardingRecord.portal_services)) {
+                portalServices = onboardingRecord.portal_services.map((row: any) => ({
+                    serviceDoctype: row.service_doctype || "",
+                    serviceRecord: row.service_record || "",
+                    status: row.status || "Requested",
+                }));
+
+                if (portalServices.length > 0) {
+                    selectedServices = portalServices
+                        .map((row: any) => row.serviceDoctype)
+                        .filter(Boolean);
+                }
+            }
+        } catch (e) {
+            console.error("Error parsing portal_services:", e);
+        }
+        // ========================= END: Portal Onboarding Record service child table restore mapping =========================
 
         // Frontend'in kullanacağı temiz formatı hazırla
         // Frontend bu array'i alıp ID/İsim eşleştirmesi yapacak
@@ -180,20 +211,85 @@ export async function POST(req: NextRequest) {
             }
         }
         // 6. Brand Verilerini Parse Et
+        // ========================= START: Portal Onboarding Record veri kaynağını önceliklendir =========================
+        const onboardingSource: any = onboardingRecord || lead;
+        // ========================= END: Portal Onboarding Record veri kaynağını önceliklendir =========================
+
         let selectedBrands: any[] = [];
         try {
-            if (lead.custom_selected_brands2) {
-                const parsed = typeof lead.custom_selected_brands2 === 'string'
-                    ? JSON.parse(lead.custom_selected_brands2)
-                    : lead.custom_selected_brands2;
-
-                // Eğer array ise direkt kullan
-                if (Array.isArray(parsed)) {
-                    selectedBrands = parsed;
-                }            }
+            // ========================= START: Lead child table -> brand selection restore mapping =========================
+            // if (lead.custom_selected_brands2) {
+            //     const parsed = typeof lead.custom_selected_brands2 === 'string'
+            //         ? JSON.parse(lead.custom_selected_brands2)
+            //         : lead.custom_selected_brands2;
+            //     if (Array.isArray(parsed)) {
+            //         selectedBrands = parsed;
+            //     }
+            // }
+            if (onboardingSource.brands_and_online_platforms && Array.isArray(onboardingSource.brands_and_online_platforms)) {
+                const bySupplier = new Map<string, { brandId: string; platforms: string[] }>();
+                for (const row of onboardingSource.brands_and_online_platforms) {
+                    const supplier = (row.supplier || "").trim();
+                    if (!supplier) continue;
+                    if (!bySupplier.has(supplier)) {
+                        bySupplier.set(supplier, { brandId: supplier, platforms: [] });
+                    }
+                    const current = bySupplier.get(supplier)!;
+                    if (row.online_platform1 && !current.platforms.includes(row.online_platform1)) {
+                        current.platforms.push(row.online_platform1);
+                    }
+                }
+                selectedBrands = Array.from(bySupplier.values());
+            }
+            // ========================= END: Lead child table -> brand selection restore mapping =========================
         } catch (e) {
-            console.error("Error parsing custom_selected_brands2:", e);
+            console.error("Error parsing brands_and_online_platforms:", e);
         }
+
+        // ========================= START: Delivery postcode child table restore mapping =========================
+        let deliveryPostcodes: Record<string, any[]> = {};
+        try {
+            if (onboardingSource.delivery_postcodes && Array.isArray(onboardingSource.delivery_postcodes)) {
+                onboardingSource.delivery_postcodes.forEach((row: any) => {
+                    const key = row.buniness_name || "Business 1";
+                    if (!deliveryPostcodes[key]) {
+                        deliveryPostcodes[key] = [];
+                    }
+                    deliveryPostcodes[key].push({
+                        postcode: row.postcode || "",
+                        km: row.km || "",
+                        deliveryPrice: row.delivery_price || "",
+                        minimumOrder: row.minimum_order || "",
+                    });
+                });
+            }
+        } catch (e) {
+            console.error("Error parsing delivery_postcodes:", e);
+        }
+        // ========================= END: Delivery postcode child table restore mapping =========================
+
+        // ========================= START: Brand agreement signature child table restore mapping =========================
+        let agreementSignatureDetails: any[] = [];
+        try {
+            const agreementRows =
+                BRAND_AGREEMENT_TABLE_FIELD_CANDIDATES
+                    .map((fieldname) => onboardingSource[fieldname])
+                    .find((value) => Array.isArray(value)) || [];
+            if (Array.isArray(agreementRows)) {
+                agreementSignatureDetails = agreementRows.map((row: any) => ({
+                    supplier: row.supplier || "",
+                    status: row.status || "Pending",
+                    signatureDate: row.signature_date || null,
+                    signerName: row.signer_name || "",
+                    signerEmail: row.signer_email || "",
+                    signatureFile: row.signature_file || "",
+                    signatureData: row.signature_data || "",
+                }));
+            }
+        } catch (e) {
+            console.error("Error parsing agreement_signature_details:", e);
+        }
+        // ========================= END: Brand agreement signature child table restore mapping =========================
 
         return NextResponse.json({
             success: true,
@@ -203,15 +299,47 @@ export async function POST(req: NextRequest) {
                 mainCompanyAddress, // Ana company address'i ekle
                 // Frontend'e her zaman string array (JSON) olarak gönderiyoruz
                 custom_selected_services: JSON.stringify(selectedServices),
+                portal_services: portalServices,
                 // Brand verileri
                 selectedBrands,
-                deliveryMethod: lead.custom_delivery_method || "",
-                businessRegions: lead.custom_business_regions ? JSON.parse(lead.custom_business_regions) : {},
-                weeklySchedule: lead.custom_weekly_schedule ? JSON.parse(lead.custom_weekly_schedule) : {},
-                holidayExceptions: lead.custom_holiday_exceptions ? JSON.parse(lead.custom_holiday_exceptions) : [],
-                brandAgreementSigned: lead.custom_brand_agreement_signed === 1,
-                brandSignatureDate: lead.custom_brand_signature_date || null,
-                brandSignature: lead.custom_brand_signature || null
+                brandsSummary: selectedBrands
+                    .map((brand: any) => brand.brandId || brand.brandName || "")
+                    .filter(Boolean)
+                    .join(", "),
+                // ========================= START: Portal brand/payment/agreement alanları yeni Lead field'larından okunuyor =========================
+                deliveryMethod: onboardingSource.delivery_method || "",
+                deliveryPostcodes,
+                businessRegions: {},
+                weeklySchedule: {},
+                holidayExceptions: [],
+                brandAgreementSigned: agreementSignatureDetails.some((row: any) => row.status === "Signed"),
+                brandSignatureDate: agreementSignatureDetails[0]?.signatureDate || onboardingSource.signature_date || null,
+                brandSignature: agreementSignatureDetails[0]?.signatureData || null,
+                agreementSignatureDetails,
+                paymentInfo: {
+                    accountHolder: onboardingSource.account_holder || "",
+                    iban: onboardingSource.iban || "",
+                    bic: onboardingSource.bic || "",
+                    isVerified: onboardingSource.payment_verified === 1 || onboardingSource.payment_verified === true,
+                    cardFiles: [],
+                },
+                // ========================= START: Eski ekranlar için payment alias'ları korunuyor =========================
+                custom_account_holder: onboardingSource.account_holder || lead.custom_account_holder || "",
+                custom_iban: onboardingSource.iban || lead.custom_iban || "",
+                custom_bic: onboardingSource.bic || lead.custom_bic || "",
+                // ========================= END: Eski ekranlar için payment alias'ları korunuyor =========================
+                // ========================= START: Doküman alanları Portal Onboarding Record'dan geri veriliyor =========================
+                custom_document_data: onboardingSource.document_data || lead.custom_document_data || "",
+                custom_uploaded_documents: onboardingSource.uploaded_documents_html || lead.custom_uploaded_documents || "",
+                custom_uploaded_docs: onboardingSource.uploaded_docs_html || lead.custom_uploaded_docs || "",
+                onboarding_record_name: onboardingRecord?.name || null,
+                esignature_signed_at: onboardingSource.esignature_signed_at || lead.custom_esignature_signed_at || null,
+                esignature_signer_name: onboardingSource.esignature_signer_name || lead.custom_esignature_signer_name || "",
+                esignature_signer_ip: onboardingSource.esignature_signer_ip || lead.custom_esignature_signer_ip || "",
+                esignature_data: onboardingSource.esignature_data || lead.custom_esignature_data || "",
+                esignature_file: onboardingSource.esignature_file || lead.custom_esignature_file || "",
+                // ========================= END: Doküman alanları Portal Onboarding Record'dan geri veriliyor =========================
+                // ========================= END: Portal brand/payment/agreement alanları yeni Lead field'larından okunuyor =========================
             }
         });
 

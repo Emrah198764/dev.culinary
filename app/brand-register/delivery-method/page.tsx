@@ -505,6 +505,9 @@ export default function DeliveryMethodPage() {
       return;
     }
 
+    // ========================= START: Delivery businesses bilgisini sonraki adımlara taşı =========================
+    localStorage.setItem("deliveryBusinesses", JSON.stringify(businesses));
+    // ========================= END: Delivery businesses bilgisini sonraki adımlara taşı =========================
     localStorage.setItem("deliveryMethod", deliveryType);
     localStorage.setItem("businessRegions", JSON.stringify(businessRegions));
     localStorage.setItem("postcodeSettings", JSON.stringify(postcodeSettings));

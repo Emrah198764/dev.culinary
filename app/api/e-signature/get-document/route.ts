@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { erpGet, erpPost } from "@/lib/erp";
+import { getPortalOnboardingRecordByToken } from "@/lib/portal-onboarding-record";
 
 export const dynamic = 'force-dynamic';
 
@@ -369,11 +370,17 @@ export async function GET(req: NextRequest) {
     const leadResult = await erpGet(`/api/resource/Lead?filters=${leadFilters}&limit_page_length=1`, token);
     const leads = leadResult?.data || (Array.isArray(leadResult) ? leadResult : []);
 
-    if (leads.length === 0) {
+    // ========================= START: Portal Onboarding Record token fallback =========================
+    let leadName = leads[0]?.name || "";
+    let onboardingRecord: any = null;
+    if (!leadName) {
+      onboardingRecord = await getPortalOnboardingRecordByToken(signatureToken, token);
+      leadName = onboardingRecord?.lead || "";
+    }
+    if (!leadName) {
       return NextResponse.json({ error: "Invalid or expired token" }, { status: 404 });
     }
-
-    const leadName = leads[0].name;
+    // ========================= END: Portal Onboarding Record token fallback =========================
 
     // Lead'in tam verisini çek
     const fullLeadRes = await erpGet(`/api/resource/Lead/${encodeURIComponent(leadName)}`, token);
@@ -384,8 +391,9 @@ export async function GET(req: NextRequest) {
     }
 
     // Token süresini kontrol et
-    if (lead.custom_esignature_token_expiry) {
-      const expiryDate = new Date(lead.custom_esignature_token_expiry);
+    const tokenExpiry = lead.custom_esignature_token_expiry || onboardingRecord?.esignature_token_expiry;
+    if (tokenExpiry) {
+      const expiryDate = new Date(tokenExpiry);
       if (expiryDate < new Date()) {
         return NextResponse.json({ error: "Token expired" }, { status: 410 });
       }

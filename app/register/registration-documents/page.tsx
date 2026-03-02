@@ -722,10 +722,15 @@ export default function RegistrationDocumentsPage() {
               docMeta[docId] = { date: doc.date };
             }
           });
+          const selectedCompany = companyTypes.find(ct => ct.id === selectedCompanyType);
 
           sessionStorage.setItem(
             "registrationDocumentState",
-            JSON.stringify({ companyType: selectedCompanyType, docData: docMeta })
+            JSON.stringify({
+              companyType: selectedCompanyType,
+              companyTypeName: selectedCompany?.name || "",
+              docData: docMeta
+            })
           );
         } catch (e) {
           console.error("Error saving doc state to session:", e);
@@ -811,9 +816,14 @@ export default function RegistrationDocumentsPage() {
               docMeta[docId] = { date: doc.date };
             }
           });
+          const selectedCompany = companyTypes.find(ct => ct.id === selectedCompanyType);
           sessionStorage.setItem(
             "registrationDocumentState",
-            JSON.stringify({ companyType: selectedCompanyType, docData: docMeta })
+            JSON.stringify({
+              companyType: selectedCompanyType,
+              companyTypeName: selectedCompany?.name || "",
+              docData: docMeta
+            })
           );
         } catch (e) {
           console.error("Error saving doc state to session:", e);

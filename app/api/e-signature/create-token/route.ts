@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { erpGet, erpPost } from "@/lib/erp";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { upsertPortalOnboardingRecord } from "@/lib/portal-onboarding-record";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,9 @@ export async function POST(req: NextRequest) {
     // Frontend actorEmail set edilmemiş olsa bile oturumdaki kullanıcı email'ini actor olarak kullan.
     const session = await getServerSession(authOptions);
     const sessionActorEmail = (session?.user?.email || "").trim();
-    const submitActorEmail = (actorEmail || sessionActorEmail || email || "").trim();
+    // ========================= START: Server session actor önceliği (stale localStorage actorEmail sales akışını tetiklemesin) =========================
+    const submitActorEmail = (sessionActorEmail || actorEmail || email || "").trim();
+    // ========================= END: Server session actor önceliği (stale localStorage actorEmail sales akışını tetiklemesin) =========================
     const targetCustomerEmail = (customerEmail || email || "").trim();
     // ========================= END: actorEmail server-side session fallback =========================
     // ========================= END: actorEmail forward desteği (frontend submit eden kullanıcıyı ERP'ye geçir) =========================
@@ -95,6 +98,20 @@ export async function POST(req: NextRequest) {
     const signatureToken = payload.signature_token || payload.signatureToken || "";
     const signatureUrl = payload.signature_url || payload.signatureUrl || "";
     const mode = payload.mode || "redirect";
+    // ========================= START: E-signature token bilgisini Portal Onboarding Record'a da yaz =========================
+    try {
+      const fullLeadRes = await erpGet(`/api/resource/Lead/${encodeURIComponent(payload.lead || leadName)}`, token);
+      const fullLead = fullLeadRes?.data || fullLeadRes || {};
+      await upsertPortalOnboardingRecord(payload.lead || leadName, token, {
+        esignature_token: signatureToken || undefined,
+        esignature_token_expiry: fullLead.custom_esignature_token_expiry || undefined,
+        registration_status: fullLead.custom_registration_status || undefined,
+        company_type: fullLead.custom_company_type || undefined,
+      });
+    } catch (onboardingSyncError) {
+      console.warn("⚠️ Portal Onboarding Record token sync failed:", onboardingSyncError);
+    }
+    // ========================= END: E-signature token bilgisini Portal Onboarding Record'a da yaz =========================
 
     return NextResponse.json({
       success: true,

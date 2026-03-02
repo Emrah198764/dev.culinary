@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { erpGet, erpPost, erpPut, erpUploadFile } from "@/lib/erp";
+import { getPortalOnboardingRecordByLead, upsertPortalOnboardingRecord } from "@/lib/portal-onboarding-record";
 
 export const dynamic = 'force-dynamic';
+const BRAND_AGREEMENT_TABLE_FIELD_CANDIDATES = [
+    "agreement_signature_details",
+    "brand_agreement_signature_details",
+];
+const PORTAL_SERVICES_DOCTYPE = "Portal Services";
 
 // Country isimlerini ERPNext Country doc name'ine normalize et (Link field için İngilizce isim gerekli)
 const normalizeCountry = (country: string | undefined | null): string | undefined => {
@@ -50,6 +56,121 @@ const normalizeCountry = (country: string | undefined | null): string | undefine
 
     return map[country] || country;
 };
+
+// ========================= START: Portal Services helper'ları =========================
+async function getConfiguredPortalServiceDoctypes(token: string): Promise<string[]> {
+    try {
+        const listFields = encodeURIComponent(JSON.stringify(["name"]));
+        const listResult = await erpGet(
+            `/api/resource/${encodeURIComponent(PORTAL_SERVICES_DOCTYPE)}?fields=${listFields}&limit_page_length=1`,
+            token
+        );
+        const docs = listResult?.data || (Array.isArray(listResult) ? listResult : []);
+        if (!Array.isArray(docs) || docs.length === 0) return [];
+
+        const docName = docs[0].name;
+        const detailResult = await erpGet(
+            `/api/resource/${encodeURIComponent(PORTAL_SERVICES_DOCTYPE)}/${encodeURIComponent(docName)}`,
+            token
+        );
+        const detail = detailResult?.data || detailResult || {};
+        const rows = Array.isArray(detail.portal_services_doctype) ? detail.portal_services_doctype : [];
+
+        return rows
+            .filter((row: any) => (row.is_active === 1 || row.is_active === true) && row.service)
+            .map((row: any) => String(row.service).trim())
+            .filter(Boolean);
+    } catch (error) {
+        console.error("⚠️ Failed to load configured Portal Services doctypes:", error);
+        return [];
+    }
+}
+
+async function getDoctypeFieldnames(doctypeName: string, token: string): Promise<Set<string>> {
+    const meta = await erpGet(`/api/resource/DocType/${encodeURIComponent(doctypeName)}`, token);
+    const doc = meta?.data || meta || {};
+    const fields = Array.isArray(doc.fields) ? doc.fields : [];
+    return new Set(fields.map((field: any) => field.fieldname).filter(Boolean));
+}
+
+async function upsertSelectedServiceDoctypeRecords(params: {
+    selectedServices: string[];
+    leadName: string;
+    customer?: string;
+    email: string;
+    fullName: string;
+    phoneNumber: string;
+    token: string;
+}) {
+    const { selectedServices, leadName, customer, email, fullName, phoneNumber, token } = params;
+    if (!selectedServices.length || !leadName) return [];
+
+    const configuredDoctypes = await getConfiguredPortalServiceDoctypes(token);
+    const allowedDoctypes = new Set(configuredDoctypes);
+    const syncedServices: Array<{
+        service_doctype: string;
+        service_record: string;
+        status: string;
+    }> = [];
+
+    for (const serviceDoctype of selectedServices) {
+        if (!allowedDoctypes.has(serviceDoctype)) continue;
+
+        try {
+            const fieldnames = await getDoctypeFieldnames(serviceDoctype, token);
+            const payload: Record<string, any> = {};
+            if (fieldnames.has("lead")) payload.lead = leadName;
+            if (fieldnames.has("customer") && customer) payload.customer = customer;
+            if (fieldnames.has("full_name")) payload.full_name = fullName;
+            if (fieldnames.has("email")) payload.email = email;
+            if (fieldnames.has("phone_number")) payload.phone_number = phoneNumber;
+            if (fieldnames.has("is_active")) payload.is_active = 1;
+
+            if (!Object.keys(payload).length) continue;
+
+            let existingRecordName = "";
+            if (fieldnames.has("lead")) {
+                const filters = encodeURIComponent(JSON.stringify([["lead", "=", leadName]]));
+                const existingResult = await erpGet(
+                    `/api/resource/${encodeURIComponent(serviceDoctype)}?filters=${filters}&limit_page_length=1`,
+                    token
+                );
+                const existingDocs = existingResult?.data || (Array.isArray(existingResult) ? existingResult : []);
+                existingRecordName = existingDocs[0]?.name || "";
+            } else if (fieldnames.has("email")) {
+                const filters = encodeURIComponent(JSON.stringify([["email", "=", email]]));
+                const existingResult = await erpGet(
+                    `/api/resource/${encodeURIComponent(serviceDoctype)}?filters=${filters}&limit_page_length=1`,
+                    token
+                );
+                const existingDocs = existingResult?.data || (Array.isArray(existingResult) ? existingResult : []);
+                existingRecordName = existingDocs[0]?.name || "";
+            }
+
+            if (existingRecordName) {
+                await erpPut(`/api/resource/${encodeURIComponent(serviceDoctype)}/${encodeURIComponent(existingRecordName)}`, payload, token);
+            } else {
+                const createResult = await erpPost(`/api/resource/${encodeURIComponent(serviceDoctype)}`, { doctype: serviceDoctype, ...payload }, token);
+                existingRecordName =
+                    createResult?.data?.name ||
+                    createResult?.name ||
+                    createResult?.message?.name ||
+                    existingRecordName;
+            }
+
+            syncedServices.push({
+                service_doctype: serviceDoctype,
+                service_record: existingRecordName,
+                status: "Requested",
+            });
+        } catch (error) {
+            console.error(`⚠️ Failed to sync selected service doctype record for ${serviceDoctype}:`, error);
+        }
+    }
+
+    return syncedServices;
+}
+// ========================= END: Portal Services helper'ları =========================
 
 export async function POST(req: NextRequest) {
     try {
@@ -118,6 +239,7 @@ export async function POST(req: NextRequest) {
 
         // 2. LEAD BULMA (Tam veri ile)
         let existingLead: any = null;
+        let existingOnboardingRecord: any = null;
         try {
             const filters = encodeURIComponent(JSON.stringify([["email_id", "=", email]]));
             const res = await erpGet(`/api/resource/Lead?filters=${filters}&limit_page_length=1`, token);
@@ -127,6 +249,9 @@ export async function POST(req: NextRequest) {
                 const leadName = data[0].name;
                 const fullLeadRes = await erpGet(`/api/resource/Lead/${encodeURIComponent(leadName)}`, token);
                 existingLead = fullLeadRes?.data || fullLeadRes || data[0];
+                // ========================= START: Mevcut Portal Onboarding Record verisini yükle =========================
+                existingOnboardingRecord = await getPortalOnboardingRecordByLead(leadName, token);
+                // ========================= END: Mevcut Portal Onboarding Record verisini yükle =========================
             }
         } catch (e) {
             // Error finding Lead
@@ -137,6 +262,9 @@ export async function POST(req: NextRequest) {
         const leadPayload: any = {
             email_id: email,
         };
+        // ========================= START: Portal Onboarding Record payload hazırlığı =========================
+        const onboardingPayload: any = {};
+        // ========================= END: Portal Onboarding Record payload hazırlığı =========================
 
         // Company name koruması - HER ZAMAN mevcut değeri koru, yeni değer varsa güncelle
         if (trimmedCompanyName) {
@@ -215,9 +343,25 @@ export async function POST(req: NextRequest) {
 
         // PAYMENT ALANLARI (Listede olduğu gibi korundu)
         if (paymentInfo) {
-            if (paymentInfo.iban) leadPayload.custom_iban = paymentInfo.iban;
-            if (paymentInfo.accountHolder) leadPayload.custom_account_holder = paymentInfo.accountHolder;
-            if (paymentInfo.bic) leadPayload.custom_bic = paymentInfo.bic;
+            // ========================= START: Portal payment alanları yeni Lead field'larına bağlandı =========================
+            // if (paymentInfo.iban) leadPayload.custom_iban = paymentInfo.iban;
+            // if (paymentInfo.accountHolder) leadPayload.custom_account_holder = paymentInfo.accountHolder;
+            // if (paymentInfo.bic) leadPayload.custom_bic = paymentInfo.bic;
+            if (paymentInfo.iban) leadPayload.custom_portal_iban = paymentInfo.iban;
+            if (paymentInfo.accountHolder) leadPayload.custom_portal_account_holder = paymentInfo.accountHolder;
+            if (paymentInfo.bic) leadPayload.custom_portal_bic = paymentInfo.bic;
+            if (paymentInfo.isVerified !== undefined) {
+                leadPayload.custom_portal_payment_verified = paymentInfo.isVerified ? 1 : 0;
+            }
+            // ========================= END: Portal payment alanları yeni Lead field'larına bağlandı =========================
+            // ========================= START: Portal Onboarding Record payment mapping =========================
+            if (paymentInfo.iban) onboardingPayload.iban = paymentInfo.iban;
+            if (paymentInfo.accountHolder) onboardingPayload.account_holder = paymentInfo.accountHolder;
+            if (paymentInfo.bic) onboardingPayload.bic = paymentInfo.bic;
+            if (paymentInfo.isVerified !== undefined) {
+                onboardingPayload.payment_verified = paymentInfo.isVerified ? 1 : 0;
+            }
+            // ========================= END: Portal Onboarding Record payment mapping =========================
         }
 
         // BRAND ALANLARI
@@ -262,109 +406,9 @@ export async function POST(req: NextRequest) {
         let selectedServicesJson = "";
         let selectedServiceNamesText = "";
         if (services && Array.isArray(services) && services.length > 0) {
-            let serviceNamesList: string[] = [];
-
-            try {
-                const idsJson = JSON.stringify(services);
-                const filters = `[["name", "in", ${idsJson}]]`;
-                const fields = `["name", "service_name", "title"]`;
-
-                let serviceData: any[] = [];
-                const BASE_URL_SERVICES = process.env.NEXT_PUBLIC_ERP_BASE_URL;
-
-                try {
-                    // get-services endpoint'indeki gibi direkt fetch kullan - tüm field'ları getir
-                    const fields = encodeURIComponent(JSON.stringify(["*"]));
-                    const apiUrl = `/api/resource/Services?fields=${fields}`;
-
-                    if (BASE_URL_SERVICES) {
-                        const response = await fetch(`${BASE_URL_SERVICES}${apiUrl}`, {
-                            method: "GET",
-                            headers: {
-                                "Content-Type": "application/json",
-                                "Authorization": token,
-                            },
-                            cache: "no-store",
-                        });
-
-                        if (response.ok) {
-                            const res = await response.json();
-
-                            // Response formatını kontrol et (get-services endpoint'indeki gibi)
-                            if (res?.data && Array.isArray(res.data)) {
-                                serviceData = res.data;
-                            } else if (Array.isArray(res)) {
-                                serviceData = res;
-                            } else if (res?.message && Array.isArray(res.message)) {
-                                serviceData = res.message;
-                            }
-
-                            // Şimdi ID'lere göre filtrele
-                            const serviceIdSet = new Set(services);
-                            serviceData = serviceData.filter((s: any) => {
-                                const serviceId = s.name || s.id;
-                                return serviceIdSet.has(serviceId);
-                            });
-                        } else {
-                            const errorText = await response.text();
-                            console.error("❌ Services API failed:", response.status, errorText.substring(0, 200));
-
-                            // Service (singular) dene
-                            try {
-                                const apiUrl2 = `/api/resource/Service?fields=${fields}`;
-                                const response2 = await fetch(`${BASE_URL_SERVICES}${apiUrl2}`, {
-                                    method: "GET",
-                                    headers: {
-                                        "Content-Type": "application/json",
-                                        "Authorization": token,
-                                    },
-                                    cache: "no-store",
-                                });
-
-                                if (response2.ok) {
-                                    const res2 = await response2.json();
-                                    if (res2?.data && Array.isArray(res2.data)) {
-                                        serviceData = res2.data;
-                                    } else if (Array.isArray(res2)) {
-                                        serviceData = res2;
-                                    }
-
-                                    const serviceIdSet = new Set(services);
-                                    serviceData = serviceData.filter((s: any) => {
-                                        const serviceId = s.name || s.id;
-                                        return serviceIdSet.has(serviceId);
-                                    });
-                                }
-                            } catch (e2: any) {
-                                console.error("❌ Service (singular) also failed:", e2?.message || e2);
-                            }
-                        }
-                    }
-                } catch (e1: any) {
-                    console.error("❌ Services fetch failed:", e1?.message || e1);
-                    console.error("  - Error stack:", e1?.stack);
-                }
-
-                if (serviceData.length > 0) {
-                    const idMap = new Map<string, string>();
-                    serviceData.forEach((s: any) => {
-                        const serviceName = s.service_name || s.title || s.name;
-                        idMap.set(s.name, serviceName);
-                    });
-
-                    serviceNamesList = services.map((id: string) => {
-                        const name = idMap.get(id);
-                        return name || id;
-                    });
-                } else {
-                    serviceNamesList = services;
-                }
-
-            } catch (e: any) {
-                console.error("❌ Service lookup failed:", e?.message || e);
-                console.error("Error stack:", e?.stack);
-                serviceNamesList = services;
-            }
+            // ========================= START: Portal Services child table kaynağına göre servis isimleri doğrudan kullanılıyor =========================
+            const serviceNamesList: string[] = services.map((service: string) => String(service).trim()).filter(Boolean);
+            // ========================= END: Portal Services child table kaynağına göre servis isimleri doğrudan kullanılıyor =========================
 
             // Services için belirtilen alan adları:
             // custom_selected_services: JSON array olarak servis ID'lerini tutar (Text field)
@@ -390,6 +434,9 @@ export async function POST(req: NextRequest) {
         if (documents) {
             if (documents.typeOfCompany) {
                 leadPayload.custom_company_type = documents.typeOfCompany;
+                // ========================= START: Portal Onboarding Record company type mapping =========================
+                onboardingPayload.company_type = documents.typeOfCompany;
+                // ========================= END: Portal Onboarding Record company type mapping =========================
                 if (documents.typeOfCompanyName) {
                     companyTypeNameForLead = documents.typeOfCompanyName;
                     leadPayload.custom_company_type_name = documents.typeOfCompanyName;
@@ -399,55 +446,125 @@ export async function POST(req: NextRequest) {
             if (documents.documentData) {
                 documentDataJson = JSON.stringify(documents.documentData);
                 leadPayload.custom_document_data = documentDataJson;
+                // ========================= START: Portal Onboarding Record document mapping =========================
+                onboardingPayload.document_data = documentDataJson;
+                // ========================= END: Portal Onboarding Record document mapping =========================
             }
 
             // ÖNEMLI: isCompleted === true ise MUTLAKA "Completed" olarak set et
             if (documents.isCompleted === true) {
                 leadPayload.custom_registration_status = "Completed";
+                onboardingPayload.registration_status = "Completed";
             } else if (documents.typeOfCompany || documents.documentData) {
                 leadPayload.custom_registration_status = "In Progress";
+                onboardingPayload.registration_status = "In Progress";
             }
         }
 
         // BRAND DATA - Brand seçimlerini kaydet
         if (brandData) {
-
-            // Brand seçimlerini JSON olarak kaydet
-            if (brandData.selections) {
-                leadPayload.custom_selected_brands2 = JSON.stringify(brandData.selections);
+            // ========================= START: Brand-selection child table + portal brand field mapping =========================
+            // if (brandData.selections) {
+            //     leadPayload.custom_selected_brands2 = JSON.stringify(brandData.selections);
+            // }
+            if (brandData.selections && Array.isArray(brandData.selections)) {
+                leadPayload.custom_brands_and_online_platforms = brandData.selections.flatMap((selection: any) => {
+                    const platformIds = Array.isArray(selection.platforms) ? selection.platforms : [];
+                    if (platformIds.length === 0) {
+                        return [{
+                            supplier: selection.brandId || selection.brandName || "",
+                            online_platform1: "",
+                            online_platform_name1: "",
+                            online_platform_active1: 0
+                        }];
+                    }
+                    return platformIds.map((platformId: string) => ({
+                        supplier: selection.brandId || selection.brandName || "",
+                        online_platform1: platformId,
+                        online_platform_name1: platformId,
+                        online_platform_active1: 1
+                    }));
+                });
+                // ========================= START: Portal Onboarding Record brand child table mapping =========================
+                onboardingPayload.brands_and_online_platforms = leadPayload.custom_brands_and_online_platforms;
+                // ========================= END: Portal Onboarding Record brand child table mapping =========================
             }
 
-            // Teslimat yöntemi
+            // if (brandData.deliveryMethod) {
+            //     leadPayload.custom_delivery_method = brandData.deliveryMethod;
+            // }
             if (brandData.deliveryMethod) {
-                leadPayload.custom_delivery_method = brandData.deliveryMethod;
+                leadPayload.custom_delivery_method_portal = brandData.deliveryMethod;
+                onboardingPayload.delivery_method = brandData.deliveryMethod;
             }
 
-            // İş bölgeleri
-            if (brandData.businessRegions) {
-                leadPayload.custom_business_regions = JSON.stringify(brandData.businessRegions);
+            // ========================= START: Delivery postcode satırları Lead child table'ına bağlandı =========================
+            if (brandData.postcodeSettings && typeof brandData.postcodeSettings === "object") {
+                const deliveryBusinesses = Array.isArray(brandData.deliveryBusinesses)
+                    ? brandData.deliveryBusinesses
+                    : [];
+                const postcodeRows = Object.entries(brandData.postcodeSettings).flatMap(([businessIndex, rows]: [string, any]) => {
+                    const rowList = Array.isArray(rows) ? rows : [];
+                    const business = deliveryBusinesses[Number(businessIndex)] || {};
+                    return rowList.map((row: any) => ({
+                        buniness_name: business.businessName || `Business ${Number(businessIndex) + 1}`,
+                        postcode: row.postcode || "",
+                        km: row.km || "",
+                        delivery_price: row.deliveryPrice || "",
+                        minimum_order: row.minimumOrder || "",
+                    }));
+                });
+                leadPayload.custom_delivery_postcodes = postcodeRows;
+                onboardingPayload.delivery_postcodes = postcodeRows;
             }
+            // ========================= END: Delivery postcode satırları Lead child table'ına bağlandı =========================
 
-            // Haftalık program
-            if (brandData.weeklySchedule) {
-                leadPayload.custom_weekly_schedule = JSON.stringify(brandData.weeklySchedule);
-            }
+            // İş bölgeleri / schedule / holiday JSON alanları kullanıcı tarafından silindi, artık kaydetmiyoruz.
 
-            // Tatil istisnaları
-            if (brandData.holidayExceptions) {
-                leadPayload.custom_holiday_exceptions = JSON.stringify(brandData.holidayExceptions);
-            }
-
-            // Anlaşma imza bilgileri
-            if (brandData.agreementSigned) {
-                leadPayload.custom_brand_agreement_signed = 1;
-            }
+            // if (brandData.agreementSigned) {
+            //     leadPayload.custom_brand_agreement_signed = 1;
+            // }
+            // ========================= START: Brand agreement summary alanları devreden çıkarıldı =========================
+            // if (brandData.agreementSigned !== undefined) {
+            //     leadPayload.custom_portal_agreement_signed = brandData.agreementSigned ? 1 : 0;
+            //     onboardingPayload.agreement_signed = brandData.agreementSigned ? 1 : 0;
+            // }
+            // ========================= END: Brand agreement summary alanları devreden çıkarıldı =========================
+            // if (brandData.signatureDate) {
+            //     leadPayload.custom_brand_signature_date = brandData.signatureDate;
+            // }
             if (brandData.signatureDate) {
-                leadPayload.custom_brand_signature_date = brandData.signatureDate;
+                leadPayload.custom_portal_signature_date = brandData.signatureDate;
+                onboardingPayload.signature_date = brandData.signatureDate;
             }
-            if (brandData.signatureData) {
-                // İmza verisi çok uzun olabilir, kısaltarak saklayabiliriz veya ayrı field'da
-                leadPayload.custom_brand_signature = brandData.signatureData.substring(0, 65000); // Text field limit
+            // if (brandData.signatureData) {
+            //     leadPayload.custom_brand_signature = brandData.signatureData.substring(0, 65000);
+            // }
+            // ========================= START: Brand signature summary alanı devreden çıkarıldı =========================
+            // if (brandData.signatureData) {
+            //     leadPayload.custom_portal_signature_data = brandData.signatureData.substring(0, 65000);
+            //     onboardingPayload.signature_data = brandData.signatureData.substring(0, 65000);
+            // }
+            // ========================= END: Brand signature summary alanı devreden çıkarıldı =========================
+            // ========================= START: Brand agreement imzaları Portal Onboarding Record child table'ına bağlandı =========================
+            if (brandData.selections && Array.isArray(brandData.selections) && brandData.selections.length > 0) {
+                const agreementRows = brandData.selections.map((selection: any) => ({
+                    supplier: selection.brandId || selection.brandName || "",
+                    status: brandData.agreementSigned ? "Signed" : "Queued",
+                    signature_date: brandData.signatureDate || undefined,
+                    signer_name: (existingLead?.company_name || existingLead?.lead_name || "").trim() || undefined,
+                    signer_email: email || undefined,
+                    signature_file: undefined,
+                    signature_data: brandData.signatureData
+                        ? String(brandData.signatureData).substring(0, 65000)
+                        : undefined,
+                }));
+                BRAND_AGREEMENT_TABLE_FIELD_CANDIDATES.forEach((fieldname) => {
+                    onboardingPayload[fieldname] = agreementRows;
+                });
             }
+            // ========================= END: Brand agreement imzaları Portal Onboarding Record child table'ına bağlandı =========================
+            // ========================= END: Brand-selection child table + portal brand field mapping =========================
         }
 
         // companyInfo ve businesses debug logları
@@ -489,6 +606,60 @@ export async function POST(req: NextRequest) {
         // ADRES VE CONTACT OLUŞTURMA
         const leadName = existingLead?.name || leadResult?.data?.name || leadResult?.name || leadResult?.message?.name || "";
         const BASE_URL = process.env.NEXT_PUBLIC_ERP_BASE_URL;
+        // ========================= START: Lead sonrası Portal Onboarding Record upsert =========================
+        try {
+            await upsertPortalOnboardingRecord(leadName, token, {
+                customer: existingLead?.customer || leadResult?.data?.customer || undefined,
+                ...onboardingPayload,
+            });
+        } catch (onboardingUpsertError) {
+            console.error("⚠️ Portal Onboarding Record upsert failed:", onboardingUpsertError);
+        }
+        // ========================= END: Lead sonrası Portal Onboarding Record upsert =========================
+        // ========================= START: Seçilen servislerin ilgili doctype kayıtlarını oluştur/güncelle =========================
+        try {
+            if (services && Array.isArray(services) && services.length > 0) {
+                const fullName =
+                    (existingLead?.lead_name || leadPayload.lead_name || leadPayload.company_name || "").trim() ||
+                    (existingLead?.company_name || "").trim();
+                const firstBusiness = Array.isArray(businesses) && businesses.length > 0 ? businesses[0] : null;
+                const phoneNumber =
+                    (firstBusiness?.ownerTelephone || firstBusiness?.contactTelephone || companyInfo?.phone || "").trim();
+
+                const syncedServiceRows = await upsertSelectedServiceDoctypeRecords({
+                    selectedServices: services.map((service: string) => String(service).trim()).filter(Boolean),
+                    leadName,
+                    customer: existingLead?.customer || leadResult?.data?.customer || undefined,
+                    email,
+                    fullName,
+                    phoneNumber,
+                    token,
+                });
+
+                // ========================= START: Portal Onboarding Record portal_services child table mapping =========================
+                if (Array.isArray(syncedServiceRows) && syncedServiceRows.length > 0) {
+                    await upsertPortalOnboardingRecord(
+                        leadName,
+                        token,
+                        { portal_services: syncedServiceRows },
+                        existingOnboardingRecord?.name
+                    );
+                }
+                // ========================= END: Portal Onboarding Record portal_services child table mapping =========================
+            } else if (Array.isArray(services)) {
+                // ========================= START: Portal Onboarding Record portal_services child table temizleme =========================
+                await upsertPortalOnboardingRecord(
+                    leadName,
+                    token,
+                    { portal_services: [] },
+                    existingOnboardingRecord?.name
+                );
+                // ========================= END: Portal Onboarding Record portal_services child table temizleme =========================
+            }
+        } catch (serviceSyncError) {
+            console.error("⚠️ Selected service doctype sync failed:", serviceSyncError);
+        }
+        // ========================= END: Seçilen servislerin ilgili doctype kayıtlarını oluştur/güncelle =========================
 
         // 1. Ana Company Address'i Address DocType olarak oluştur ve Lead'e bağla
         let mainCompanyAddressName = "";
@@ -837,11 +1008,16 @@ export async function POST(req: NextRequest) {
             let allDocumentData = { ...documentDataWithUrls };
 
             // Eğer hiç dosya yüklenmediyse ama mevcut documents varsa, onları kullan
-            if (Object.keys(allDocumentData).length === 0 && existingLead?.custom_document_data) {
+            // ========================= START: Document merge için Portal Onboarding Record fallback eklendi =========================
+            const existingDocumentDataSource =
+                existingLead?.custom_document_data ||
+                existingOnboardingRecord?.document_data ||
+                null;
+            if (Object.keys(allDocumentData).length === 0 && existingDocumentDataSource) {
                 try {
-                    const existingDocData = typeof existingLead.custom_document_data === 'string'
-                        ? JSON.parse(existingLead.custom_document_data)
-                        : existingLead.custom_document_data;
+                    const existingDocData = typeof existingDocumentDataSource === 'string'
+                        ? JSON.parse(existingDocumentDataSource)
+                        : existingDocumentDataSource;
 
                     if (existingDocData && typeof existingDocData === 'object') {
                         allDocumentData = { ...existingDocData };
@@ -852,11 +1028,11 @@ export async function POST(req: NextRequest) {
             }
 
             // Mevcut Lead'deki documents'ları da kontrol et ve birleştir
-            if (existingLead?.custom_document_data) {
+            if (existingDocumentDataSource) {
                 try {
-                    const existingDocData = typeof existingLead.custom_document_data === 'string'
-                        ? JSON.parse(existingLead.custom_document_data)
-                        : existingLead.custom_document_data;
+                    const existingDocData = typeof existingDocumentDataSource === 'string'
+                        ? JSON.parse(existingDocumentDataSource)
+                        : existingDocumentDataSource;
 
                     // Mevcut documents'ları birleştir (yeni olanlar öncelikli)
                     if (existingDocData && typeof existingDocData === 'object') {
@@ -905,6 +1081,7 @@ export async function POST(req: NextRequest) {
                     console.error("❌ Error parsing existing document data:", e);
                 }
             }
+            // ========================= END: Document merge için Portal Onboarding Record fallback eklendi =========================
 
             // Eğer documents varsa (yeni veya mevcut), HTML oluştur
             if (Object.keys(allDocumentData).length > 0) {
@@ -1004,6 +1181,18 @@ export async function POST(req: NextRequest) {
                                 documentUpdatePayload,
                                 token
                             );
+                            // ========================= START: Upload sonrası Portal Onboarding Record document sync =========================
+                            try {
+                                await upsertPortalOnboardingRecord(currentLeadName, token, {
+                                    document_data: JSON.stringify(allDocumentData),
+                                    uploaded_documents_html: htmlDocuments,
+                                    uploaded_docs_html: htmlDocuments,
+                                    registration_status: documents?.isCompleted === true ? "Completed" : onboardingPayload.registration_status,
+                                });
+                            } catch (onboardingDocumentSyncError) {
+                                console.error("⚠️ Portal Onboarding Record document sync failed:", onboardingDocumentSyncError);
+                            }
+                            // ========================= END: Upload sonrası Portal Onboarding Record document sync =========================
 
                             // Response'da field'ları kontrol et
                             const responseData = documentUpdateResult?.data || documentUpdateResult;

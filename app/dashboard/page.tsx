@@ -33,6 +33,7 @@ export default function DashboardPage() {
   const { t } = useLanguage();
   const [user, setUser] = useState<any | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [leadData, setLeadData] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const profileDropdownRef = useRef<HTMLDivElement>(null);
@@ -77,6 +78,29 @@ export default function DashboardPage() {
     }
   }, [router, status, session]);
 
+  // ========================= START: Dashboard ERP-first lead/onboarding verisi yükleniyor =========================
+  useEffect(() => {
+    const fetchDashboardLeadData = async () => {
+      if (!userEmail) return;
+      try {
+        const res = await fetch("/api/erp/get-lead", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: userEmail }),
+        });
+        const data = await res.json();
+        if (data.success && data.lead) {
+          setLeadData(data.lead);
+        }
+      } catch (error) {
+        console.error("Error fetching dashboard lead data:", error);
+      }
+    };
+
+    fetchDashboardLeadData();
+  }, [userEmail]);
+  // ========================= END: Dashboard ERP-first lead/onboarding verisi yükleniyor =========================
+
   // Close profile dropdown when clicking outside
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -106,41 +130,60 @@ export default function DashboardPage() {
     );
   }
 
+  const selectedServices = (() => {
+    const raw = leadData?.custom_selected_services;
+    if (!raw) return [] as string[];
+    if (Array.isArray(raw)) return raw.map((value: any) => String(value));
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.map((value: any) => String(value)) : [];
+    } catch {
+      return String(raw)
+        .split(",")
+        .map((value) => value.trim())
+        .filter(Boolean);
+    }
+  })();
+
+  const selectedBrands = Array.isArray(leadData?.selectedBrands) ? leadData.selectedBrands : [];
+  const registrationStatus = String(leadData?.custom_registration_status || leadData?.registration_status || "").trim() || "In Progress";
+  const paymentVerified = !!leadData?.paymentInfo?.isVerified;
+  const brandAgreementSigned = !!leadData?.brandAgreementSigned;
 
   const statsCards = [
     {
       icon: ShoppingBag,
-      label: "Active Orders",
-      value: "13",
-      change: "+12%",
+      label: "Selected Brands",
+      value: String(selectedBrands.length),
+      change: selectedBrands.length > 0 ? "ERP" : "0",
       positive: true,
       bgColor: "bg-green-50",
       iconColor: "text-green-600",
     },
     {
       icon: CreditCard,
-      label: "Monthly Spend",
-      value: "12,230€",
-      change: "-5%",
-      positive: false,
+      label: "Payment Status",
+      value: paymentVerified ? "Verified" : "Pending",
+      change: paymentVerified ? "OK" : "ERP",
+      positive: paymentVerified,
       bgColor: "bg-orange-50",
       iconColor: "text-orange-600",
     },
     {
       icon: BarChart3,
-      label: "Monthly Profit",
-      value: "8,230€",
-      change: "+23%",
-      positive: true,
+      label: "Registration",
+      value: registrationStatus || "In Progress",
+      change: "Live",
+      positive: registrationStatus === "Completed",
       bgColor: "bg-blue-50",
       iconColor: "text-blue-600",
     },
     {
       icon: Briefcase,
       label: "Active Services",
-      value: "7",
-      change: "+3",
-      positive: true,
+      value: String(selectedServices.length),
+      change: selectedServices.length > 0 ? "ERP" : "0",
+      positive: selectedServices.length > 0,
       bgColor: "bg-green-50",
       iconColor: "text-green-600",
     },
@@ -173,13 +216,14 @@ export default function DashboardPage() {
     },
   ];
 
-  const activeServices = [
-    { name: "Premium Catering Package", expires: "April 30, 2026", price: "1,200€" },
-    { name: "Premium Catering Package", expires: "April 30, 2026", price: "1,200€" },
-    { name: "Premium Catering Package", expires: "April 30, 2026", price: "1,200€" },
-    { name: "Premium Catering Package", expires: "April 30, 2026", price: "1,200€" },
-    { name: "Premium Catering Package", expires: "April 30, 2026", price: "1,200€" },
-  ];
+  const activeServices =
+    selectedServices.length > 0
+      ? selectedServices.map((serviceName) => ({
+          name: serviceName,
+          expires: registrationStatus === "Completed" ? "Active" : "Pending Registration",
+          price: leadData?.paymentInfo?.isVerified ? "Verified" : "-",
+        }))
+      : [];
 
   const upcomingPayments = [
     { name: "Monthly Service Fee", due: "April 30, 2026", amount: "1,200€" },
@@ -190,10 +234,18 @@ export default function DashboardPage() {
   ];
 
   const recentActivity = [
-    { type: "approved", title: "Contract Approved", subtitle: "Premium Catering Service", time: "2 hours ago" },
-    { type: "completed", title: "Order Completed", subtitle: "Drink Orders", time: "3 days ago" },
-    { type: "approved", title: "Contract Approved", subtitle: "Premium Catering Service", time: "2 hours ago" },
-    { type: "completed", title: "Order Completed", subtitle: "Drink Orders", time: "3 days ago" },
+    {
+      type: registrationStatus === "Completed" ? "completed" : "approved",
+      title: registrationStatus === "Completed" ? "Registration Completed" : "Registration In Progress",
+      subtitle: leadData?.company_name || leadData?.lead_name || userEmail || "Portal User",
+      time: "ERP",
+    },
+    {
+      type: brandAgreementSigned ? "completed" : "approved",
+      title: brandAgreementSigned ? "Brand Agreement Signed" : "Brand Agreement Pending",
+      subtitle: selectedBrands.length > 0 ? `${selectedBrands.length} selected brands` : "No brands selected",
+      time: "ERP",
+    },
   ];
 
   return (

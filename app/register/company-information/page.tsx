@@ -172,6 +172,20 @@ export default function CompanyInformationPage() {
   ]);
 
   useEffect(() => {
+    // ========================= START: Verify/signup müşteri akışında eski sales context'ini temizle =========================
+    // Login yapılmış kullanıcı yoksa stale actorEmail/salesProxyFlow müşteri akışını mailed moduna sokabiliyor.
+    if (typeof window === "undefined") return;
+    const hasLoggedInUser = Boolean(sessionStorage.getItem("user"));
+    if (!hasLoggedInUser) {
+      sessionStorage.removeItem("actorEmail");
+      localStorage.removeItem("actorEmail");
+      sessionStorage.removeItem("salesProxyFlow");
+      localStorage.removeItem("salesProxyFlow");
+    }
+    // ========================= END: Verify/signup müşteri akışında eski sales context'ini temizle =========================
+  }, []);
+
+  useEffect(() => {
     if (hasCompletedSignup.current) return;
     hasCompletedSignup.current = true;
 
@@ -577,6 +591,26 @@ export default function CompanyInformationPage() {
       console.log("  - cleanCompanyInfo:", JSON.stringify(cleanCompanyInfo, null, 2));
       console.log("  - businesses:", JSON.stringify(businesses, null, 2));
 
+      // ========================= START: Registration documents adımındaki company type ve document data bilgisini tekrar yükle =========================
+      let registrationDocumentsPayload: any = { isCompleted: false };
+      if (typeof window !== "undefined") {
+        const savedRegistrationDocumentState = sessionStorage.getItem("registrationDocumentState");
+        if (savedRegistrationDocumentState) {
+          try {
+            const parsedRegistrationDocumentState = JSON.parse(savedRegistrationDocumentState);
+            registrationDocumentsPayload = {
+              typeOfCompany: parsedRegistrationDocumentState.companyType || "",
+              typeOfCompanyName: parsedRegistrationDocumentState.companyTypeName || "",
+              documentData: parsedRegistrationDocumentState.docData || {},
+              isCompleted: false,
+            };
+          } catch (registrationDocumentParseError) {
+            console.error("Could not parse registrationDocumentState:", registrationDocumentParseError);
+          }
+        }
+      }
+      // ========================= END: Registration documents adımındaki company type ve document data bilgisini tekrar yükle =========================
+
       // Önce Lead'i kaydet (isCompleted: false - henüz imza bekleniyor)
       const res = await fetch("/api/erp/update-lead", {
         method: "POST",
@@ -590,9 +624,10 @@ export default function CompanyInformationPage() {
           // ========================= END: update-lead email alanı müşteri email'ine bağlandı =========================
           companyInfo: cleanCompanyInfo,
           businesses: businesses,
-          documents: {
-            isCompleted: false // E-imza bekliyor, henüz tamamlanmadı
-          }
+          // ========================= START: Company Information submit'te registration documents payload'u da gönderiliyor =========================
+          // Böylece Portal Onboarding Record içinde company_type / company_type_name / document_data boş kalmaz.
+          documents: registrationDocumentsPayload
+          // ========================= END: Company Information submit'te registration documents payload'u da gönderiliyor =========================
         }),
       });
 
@@ -617,8 +652,17 @@ export default function CompanyInformationPage() {
         // ========================= START: actorEmail belirleme ve create-token'a gönderme =========================
         // Amaç: Submit'e basan kullanıcıyı (sales/customer) backend'e iletip role bazlı akış çalıştırmak.
         const actorEmail =
-          (typeof window !== "undefined" && (sessionStorage.getItem("actorEmail") || localStorage.getItem("actorEmail") || localStorage.getItem("currentUserEmail") || sessionStorage.getItem("currentUserEmail"))) ||
+          (typeof window !== "undefined" &&
+            // ========================= START: actorEmail sadece gerçekten login olmuş kullanıcı varsa gönderilsin =========================
+            // Müşteri verify/signup akışında eski storage değerleri sales proxy akışını yanlış tetikleyebiliyor.
+            (sessionStorage.getItem("user")
+              ? (sessionStorage.getItem("actorEmail") ||
+                localStorage.getItem("actorEmail") ||
+                localStorage.getItem("currentUserEmail") ||
+                sessionStorage.getItem("currentUserEmail"))
+              : "")) ||
           userEmail;
+        // ========================= END: actorEmail sadece gerçekten login olmuş kullanıcı varsa gönderilsin =========================
         // ========================= END: actorEmail belirleme ve create-token'a gönderme =========================
         tokenRes = await fetch("/api/e-signature/create-token", {
           method: "POST",
@@ -690,10 +734,39 @@ export default function CompanyInformationPage() {
       // router.push(`/e-signature-document/${tokenData.signatureToken}`);
       if (tokenData.mode === "mailed") {
         console.log("📧 Sales Person flow: Signature link customer email address'ine gönderildi.");
+        // ========================= START: Sales proxy flow için müşteri email context'i saklandı =========================
+        try {
+          sessionStorage.setItem("salesProxyFlow", "true");
+          localStorage.setItem("salesProxyFlow", "true");
+          // ========================= START: Sales proxy flow'da eski customer imza context'ini temizle =========================
+          sessionStorage.removeItem("customerFlowAuthorized");
+          localStorage.removeItem("customerFlowAuthorized");
+          // ========================= END: Sales proxy flow'da eski customer imza context'ini temizle =========================
+          sessionStorage.setItem("customerEmail", customerEmailForLead);
+          localStorage.setItem("customerEmail", customerEmailForLead);
+          // Brand akışında Lead fetch/update müşteri email'i ile devam etsin.
+          sessionStorage.setItem("userEmail", customerEmailForLead);
+          localStorage.setItem("userEmail", customerEmailForLead);
+        } catch (e) {
+          console.error("Could not persist sales proxy flow context:", e);
+        }
+        // ========================= END: Sales proxy flow için müşteri email context'i saklandı =========================
         alert("E-imza linki müşteriye mail olarak gönderildi.");
         router.push("/brand-register/brand-selection");
       } else {
         console.log("🚀 Customer flow: Redirecting to e-signature page...");
+        // ========================= START: Customer flow'da eski sales proxy flag'lerini temizle =========================
+        try {
+          sessionStorage.removeItem("salesProxyFlow");
+          localStorage.removeItem("salesProxyFlow");
+          sessionStorage.removeItem("customerEmail");
+          localStorage.removeItem("customerEmail");
+          sessionStorage.removeItem("actorEmail");
+          localStorage.removeItem("actorEmail");
+        } catch (e) {
+          console.error("Could not clear sales proxy context for customer flow:", e);
+        }
+        // ========================= END: Customer flow'da eski sales proxy flag'lerini temizle =========================
         router.push(`/e-signature-document/${tokenData.signatureToken}`);
       }
       // ========================= END: Submit sonrası role-based yönlendirme (Customer vs Sales Person) =========================

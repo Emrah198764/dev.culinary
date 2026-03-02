@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import RegisterButton from "@/components/RegisterButton";
@@ -51,9 +51,13 @@ const BRAND_AGREEMENTS: { [key: string]: { name: string; pdfUrl: string } } = {
 
 export default function AgreementsPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { t } = useLanguage();
   const signatureRef = useRef<any>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
+  // ========================= START: Agreements token query param okuma =========================
+  const agreementToken = (searchParams.get("token") || "").trim();
+  // ========================= END: Agreements token query param okuma =========================
 
   const [selections, setSelections] = useState<BrandSelection[]>([]);
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
@@ -84,6 +88,8 @@ export default function AgreementsPage() {
   const [allBrandDetails, setAllBrandDetails] = useState<{ [id: string]: any }>({});
   // ========================= START: Customer flow role kontrolü (sales bu adımı tamamlayamasın) =========================
   const [isCustomerFlow, setIsCustomerFlow] = useState(false);
+  const [isSalesProxyFlow, setIsSalesProxyFlow] = useState(false);
+  const [isContextLoading, setIsContextLoading] = useState(false);
   // ========================= END: Customer flow role kontrolü (sales bu adımı tamamlayamasın) =========================
 
   useEffect(() => {
@@ -94,10 +100,10 @@ export default function AgreementsPage() {
       if (parsed.length > 0) {
         setSelectedBrand(parsed[0].brandId);
       }
-    } else {
+    } else if (!agreementToken) {
       router.push("/brand-register/brand-selection");
     }
-  }, [router]);
+  }, [router, agreementToken]);
 
   // ========================= START: Customer flow context okuma =========================
   useEffect(() => {
@@ -105,19 +111,100 @@ export default function AgreementsPage() {
     const customerFlowAuthorized =
       sessionStorage.getItem("customerFlowAuthorized") === "true" ||
       localStorage.getItem("customerFlowAuthorized") === "true";
-    setIsCustomerFlow(customerFlowAuthorized);
+    const salesProxyAuthorized =
+      sessionStorage.getItem("salesProxyFlow") === "true" ||
+      localStorage.getItem("salesProxyFlow") === "true";
+    // ========================= START: Sales proxy flow önceliği (token yoksa customer signature UI açılmasın) =========================
+    const resolvedCustomerFlow = !!agreementToken || (customerFlowAuthorized && !salesProxyAuthorized);
+    setIsCustomerFlow(resolvedCustomerFlow);
+    // ========================= END: Sales proxy flow önceliği (token yoksa customer signature UI açılmasın) =========================
+    setIsSalesProxyFlow(salesProxyAuthorized);
 
     // Müşteri email'i context'i varsa userEmail'e senkronla (brand adımlarında doğru Lead güncellensin)
     const customerEmail =
       sessionStorage.getItem("customerEmail") ||
       localStorage.getItem("customerEmail") ||
       "";
-    if (customerFlowAuthorized && customerEmail) {
+    if (resolvedCustomerFlow && customerEmail) {
       sessionStorage.setItem("userEmail", customerEmail);
       localStorage.setItem("userEmail", customerEmail);
     }
-  }, []);
+  }, [agreementToken]);
   // ========================= END: Customer flow context okuma =========================
+
+  // ========================= START: Agreements mail linki ile gelen müşteri context'ini Lead'den kur =========================
+  useEffect(() => {
+    const loadAgreementContextFromToken = async () => {
+      if (!agreementToken) return;
+
+      try {
+        setIsContextLoading(true);
+        const response = await fetch(
+          `/api/brand-agreements/get-context?token=${encodeURIComponent(agreementToken)}`
+        );
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+          toast.error(data.error || "Brand agreement context could not be loaded.");
+          return;
+        }
+
+        const lead = data.lead || {};
+        const normalizedSelections = Array.isArray(lead.selectedBrands)
+          ? lead.selectedBrands.map((item: any) => ({
+              brandId: item.brandId || item.id || item.name || "",
+              platforms: Array.isArray(item.platforms) ? item.platforms : [],
+            }))
+          : [];
+
+        if (normalizedSelections.length > 0) {
+          setSelections(normalizedSelections);
+          setSelectedBrand((prev) => prev || normalizedSelections[0].brandId);
+          localStorage.setItem("brandSelections", JSON.stringify(normalizedSelections));
+        }
+
+        localStorage.setItem("deliveryMethod", lead.deliveryMethod || "");
+        // ========================= START: Delivery postcode child table verisini localStorage'a geri koy =========================
+        if (lead.deliveryPostcodes && typeof lead.deliveryPostcodes === "object") {
+          localStorage.setItem("postcodeSettings", JSON.stringify(lead.deliveryPostcodes));
+        }
+        // ========================= END: Delivery postcode child table verisini localStorage'a geri koy =========================
+        localStorage.setItem("businessRegions", JSON.stringify(lead.businessRegions || {}));
+        localStorage.setItem("weeklySchedule", JSON.stringify(lead.weeklySchedule || {}));
+        localStorage.setItem("holidayExceptions", JSON.stringify(lead.holidayExceptions || []));
+
+        setPaymentInfo({
+          accountHolder: lead.paymentInfo?.accountHolder || "",
+          iban: lead.paymentInfo?.iban || "",
+          bic: lead.paymentInfo?.bic || "",
+          isVerified: !!lead.paymentInfo?.isVerified,
+          cardFiles: [],
+        });
+
+        if (lead.email) {
+          sessionStorage.setItem("customerFlowAuthorized", "true");
+          localStorage.setItem("customerFlowAuthorized", "true");
+          sessionStorage.setItem("salesProxyFlow", "false");
+          localStorage.setItem("salesProxyFlow", "false");
+          sessionStorage.setItem("customerEmail", lead.email);
+          localStorage.setItem("customerEmail", lead.email);
+          sessionStorage.setItem("userEmail", lead.email);
+          localStorage.setItem("userEmail", lead.email);
+        }
+
+        setIsCustomerFlow(true);
+        setIsSalesProxyFlow(false);
+      } catch (error) {
+        console.error("Error loading brand agreement context:", error);
+        toast.error("Brand agreement context could not be loaded.");
+      } finally {
+        setIsContextLoading(false);
+      }
+    };
+
+    loadAgreementContextFromToken();
+  }, [agreementToken]);
+  // ========================= END: Agreements mail linki ile gelen müşteri context'ini Lead'den kur =========================
 
   // Fetch brand details to get agreementHtml
   useEffect(() => {
@@ -407,86 +494,35 @@ export default function AgreementsPage() {
   const handleSubmit = async () => {
     if (!termsAccepted) { toast.error(t("agreements.toastAcceptTerms")); return; }
     if (!paymentInfo.isVerified) { toast.error(t("agreements.toastVerifyPaymentFirst")); return; }
-    // ========================= START: Sales/user ayrımı - customer flow yoksa submit engelle =========================
-    if (!isCustomerFlow) {
-      toast.error("Bu adım sadece müşterinin e-imza linki akışında tamamlanabilir.");
-      return;
-    }
-    // ========================= END: Sales/user ayrımı - customer flow yoksa submit engelle =========================
-
-    let currentSignature = signatureData;
-    let attempts = 0;
-    while (!signatureRef.current && attempts < 10) {
-      await new Promise((resolve) => setTimeout(resolve, 100));
-      attempts++;
-    }
-
-    let canvas: any = null;
-    if (signatureRef.current) {
-      canvas = signatureRef.current;
-    } else {
-      const signatureContainer = document.getElementById("signature-pad-container");
-      if (signatureContainer) {
-        const innerCanvas = signatureContainer.querySelector("canvas");
-        if (innerCanvas) {
-          canvas = {
-            toDataURL: (type: string) => innerCanvas.toDataURL(type),
-            isEmpty: () => {
-              const ctx = innerCanvas.getContext("2d");
-              if (!ctx) return true;
-              const imageData = ctx.getImageData(0, 0, innerCanvas.width, innerCanvas.height);
-              for (let i = 0; i < imageData.data.length; i += 4) {
-                if (imageData.data[i + 3] !== 0) return false;
-              }
-              return true;
-            },
-          };
-        }
-      }
-    }
-
-    if (canvas) {
-      try {
-        if (canvas.isEmpty && canvas.isEmpty()) { toast.error(t("agreements.toastAddSignature")); return; }
-        const dataUrl = canvas.toDataURL("image/png");
-        if (dataUrl && dataUrl.length > 5000) {
-          setSignatureData(dataUrl);
-          currentSignature = dataUrl;
-        } else {
-          toast.error(t("agreements.toastAddSignature"));
-          return;
-        }
-      } catch {
-        toast.error(t("agreements.toastSignatureCaptureError"));
-        return;
-      }
-    } else {
-      toast.error(t("agreements.toastCanvasNotFound"));
-      return;
-    }
-
-    // ========================= START: Customer flow'da imza zorunlu, bypass kapalı =========================
-    if (!currentSignature) {
-      toast.error(t("agreements.toastAddSignature"));
-      return;
-    }
-    // ========================= END: Customer flow'da imza zorunlu, bypass kapalı =========================
-
     setLoading(true);
     try {
-      const success = await addSignaturesToAllPdfs(currentSignature);
-      if (!success) { setLoading(false); return; }
-
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-
       const deliveryMethod = localStorage.getItem("deliveryMethod") || "";
       const businessRegions = JSON.parse(localStorage.getItem("businessRegions") || "{}");
+      const postcodeSettings = JSON.parse(localStorage.getItem("postcodeSettings") || "{}");
+      const deliveryBusinesses = JSON.parse(localStorage.getItem("deliveryBusinesses") || "[]");
       const weeklySchedule = JSON.parse(localStorage.getItem("weeklySchedule") || "{}");
       const holidayExceptions = JSON.parse(localStorage.getItem("holidayExceptions") || "[]");
 
       let userEmail = "";
+      let actorEmail = "";
+      let customerEmail = "";
       if (typeof window !== "undefined") {
         userEmail = sessionStorage.getItem("userEmail") || "";
+        actorEmail =
+          // ========================= START: actorEmail sadece login kullanıcı context'inde kullanılsın =========================
+          // Verify/signup ile gelen müşteri akışında stale sales actorEmail taşınmasın.
+          (sessionStorage.getItem("user")
+            ? (sessionStorage.getItem("actorEmail") ||
+              localStorage.getItem("actorEmail") ||
+              localStorage.getItem("currentUserEmail") ||
+              sessionStorage.getItem("currentUserEmail"))
+            : "") ||
+          userEmail;
+        // ========================= END: actorEmail sadece login kullanıcı context'inde kullanılsın =========================
+        customerEmail =
+          sessionStorage.getItem("customerEmail") ||
+          localStorage.getItem("customerEmail") ||
+          userEmail;
         if (!userEmail) {
           const initialData = localStorage.getItem("initialRegistrationData");
           if (initialData) {
@@ -495,33 +531,192 @@ export default function AgreementsPage() {
         }
       }
 
-      if (userEmail) {
-        const brandData = {
-          selections: selections.map((s) => ({ brandId: s.brandId, brandName: getBrandName(s.brandId), platforms: s.platforms })),
+      // ========================= START: Sales flow agreements submit -> müşteriye mail gönder =========================
+      if (!isCustomerFlow && isSalesProxyFlow) {
+        if (!customerEmail) {
+          toast.error("Customer email could not be determined.");
+          setLoading(false);
+          return;
+        }
+
+        const salesBrandData = {
+          selections: selections.map((s) => ({
+            brandId: s.brandId,
+            brandName: getBrandName(s.brandId),
+            platforms: s.platforms,
+          })),
           deliveryMethod,
+          postcodeSettings,
+          deliveryBusinesses,
           businessRegions,
           weeklySchedule,
           holidayExceptions,
-          agreementSigned: true,
-          signatureDate: new Date().toISOString().split("T")[0],
-          signatureData: currentSignature,
+          agreementSigned: false,
         };
+
         const response = await fetch("/api/erp/update-lead", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: userEmail, brandData }),
+          body: JSON.stringify({
+            email: customerEmail,
+            paymentInfo,
+            brandData: salesBrandData,
+          }),
         });
         const result = await response.json();
-        if (result.error) {
+        if (!response.ok || result.error) {
           toast.error(t("agreements.toastSaveBrandError"));
           setLoading(false);
           return;
         }
+
+        const tokenResponse = await fetch("/api/brand-agreements/create-token", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: customerEmail,
+            customerEmail,
+            actorEmail,
+          }),
+        });
+        const tokenResult = await tokenResponse.json();
+
+        if (!tokenResponse.ok || !tokenResult.success) {
+          toast.error(tokenResult.error || "Brand agreement mail could not be created.");
+          setLoading(false);
+          return;
+        }
+
+        toast.success("Brand agreement imza linki müşteriye mail olarak gönderildi.");
+        localStorage.removeItem("brandSelections");
+        localStorage.removeItem("deliveryMethod");
+        localStorage.removeItem("businessRegions");
+        localStorage.removeItem("weeklySchedule");
+        localStorage.removeItem("holidayExceptions");
+        setTimeout(() => router.push("/dashboard/brands"), 1500);
+        setLoading(false);
+        return;
       }
+      // ========================= END: Sales flow agreements submit -> müşteriye mail gönder =========================
+
+      // ========================= START: Customer flow'da imza zorunlu, token varsa Signed log güncelle =========================
+      if (!isCustomerFlow) {
+        toast.error("Bu adım sadece müşterinin e-imza linki akışında tamamlanabilir.");
+        setLoading(false);
+        return;
+      }
+
+      let currentSignature = signatureData;
+      let attempts = 0;
+      while (!signatureRef.current && attempts < 10) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        attempts++;
+      }
+
+      let canvas: any = null;
+      if (signatureRef.current) {
+        canvas = signatureRef.current;
+      } else {
+        const signatureContainer = document.getElementById("signature-pad-container");
+        if (signatureContainer) {
+          const innerCanvas = signatureContainer.querySelector("canvas");
+          if (innerCanvas) {
+            canvas = {
+              toDataURL: (type: string) => innerCanvas.toDataURL(type),
+              isEmpty: () => {
+                const ctx = innerCanvas.getContext("2d");
+                if (!ctx) return true;
+                const imageData = ctx.getImageData(0, 0, innerCanvas.width, innerCanvas.height);
+                for (let i = 0; i < imageData.data.length; i += 4) {
+                  if (imageData.data[i + 3] !== 0) return false;
+                }
+                return true;
+              },
+            };
+          }
+        }
+      }
+
+      if (canvas) {
+        try {
+          if (canvas.isEmpty && canvas.isEmpty()) { toast.error(t("agreements.toastAddSignature")); setLoading(false); return; }
+          const dataUrl = canvas.toDataURL("image/png");
+          if (dataUrl && dataUrl.length > 5000) {
+            setSignatureData(dataUrl);
+            currentSignature = dataUrl;
+          } else {
+            toast.error(t("agreements.toastAddSignature"));
+            setLoading(false);
+            return;
+          }
+        } catch {
+          toast.error(t("agreements.toastSignatureCaptureError"));
+          setLoading(false);
+          return;
+        }
+      } else {
+        toast.error(t("agreements.toastCanvasNotFound"));
+        setLoading(false);
+        return;
+      }
+
+      if (!currentSignature) {
+        toast.error(t("agreements.toastAddSignature"));
+        setLoading(false);
+        return;
+      }
+
+      const success = await addSignaturesToAllPdfs(currentSignature);
+      if (!success) { setLoading(false); return; }
+
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+
+      const brandData = {
+        selections: selections.map((s) => ({ brandId: s.brandId, brandName: getBrandName(s.brandId), platforms: s.platforms })),
+        deliveryMethod,
+        postcodeSettings,
+        deliveryBusinesses,
+        businessRegions,
+        weeklySchedule,
+        holidayExceptions,
+        agreementSigned: true,
+        signatureDate: new Date().toISOString().split("T")[0],
+        signatureData: currentSignature,
+      };
+
+      const targetEmail = customerEmail || userEmail;
+      if (targetEmail) {
+        const response = await fetch("/api/erp/update-lead", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: targetEmail, paymentInfo, brandData }),
+        });
+        const result = await response.json();
+        if (!response.ok || result.error) {
+          toast.error(t("agreements.toastSaveBrandError"));
+          setLoading(false);
+          return;
+        }
+
+        if (agreementToken) {
+          try {
+            await fetch("/api/brand-agreements/mark-signed", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ token: agreementToken, leadName: result?.lead?.name || "" }),
+            });
+          } catch (markSignedError) {
+            console.warn("Brand agreement signed tracking failed:", markSignedError);
+          }
+        }
+      }
+      // ========================= END: Customer flow'da imza zorunlu, token varsa Signed log güncelle =========================
 
       toast.success(`✅ ${t("agreements.toastRegistrationComplete")}`, { position: "top-right", autoClose: 3000 });
       localStorage.removeItem("brandSelections");
       localStorage.removeItem("deliveryMethod");
+      localStorage.removeItem("postcodeSettings");
+      localStorage.removeItem("deliveryBusinesses");
       localStorage.removeItem("businessRegions");
       localStorage.removeItem("weeklySchedule");
       localStorage.removeItem("holidayExceptions");
@@ -901,8 +1096,8 @@ export default function AgreementsPage() {
           <RegisterButton
             type="button"
             onClick={handleSubmit}
-            disabled={loading || !termsAccepted || !paymentInfo.isVerified || !isCustomerFlow}
-            className={`px-16 h-12 rounded-xl font-bold transition-all shadow-lg ${termsAccepted && paymentInfo.isVerified && isCustomerFlow
+            disabled={loading || isContextLoading || !termsAccepted || !paymentInfo.isVerified || (!isCustomerFlow && !isSalesProxyFlow)}
+            className={`px-16 h-12 rounded-xl font-bold transition-all shadow-lg ${termsAccepted && paymentInfo.isVerified && (isCustomerFlow || isSalesProxyFlow)
               ? "bg-green-600 hover:bg-green-700 text-white"
               : "bg-gray-200 text-gray-400 cursor-not-allowed shadow-none"
               }`}

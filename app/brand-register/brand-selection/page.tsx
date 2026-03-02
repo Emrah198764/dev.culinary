@@ -91,6 +91,11 @@ export default function BrandSelectionPage() {
               if (leadData.lead.deliveryMethod) {
                 localStorage.setItem("deliveryMethod", leadData.lead.deliveryMethod);
               }
+              // ========================= START: Delivery postcode child table restore =========================
+              if (leadData.lead.deliveryPostcodes) {
+                localStorage.setItem("postcodeSettings", JSON.stringify(leadData.lead.deliveryPostcodes));
+              }
+              // ========================= END: Delivery postcode child table restore =========================
               if (leadData.lead.businessRegions) {
                 localStorage.setItem("businessRegions", JSON.stringify(leadData.lead.businessRegions));
               }

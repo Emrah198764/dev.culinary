@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { erpGet, erpPost, erpPut, erpUploadFile } from "@/lib/erp";
+import { upsertPortalOnboardingRecord } from "@/lib/portal-onboarding-record";
+import { getPortalOnboardingRecordByLead, getPortalOnboardingRecordByToken } from "@/lib/portal-onboarding-record";
 
 export const dynamic = "force-dynamic";
 
@@ -64,6 +66,13 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const { token: signatureToken, signatureData, signerName, signerIp, email: bodyEmail, documentHtml: bodyDocumentHtml } = body;
+    // ========================= START: E-signature signer fallback bilgileri =========================
+    const requestSignerIp =
+      signerIp ||
+      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      req.headers.get("x-real-ip") ||
+      "";
+    // ========================= END: E-signature signer fallback bilgileri =========================
     const requestEmail = (bodyEmail || "").trim() || process.env.TEST_LEAD_EMAIL?.trim();
     const documentHtml = typeof bodyDocumentHtml === "string" ? bodyDocumentHtml : "";
 
@@ -107,6 +116,11 @@ export async function POST(req: NextRequest) {
       if (!lead) {
         return NextResponse.json({ error: "Lead not found" }, { status: 404 });
       }
+      // ========================= START: İlk e-signature için hedef Portal Onboarding Record kaydını netleştir =========================
+      const targetOnboardingRecord =
+        (await getPortalOnboardingRecordByToken(signatureToken, token)) ||
+        (await getPortalOnboardingRecordByLead(leadName, token));
+      // ========================= END: İlk e-signature için hedef Portal Onboarding Record kaydını netleştir =========================
       const signedAt = new Date().toISOString();
       let signatureFileUrl = "";
       try {
@@ -130,7 +144,7 @@ export async function POST(req: NextRequest) {
       const updatePayload: any = {
         custom_esignature_signed_at: signedAt,
         custom_esignature_signer_name: signerName || lead.lead_name || "",
-        custom_esignature_signer_ip: signerIp || "",
+        custom_esignature_signer_ip: requestSignerIp,
         custom_registration_status: "Completed",
         custom_esignature_token: "",
         custom_esignature_token_expiry: "",
@@ -145,6 +159,23 @@ export async function POST(req: NextRequest) {
         }
       }
       await erpPut(`/api/resource/Lead/${encodeURIComponent(leadName)}`, updatePayload, token);
+      // ========================= START: Test branch e-signature verisini Portal Onboarding Record'a da yaz =========================
+      try {
+        await upsertPortalOnboardingRecord(leadName, token, {
+          customer: lead.customer || undefined,
+          registration_status: "Completed",
+          esignature_signed_at: signedAt,
+          esignature_signer_name: signerName || lead.lead_name || "",
+          esignature_signer_ip: requestSignerIp,
+          esignature_token: signatureToken || lead.custom_esignature_token || undefined,
+          esignature_token_expiry: lead.custom_esignature_token_expiry || undefined,
+          esignature_data: signatureData.substring(0, 65000),
+          ...(signatureFileUrl ? { esignature_file: signatureFileUrl } : {}),
+        }, targetOnboardingRecord?.name);
+      } catch (onboardingSyncError) {
+        console.warn("⚠️ Portal Onboarding Record e-signature sync failed (test token branch):", onboardingSyncError);
+      }
+      // ========================= END: Test branch e-signature verisini Portal Onboarding Record'a da yaz =========================
       // ========================= START: E-signature signed tracking (ERP log status -> Signed) =========================
       // Amaç: İmza başarıyla kaydedildiğinde Portal E-signature Mail Log kaydını Signed olarak güncellemek.
       try {
@@ -180,23 +211,34 @@ export async function POST(req: NextRequest) {
     const leadResult = await erpGet(`/api/resource/Lead?filters=${leadFilters}&limit_page_length=1`, token);
     const leads = leadResult?.data || (Array.isArray(leadResult) ? leadResult : []);
 
-    if (leads.length === 0) {
+    // ========================= START: Portal Onboarding Record token fallback =========================
+    let leadName = leads[0]?.name || "";
+    let onboardingRecord: any = null;
+    if (!leadName) {
+      onboardingRecord = await getPortalOnboardingRecordByToken(signatureToken, token);
+      leadName = onboardingRecord?.lead || "";
+    }
+    if (!leadName) {
       return NextResponse.json({ error: "Invalid or expired token" }, { status: 404 });
     }
-
-    const leadName = leads[0].name;
+    // ========================= END: Portal Onboarding Record token fallback =========================
 
     // Lead'in tam verisini çek
     const fullLeadRes = await erpGet(`/api/resource/Lead/${encodeURIComponent(leadName)}`, token);
     const lead = fullLeadRes?.data || fullLeadRes;
+    const targetOnboardingRecord =
+      onboardingRecord ||
+      (await getPortalOnboardingRecordByToken(signatureToken, token)) ||
+      (await getPortalOnboardingRecordByLead(leadName, token));
 
     if (!lead) {
       return NextResponse.json({ error: "Lead not found" }, { status: 404 });
     }
 
     // Token süresini kontrol et
-    if (lead.custom_esignature_token_expiry) {
-      const expiryDate = new Date(lead.custom_esignature_token_expiry);
+    const tokenExpiry = lead.custom_esignature_token_expiry || onboardingRecord?.esignature_token_expiry;
+    if (tokenExpiry) {
+      const expiryDate = new Date(tokenExpiry);
       if (expiryDate < new Date()) {
         return NextResponse.json({ error: "Token expired" }, { status: 410 });
       }
@@ -253,7 +295,7 @@ export async function POST(req: NextRequest) {
     const updatePayload: any = {
       custom_esignature_signed_at: signedAt,
       custom_esignature_signer_name: signerName || lead.lead_name || "",
-      custom_esignature_signer_ip: signerIp || "",
+      custom_esignature_signer_ip: requestSignerIp,
       custom_registration_status: "Completed",
       custom_esignature_token: "",
       custom_esignature_token_expiry: ""
@@ -262,6 +304,23 @@ export async function POST(req: NextRequest) {
     else updatePayload.custom_esignature_data = signatureData.substring(0, 65000);
 
     await erpPut(`/api/resource/Lead/${encodeURIComponent(leadName)}`, updatePayload, token);
+    // ========================= START: E-signature verisini Portal Onboarding Record'a da yaz =========================
+    try {
+      await upsertPortalOnboardingRecord(leadName, token, {
+        customer: lead.customer || undefined,
+        registration_status: "Completed",
+        esignature_signed_at: signedAt,
+        esignature_signer_name: signerName || lead.lead_name || "",
+        esignature_signer_ip: requestSignerIp,
+        esignature_token: signatureToken || lead.custom_esignature_token || onboardingRecord?.esignature_token || undefined,
+        esignature_token_expiry: lead.custom_esignature_token_expiry || onboardingRecord?.esignature_token_expiry || undefined,
+        esignature_data: signatureData.substring(0, 65000),
+        ...(signatureFileUrl ? { esignature_file: signatureFileUrl } : {}),
+      }, targetOnboardingRecord?.name);
+    } catch (onboardingSyncError) {
+      console.warn("⚠️ Portal Onboarding Record e-signature sync failed:", onboardingSyncError);
+    }
+    // ========================= END: E-signature verisini Portal Onboarding Record'a da yaz =========================
     // ========================= START: E-signature signed tracking (ERP log status -> Signed) =========================
     // Amaç: İmza başarıyla kaydedildiğinde Portal E-signature Mail Log kaydını Signed olarak güncellemek.
     try {
