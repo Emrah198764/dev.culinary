@@ -9,6 +9,131 @@ const BRAND_AGREEMENT_TABLE_FIELD_CANDIDATES = [
 ];
 const PORTAL_SERVICES_DOCTYPE = "Portal Services";
 
+const AGREEMENT_DOCTYPE = "Agreement";
+const AGREEMENT_PLATFORMS_DOCTYPE = "Agreement Platforms";
+const AGREEMENT_PLATFORM_NAME_MAP: Record<string, string> = {
+    "lieferando": "Lieferando",
+    "wolt": "Wolt",
+    "wolt+": "Wolt +",
+    "uber-eats": "Uber Eats",
+    "ubereats": "Uber Eats",
+    "uber eats": "Uber Eats",
+    "uber-eats1": "Uber Eats1",
+    "ubereats1": "Uber Eats1",
+    "shop-in-shop": "",
+    "in-shop": "",
+};
+
+// ========================= START: Agreement helper'ları =========================
+function formatAgreementDate(value: Date) {
+    return value.toISOString().slice(0, 10);
+}
+
+function addYears(date: Date, years: number) {
+    const next = new Date(date);
+    next.setFullYear(next.getFullYear() + years);
+    return next;
+}
+
+function roundAgreementRate(value: number) {
+    return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+function normalizeAgreementPlatformName(platformId: string) {
+    const normalized = AGREEMENT_PLATFORM_NAME_MAP[String(platformId || "").trim().toLowerCase()];
+    return typeof normalized === "string" ? normalized : String(platformId || "").trim();
+}
+
+async function createAgreements(params: {
+    customer: string;
+    brandSelections: Array<{ brandId?: string; brandName?: string; platforms?: string[] }>;
+    token: string;
+}) {
+    const { customer, brandSelections, token } = params;
+    if (!customer || !Array.isArray(brandSelections) || brandSelections.length === 0) return [];
+
+    const validFrom = formatAgreementDate(new Date());
+    const validTo = formatAgreementDate(addYears(new Date(), 3));
+    const createdAgreements: Array<{ supplier: string; agreement: string }> = [];
+
+    for (const selection of brandSelections) {
+        const supplier = String(selection.brandId || selection.brandName || "").trim();
+        if (!supplier) continue;
+
+        let agreementItems: any[] = [];
+        try {
+            const supplierItemsResult = await erpGet(
+                `/api/method/culinary_order_management.culinary_order_management.agreement.get_supplier_items_with_standard_prices?supplier=${encodeURIComponent(supplier)}`,
+                token
+            );
+            const supplierItems = supplierItemsResult?.message || supplierItemsResult?.data || [];
+            agreementItems = Array.isArray(supplierItems)
+                ? supplierItems.map((item: any) => {
+                    const standardSellingRate = Number(item.standard_selling_rate || 0);
+                    const discountedAgreementRate = roundAgreementRate(standardSellingRate * 0.8);
+
+                    return {
+                        item_code: item.item_code,
+                        item_name: item.item_name,
+                        item_group: item.item_group,
+                        kitchen_item: item.kitchen_item ? 1 : 0,
+                        uom: item.uom,
+                        standard_selling_rate: standardSellingRate,
+                        price_list_rate: discountedAgreementRate,
+                        currency: item.currency || "EUR",
+                        current_agreement_discount: 20,
+                    };
+                })
+                : [];
+        } catch (supplierItemsError) {
+            console.error(`⚠️ Failed to load Agreement items for supplier ${supplier}:`, supplierItemsError);
+        }
+
+        const agreementPayload: Record<string, any> = {
+            customer,
+            supplier,
+            valid_from: validFrom,
+            valid_to: validTo,
+            status: "Not Started",
+            discount_rate: 20,
+            agreement_items: agreementItems,
+        };
+
+        const createdAgreement = await erpPost(
+            `/api/resource/${encodeURIComponent(AGREEMENT_DOCTYPE)}`,
+            { doctype: AGREEMENT_DOCTYPE, ...agreementPayload },
+            token
+        );
+        const agreementName = createdAgreement?.data?.name || createdAgreement?.name || createdAgreement?.message?.name || "";
+
+        if (!agreementName) continue;
+        createdAgreements.push({ supplier, agreement: agreementName });
+
+        const platformIds = Array.isArray(selection.platforms) ? selection.platforms : [];
+        for (const platformId of platformIds) {
+            const platformName = normalizeAgreementPlatformName(platformId);
+            if (!platformName) continue;
+
+            const platformPayload: Record<string, any> = {
+                agreement: agreementName,
+                platform_name: platformName,
+                customer,
+                supplier,
+                onboarding_status: "In Onboarding",
+            };
+
+            await erpPost(
+                `/api/resource/${encodeURIComponent(AGREEMENT_PLATFORMS_DOCTYPE)}`,
+                { doctype: AGREEMENT_PLATFORMS_DOCTYPE, ...platformPayload },
+                token
+            );
+        }
+    }
+
+    return createdAgreements;
+}
+// ========================= END: Agreement helper'ları =========================
+
 // Country isimlerini ERPNext Country doc name'ine normalize et (Link field için İngilizce isim gerekli)
 const normalizeCountry = (country: string | undefined | null): string | undefined => {
     if (!country) return country ?? undefined;
@@ -660,6 +785,22 @@ export async function POST(req: NextRequest) {
             console.error("⚠️ Selected service doctype sync failed:", serviceSyncError);
         }
         // ========================= END: Seçilen servislerin ilgili doctype kayıtlarını oluştur/güncelle =========================
+
+        // ========================= START: Customer varsa brand seçiminden Agreement oluştur =========================
+        try {
+            const portalCustomer =
+                (existingOnboardingRecord?.customer || leadResult?.data?.customer || existingLead?.customer || "").trim();
+            if (portalCustomer && brandData?.selections && Array.isArray(brandData.selections) && brandData.selections.length > 0) {
+                await createAgreements({
+                    customer: portalCustomer,
+                    brandSelections: brandData.selections,
+                    token,
+                });
+            }
+        } catch (portalAgreementError) {
+            console.error("⚠️ Agreement sync failed:", portalAgreementError);
+        }
+        // ========================= END: Customer varsa brand seçiminden Agreement oluştur =========================
 
         // 1. Ana Company Address'i Address DocType olarak oluştur ve Lead'e bağla
         let mainCompanyAddressName = "";
